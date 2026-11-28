@@ -258,8 +258,20 @@ export function neighbours8(idx, x, y) {
 // seats with the most followers on a component
 // (the big follower counts as two)
 // (the mayor counts as many as the city's shields)
+// New City's house rule: when parts held by different players were joined, each agent carries w, the size (in
+// tiles) of its part just before the joining; there the bigger stake wins and agents only break a tie. Comarca
+// never sets w, so for it nothing changes.
 export function majority(meeples, nodes, shields = 0) {
-  const set = new Set(nodes), count = {};
+  const set = new Set(nodes), count = {}, stake = {};
+  for (const m of meeples) if ((!m.kind || m.kind === "a") && set.has(m.t + ":" + m.f) && m.w) stake[m.s] = (stake[m.s] || 0) + m.w;
+  if (Object.keys(stake).length) {
+    const top = Math.max(...Object.values(stake));
+    const lead = Object.keys(stake).filter((s) => stake[s] === top).map(Number);
+    if (lead.length === 1) return lead;
+    const n = {}; for (const m of meeples) if ((!m.kind || m.kind === "a") && set.has(m.t + ":" + m.f) && lead.includes(m.s)) n[m.s] = (n[m.s] || 0) + 1;
+    const most = Math.max(...Object.values(n));
+    return lead.filter((s) => n[s] === most);
+  }
   for (const m of meeples) if ((!m.kind || m.kind === "a") && set.has(m.t + ":" + m.f)) count[m.s] = (count[m.s] || 0) + (m.kind === "a" ? shields : m.big ? 2 : 1);
   const best = Math.max(0, ...Object.values(count));
   if (!best && Object.keys(count).length) return [];

@@ -4,7 +4,7 @@
    on every arm, traffic lights where main roads meet, and turns the small left-over triangles into plazas.
    kinds: hwy (elevated urban highway), blvd (boulevard with a planted median), av (avenue), diag (diagonal
    avenue), st (local street), old (old-town lane), ramp (highway ramp), ring (roundabout) */
-import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795909382";
+import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795909680";
 
 const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 4.5, ramp: 7, ring: 15 };
 const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 6, old: 1.5, ramp: 3, ring: 7 };

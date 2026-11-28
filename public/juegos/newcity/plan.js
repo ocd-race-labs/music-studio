@@ -4,7 +4,7 @@
    across, or turning around a corner); the river becomes the elevated highway; every tile side is a local street,
    so the city has a grid; cities become business districts (glass towers), fields become residential blocks,
    hermitages become parks, stars (Comarca's shields) a landmark tower. */
-import { TILES } from "../comarca/rules.js?v=1795909382";
+import { TILES } from "../comarca/rules.js?v=1795909680";
 
 export const TU = 240;          // city units per tile
 export const M = 40;            // margin around the board, in city units

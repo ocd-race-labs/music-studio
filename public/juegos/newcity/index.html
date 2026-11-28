@@ -109,11 +109,11 @@ label.lbl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;
 <div class="actions" id="actions"></div>
 <div id="toast"></div>
 <script type="module">
-import * as G from "../comarca/rules.js?v=1795909382";
-import * as AI from "../comarca/ai.js?v=1795909382";
-import { meepleArt } from "../comarca/art.js?v=1795909382";
-import { tilesToPlan, tileCard, zoneMap, featureShape, TU, M } from "./plan.js?v=1795909382";
-import { renderNetwork } from "./red.js?v=1795909382";
+import * as G from "../comarca/rules.js?v=1795909680";
+import * as AI from "../comarca/ai.js?v=1795909680";
+import { meepleArt } from "../comarca/art.js?v=1795909680";
+import { tilesToPlan, tileCard, zoneMap, featureShape, TU, M } from "./plan.js?v=1795909680";
+import { renderNetwork } from "./red.js?v=1795909680";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -154,6 +154,7 @@ function renderStart() {
       <li>Después puedes dejar uno de tus 7 agentes en esa loseta: en el distrito de negocios, la avenida, el parque o el barrio, si nadie más está ya en esa parte.</li>
       <li>Al cerrarse una avenida (1 punto por loseta), un distrito (2 por loseta y 2 por cada estrella) o un parque rodeado (9), quien tiene más agentes ahí gana los puntos y los agentes vuelven.</li>
       <li>Al final, lo incompleto vale la mitad y cada agente en un barrio da 3 puntos por cada distrito completo que toca.</li>
+      <li>Regla de New City: si una loseta une partes de jugadores distintos, manda quien tenía la parte más grande al unirse; los agentes solo desempatan.</li>
       <li>Parte con la autopista, que cruza la ciudad. Con cada loseta, la ciudad se vuelve a dibujar entera.</li></ul></section>`;
   const bindCpu = () => Maquina.bind($("#cpubox"), (lv) => { takeName(); startLocal(lv); });
   document.querySelectorAll("[data-n]").forEach((b) => b.onclick = () => { localCount = +b.dataset.n; document.querySelectorAll("[data-n]").forEach((x) => x.classList.toggle("on", x === b)); $("#cpubox").innerHTML = Maquina.html({ note: note() }); bindCpu(); });
@@ -220,13 +221,32 @@ function cpuStep() {
     try { mv = AI.choose(S, cpu); } catch (e) { console.error(e); }
     if (!mv) { const ps = S.current ? G.placements(S.tiles, S.current) : []; if (ps.length) mv = { ...ps[Math.floor(Math.random() * ps.length)], f: null, big: false }; }
     if (!mv) { drawLocal(); return render(); }
-    try { finishTurn(G.play(S, mv.x, mv.y, mv.r, mv.f, false)); }
-    catch (e) { console.error(e); const ps = G.placements(S.tiles, S.current); if (ps.length) finishTurn(G.play(S, ps[0].x, ps[0].y, ps[0].r, null, false)); else { drawLocal(); render(); } }
+    try { finishTurn(playNC(S, mv.x, mv.y, mv.r, mv.f)); }
+    catch (e) { console.error(e); const ps = G.placements(S.tiles, S.current); if (ps.length) finishTurn(playNC(S, ps[0].x, ps[0].y, ps[0].r, null)); else { drawLocal(); render(); } }
   }, 1100);
 }
 setInterval(() => { if (S && S.phase === "play" && isCpu(S.turn) && (!cpuAt || Date.now() - cpuAt > 5000)) cpuStep(); }, 2500);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) cpuStep(); });
 
+/* ---------- the house rule: size wins ---------- */
+// When a tile joins parts held by different players, each part's agents carry how big it was (in tiles) just
+// before; the bigger stake takes the points and agents only break a tie (rules.majority reads it).
+function stake(S0, tile) {
+  const an0 = G.analyse(S0.tiles), an1 = G.analyse(S0.tiles.concat([tile]));
+  const meeples = S0.meeples.map((m) => ({ ...m })), by = new Map();
+  for (const m of meeples) { const c = an1.comp.get(m.t + ":" + m.f); if (!by.has(c)) by.set(c, []); by.get(c).push(m); }
+  for (const ms of by.values()) {
+    if (new Set(ms.map((m) => m.s)).size < 2) continue;
+    const seen = new Set();
+    for (const m of ms) {
+      if (m.w != null) continue;
+      const c0 = an0.comp.get(m.t + ":" + m.f), key = m.s + "/" + c0;
+      m.w = seen.has(key) ? 0 : an0.comps[c0].tiles.size; seen.add(key);
+    }
+  }
+  return { ...S0, meeples };
+}
+const playNC = (S0, x, y, r, fi) => G.play(stake(S0, { k: S0.current, x, y, r }), x, y, r, fi, false);
 function finishTurn(next) {
   pick = null;
   snapshot();
@@ -259,7 +279,7 @@ function confirmTile() {
 }
 function done() {
   if (!pick) return;
-  finishTurn(G.play(S, pick.x, pick.y, pick.r, pick.f, false));
+  finishTurn(playNC(S, pick.x, pick.y, pick.r, pick.f));
 }
 function snapshot() {
   if (isCpu(S.turn)) return;
@@ -392,7 +412,7 @@ function overSVG() {
   if (S.last && !pick) s += `<rect class="lastt" x="${S.last.x * T + 2}" y="${S.last.y * T + 2}" width="96" height="96" rx="3" pointer-events="none"/>`;
   // what each agent holds: the whole district, avenue, park or residential area, in its owner's color
   const an = G.analyse(S.tiles), held = new Map();
-  for (const m of S.meeples) { const c = an.comp.get(m.t + ":" + m.f); if (c != null && !held.has(c)) held.set(c, m.s); }
+  for (const m of S.meeples) { const c = an.comp.get(m.t + ":" + m.f); if (c != null && !held.has(c)) held.set(c, (G.majority(S.meeples, an.comps[c].nodes)[0] ?? m.s)); }
   for (const [c, seat] of held) s += compSVG(an.comps[c].nodes, S.tiles, COLORS[seat], false);
   if (pick && pick.placed && pick.f != null) {
     const tiles = S.tiles.concat([{ k: S.current, x: pick.x, y: pick.y, r: pick.r }]), an2 = G.analyse(tiles);
@@ -451,8 +471,11 @@ function joins() {
     const id = an.comp.get(ti + ":" + fi), c = an.comps[id];
     if (seen.has(id) || (f.t !== "cloister" && c.tiles.size < 2)) return; seen.add(id);
     if (f.t === "cloister") return;
-    const m = S.meeples.find((q) => an.comp.get(q.t + ":" + q.f) === id);
-    out.push({ c, owner: m ? m.s : null, tiles });
+    const Sx = stake(S, tiles[ti]), inIt = Sx.meeples.filter((q) => an.comp.get(q.t + ":" + q.f) === id);
+    const lead = inIt.length ? G.majority(Sx.meeples, c.nodes) : [];
+    const seats = [...new Set(inIt.map((q) => q.s))];
+    const size = (s) => inIt.filter((q) => q.s === s).reduce((a, q) => a + (q.w || 0), 0);
+    out.push({ c, owner: lead.length ? lead[0] : null, lead, seats, size, tiles });
   });
   return out;
 }
@@ -464,7 +487,13 @@ function joinText() {
 }
 function joinText2(js) {
   return js.slice(0, 2).map((j) => {
-    const who = j.owner == null ? "libre" : j.owner === S.turn ? "tuyo" : "de " + seatName(j.owner), n = j.c.tiles.size;
+    const n = j.c.tiles.size, nm = (s) => (s === S.turn ? "tú" : seatName(s));
+    // parts of different players meeting: say what each brings and who keeps it
+    if (j.seats.length > 1) {
+      const what = j.c.t === "city" ? "distritos" : j.c.t === "road" ? "avenidas" : "barrios";
+      return `Une ${what}: ${j.seats.map((s) => nm(s) + " " + j.size(s)).join(" y ")} losetas; ${j.lead.length > 1 ? "empatan y comparten" : "manda " + nm(j.lead[0])}`;
+    }
+    const who = j.owner == null ? "libre" : j.owner === S.turn ? "tuyo" : "de " + seatName(j.owner);
     if (j.c.t === "city") return (j.c.complete ? "Cierra el distrito " : "Agranda el distrito ") + who + " (" + n + " losetas)";
     return (j.c.complete ? "Cierra la avenida " : "Alarga la avenida ") + (who === "tuyo" ? "tuya" : who === "libre" ? "libre" : who) + " (" + n + " losetas)";
   }).join(" · ");
