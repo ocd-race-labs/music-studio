@@ -3,8 +3,8 @@
    city units. Its roads become avenues that run from the middle of a side to the middle of another (straight
    across, or turning around a corner); the river becomes the elevated highway; every tile side is a local street,
    so the city has a grid; cities become business districts (glass towers), fields become residential blocks,
-   hermitages become parks. */
-import { TILES } from "../comarca/rules.js?v=1795904562";
+   hermitages become parks, stars (Comarca's shields) a landmark tower. */
+import { TILES } from "../comarca/rules.js?v=1795905068";
 
 export const TU = 240;          // city units per tile
 export const M = 40;            // margin around the board, in city units
@@ -99,7 +99,7 @@ export function tilesToPlan(tiles) {
     for (const f of def.f) if (f.t === "city") {
       const shape = cityShape(f.s).map((p) => at(t, p));
       cities.push(shape);
-      // shields: a landmark tower later; for now the district is simply denser
+      if (f.shield) { let cx = 0, cy = 0; for (const p of shape) { cx += p[0]; cy += p[1]; } hitos.push([cx / shape.length, cy / shape.length]); }
     }
     if (PARK[t.k]) {
       const a = at(t, PARK[t.k].slice(0, 2)), b = at(t, PARK[t.k].slice(2));
