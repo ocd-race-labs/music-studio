@@ -30,39 +30,51 @@ p{font-size:13px;color:#9aa3b8;margin:12px 6px;line-height:1.5}
 </style></head><body>
 <h1>NEW CITY · muestra</h1>
 <svg id="b" xmlns="http://www.w3.org/2000/svg"></svg>
-<p>Una ciudad de 7 × 7 losetas con grilla al estilo de Manhattan: avenidas norte-sur anchas y separadas, calles transversales angostas y frecuentes, manzanas largas, una diagonal tipo Broadway, torres repartidas, estadio, plaza, bomberos, policía y la autopista.</p>
+<p>Una ciudad de 8 × 7 losetas: grilla recta con avenidas, diagonales, grupos de torres corporativas en varios barrios, casco antiguo con piazza, estadio rodeado de autopistas con salidas a sus calles, plaza, bomberos y policía.</p>
 <script src="./clipper.js"></script>
 <script type="module">
-import { renderBoard } from "./art.js?v=1795901592";
-// a bigger city: avenues that bend and cross where they meet, a diagonal, blocks of every shape,
-// towers scattered, a small downtown, a stadium of two by three blocks, a park of two by two,
-// a fire station, a police station and the highway along the bottom with an exit
-const COLS = 7, ROWS = 7;
-const av = {};
+import { renderBoard } from "./art.js?v=1795901981";
+// a bigger city on a straight grid: avenues north-south far apart, frequent cross streets, diagonals that
+// cut through it, clusters of corporate towers in several districts, an old town with a piazza,
+// a stadium, a park, fire and police stations, and a highway that wraps around two sides
+const COLS = 8, ROWS = 7;
+const av = {}, hw = {};
 const addAv = (x, y, ...s) => { const k = x + "," + y; av[k] = (av[k] || []).concat(s); };
-for (let x = 0; x < COLS; x++) addAv(x, 1, "W", "E");          // a long avenue across the top
-for (let y = 0; y < ROWS; y++) addAv(2, y, "N", "S");          // and one down the city
-for (let x = 0; x < COLS; x++) addAv(x, 4, "W", "E");          // another across, under the stadium
-// a diagonal avenue stepping from the top right toward the middle
-addAv(6, 2, "E", "S"); addAv(6, 3, "N", "W"); addAv(5, 3, "E", "S"); addAv(5, 4, "N");
-const areas = [{ kind: "stadium", x: 3, y: 2, w: 1, h: 1.5, seed: 4 }];
-// a second north-south avenue, so the city has avenues far apart like Manhattan
-for (let y = 0; y < ROWS; y++) addAv(4, y, "N", "S");
+const addHw = (x, y, ...s) => { const k = x + "," + y; hw[k] = (hw[k] || []).concat(s); };
+for (let x = 3; x < COLS; x++) addAv(x, 1, "W", "E");
+for (let x = 0; x < COLS; x++) addAv(x, 4, "W", "E");
+for (let y = 0; y < ROWS; y++) addAv(5, y, "N", "S");
+addAv(2, 0, "N", "S");
+// the highway: a loop round the stadium district (west side, north side, east side) joined to the one along the bottom
+for (let x = 1; x < COLS; x++) addHw(x, 6, "W", "E");
+addHw(2, 6, "N");
+addHw(0, 6, "N", "E");
+for (let y = 0; y < 6; y++) addHw(0, y, "N", "S");
+addHw(0, 1, "E"); addHw(1, 1, "W", "E"); addHw(2, 1, "W", "S");
+for (let y = 2; y < 6; y++) addHw(2, y, "N", "S");
+// diagonals, like Broadway
+addAv(3, 1, "S"); addAv(3, 2, "N", "E"); addAv(4, 2, "W", "S"); addAv(4, 3, "N", "E"); addAv(5, 3, "W");
+addAv(5, 2, "E"); addAv(6, 2, "W", "S"); addAv(6, 3, "N", "E"); addAv(7, 3, "W", "S"); addAv(7, 4, "N");
+addAv(6, 0, "S"); addAv(6, 1, "N");
+// the stadium inside the loop: exits come down from the north side and from the east side onto its streets
+const areas = [{ kind: "stadium", x: 1, y: 2, w: 1, h: 1.5, seed: 4 }];
 const special = {
-  "0,0": { block: ["N", "E", "S", "W"] }, "1,0": { block: ["W"] },
-  "4,6": { ramp: "NE" },
-  "0,2": { park: true }, "6,5": { civic: { q: "SW", kind: "fire" } }, "1,5": { civic: { q: "NE", kind: "police" } },
-  "4,0": { hito: "tower" },
+  "1,0": { corp: true }, "3,0": { corp: true }, "4,0": { corp: true },
+  "6,1": { corp: true }, "7,1": { corp: true }, "7,2": { corp: true },
+  "4,5": { corp: true }, "4,2": { corp: true }, "3,3": { corp: true },
+  "7,0": { hito: "tower" },
+  "1,5": { park: true },
+  "6,5": { piazza: true, old: true }, "7,5": { old: true }, "6,4": { old: true }, "5,5": { old: true },
+  "6,0": { civic: { q: "SE", kind: "fire" } }, "3,5": { civic: { q: "NE", kind: "police" } },
+  "1,1": { ramp: "SW" }, "2,2": { ramp: "WS" }, "2,4": { ramp: "WN" }, "4,6": { ramp: "NE" },
 };
 const tiles = [];
 for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
   const R = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, r = R - Math.floor(R);
-  const t = { x, y, seed: x * 17 + y * 31 + 3, avenues: [...new Set(av[x + "," + y] || [])], ...(special[x + "," + y] || {}) };
-  if (y === ROWS - 1) t.river = ["W", "E"];
-  // some local streets left out, so blocks come in different sizes
-  // a grid like Manhattan's: east-west streets every quarter tile, north-south ones far apart
+  const k = x + "," + y, t = { x, y, seed: x * 17 + y * 31 + 3, avenues: [...new Set(av[k] || [])], ...(special[k] || {}) };
+  if (hw[k]) { t.river = hw[k]; t.avenues = t.avenues.filter((s) => !hw[k].includes(s)); }
   const diagonal = t.avenues.length === 2 && !(t.avenues.includes("N") && t.avenues.includes("S")) && !(t.avenues.includes("W") && t.avenues.includes("E"));
-  if (!t.block && !t.park && !t.civic) t.locals = diagonal ? [] : ["W", "E"].concat(r < 0.3 ? ["N", "S"] : []);
+  if (!t.park && !t.civic) t.locals = t.piazza ? ["N", "E", "S", "W"] : diagonal ? [] : ["W", "E"].concat(r < 0.3 ? ["N", "S"] : []);
   if (t.hito) t.avenues = [];
   tiles.push(t);
 }

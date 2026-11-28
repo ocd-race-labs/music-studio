@@ -185,7 +185,14 @@ export function renderBoard(svg, tiles, areas = []) {
     const hubR = Math.max(0, ...links.map((l) => (l.k === "av" ? AV : l.k === "lo" ? LO : l.k === "ped" ? PED : 0)));
     const hubS = links.some((l) => l.k === "av") ? AVW : LOW;
     for (const l of links) corridors.push(...offset(l.ps, halfW(l.k), true));
-    if (hub && streets.length) corridors.push(rect(J[0] - hubR - hubS, J[1] - hubR - hubS, 2 * (hubR + hubS), 2 * (hubR + hubS)));
+    if (tile.piazza) {
+      corridors.push(circle(J, 50, 32));
+      g("walk", `<circle cx="${M}" cy="${M}" r="50" fill="url(#stone)"/><circle cx="${M}" cy="${M}" r="50" fill="none" stroke="#8a8278" stroke-width="1.5"/><circle cx="${M}" cy="${M}" r="34" fill="none" stroke="#6f6a62" stroke-width="1" stroke-dasharray="2 3"/>`);
+      g("props", `<circle cx="${M}" cy="${M}" r="13" fill="#7b7f88"/><circle cx="${M}" cy="${M}" r="11" fill="#1d6f98"/><rect x="${M - 1.6}" y="${M - 1.6}" width="3.2" height="3.2" fill="#d8cfc0"/>`);
+      add("trees", `<line x1="${ox + M}" y1="${oy + M}" x2="${f(ox + M - 30 * OX)}" y2="${f(oy + M - 30 * OY)}" stroke="#e2d6c2" stroke-width="3.2"/><circle cx="${f(ox + M - 30 * OX)}" cy="${f(oy + M - 30 * OY)}" r="1.4" fill="#f2e2c2"/>`);
+      add("glowLow", `<circle cx="${ox + M}" cy="${oy + M}" r="16" fill="url(#cyanglow)"/><circle cx="${ox + M}" cy="${oy + M}" r="58" fill="#ffb35c" opacity=".18"/>`);
+      for (let k = 0; k < 10; k++) { const an = k / 10 * Math.PI * 2, x = ox + M + Math.cos(an) * 44, y = oy + M + Math.sin(an) * 44; add("glowLow", `<circle cx="${f(x)}" cy="${f(y)}" r="12" fill="url(#sodium)"/>`); add("props", `<circle cx="${f(x)}" cy="${f(y)}" r="1" fill="#ffd28a"/>`); }
+    } else if (hub && streets.length) corridors.push(rect(J[0] - hubR - hubS, J[1] - hubR - hubS, 2 * (hubR + hubS), 2 * (hubR + hubS)));
 
     for (const l of links) {
       const d = pathOf(l.ps);
@@ -194,7 +201,7 @@ export function renderBoard(svg, tiles, areas = []) {
       g("walk", `<path d="${d}" stroke="url(#side)" stroke-width="${2 * (hw2 + sw)}" fill="none"/>`);
       g("road", `<path d="${d}" stroke="url(#asph)" stroke-width="${2 * hw2}" fill="none"/>`);
     }
-    if (hub && streets.length > 1) {
+    if (hub && streets.length > 1 && !tile.piazza) {
       g("walk", `<rect x="${f(J[0] - hubR - hubS)}" y="${f(J[1] - hubR - hubS)}" width="${2 * (hubR + hubS)}" height="${2 * (hubR + hubS)}" fill="url(#side)"/>`);
       g("road", `<rect x="${f(J[0] - hubR)}" y="${f(J[1] - hubR)}" width="${2 * hubR}" height="${2 * hubR}" fill="url(#asph)"/>`);
     }
@@ -265,7 +272,7 @@ export function renderBoard(svg, tiles, areas = []) {
 
     // the highway on its viaduct
     if (hw.length) corridors.push(...highway(g, add, tile, hw, ox, oy, R));
-    if (tile.ramp) corridors.push(...offset(ramp(g, add, tile.ramp, ox, oy), 12, true));
+    for (const rq of [].concat(tile.ramp || [])) corridors.push(...offset(ramp(g, add, rq, ox, oy, hw.includes("N") && hw.includes("S")), 12, true));
 
     // the landmark tower on its plaza
     if (tile.hito && tile.hito !== "none") {
@@ -294,8 +301,8 @@ export function renderBoard(svg, tiles, areas = []) {
         civicBlock(blds, g, add, ox, oy, Math.min(...xs) + 1, Math.min(...ys) + 1, Math.max(...xs) - 1, Math.max(...ys) - 1, tile.civic.kind, Rb);
         continue;
       }
-      if (down.has(q)) downtownBlock(blds, g, add, ox, oy, b, Rb);
-      else for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, ox, oy, part, Rb);
+      if (down.has(q) || tile.corp) downtownBlock(blds, g, add, ox, oy, b, Rb);
+      else for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, ox, oy, part, Rb, tile.old);
     }
   });
 
@@ -318,10 +325,14 @@ export function renderBoard(svg, tiles, areas = []) {
 
 // the urban highway on a viaduct: dark ground and pillars under it, the deck raised, lamps and traffic on top.
 // Returns the ground it takes.
-function highway(g, add, tile, rs, ox, oy, R) {
+function highway(g, add, tile, rs, ox, oy, R, own) {
+  if (rs.length === 3) {
+    const odd = rs.find((s) => !rs.includes({ N: "S", S: "N", E: "W", W: "E" }[s]));
+    return highway(g, add, tile, [odd], ox, oy, R, [mid(odd), [M, M]]).concat(highway(g, add, tile, rs.filter((s) => s !== odd), ox, oy, R));
+  }
   const pts = rs.map(mid);
   const straight = rs.length === 2 && IN[rs[0]][0] === -IN[rs[1]][0] && IN[rs[0]][1] === -IN[rs[1]][1];
-  const ps = straight ? [pts[0], pts[1]] : cubic(pts[0], [M, M], [M, M], pts[1], 32);
+  const ps = own || (straight ? [pts[0], pts[1]] : cubic(pts[0], [M, M], [M, M], pts[1], 32));
   const d = pathOf(ps), len = lengthOf(ps);
   const EX = -2.5, EY = -7.3, HD = 33;
   g("court", `<path d="${d}" stroke="#111216" stroke-width="${2 * (RV + RVB)}" fill="none"/>`);
@@ -363,7 +374,7 @@ function splitBlock(b, R, g) {
 }
 
 // an ordinary block of any shape: buildings along every edge, each facing its street; a courtyard inside
-function cityBlock(blds, g, add, ox, oy, b, R) {
+function cityBlock(blds, g, add, ox, oy, b, R, old) {
   g("court", `<polygon points="${poly(b)}" fill="#20222a"/>`);
   const A = area(b), dep = 25;
   const court = offset(b, -dep).filter((p) => Math.abs(area(p)) > 120);
@@ -406,37 +417,66 @@ function cityBlock(blds, g, add, ox, oy, b, R) {
     const facingSouth = lot.n[1] > 0.7;
     const floors = facingSouth && court.length ? 2 + Math.floor(R() * 3) : 3 + Math.floor(R() * 6);
     // here and there a tower rises out of the row, as in any big city
-    if (R() < 0.07 && Math.abs(area(fp)) > 250) blds.push({ pts, h: 55 + R() * 70, down: true, front: lot.n, s: Math.floor(R() * 1e9) });
+    if (old) blds.push({ pts, h: (3 + Math.floor(R() * 3)) * 4.6, old: true, front: lot.n, s: Math.floor(R() * 1e9) });
+    else if (R() < 0.07 && Math.abs(area(fp)) > 250) blds.push({ pts, h: 55 + R() * 70, down: true, front: lot.n, s: Math.floor(R() * 1e9) });
     else blds.push({ pts, h: floors * 4.4, down: false, front: lot.n, s: Math.floor(R() * 1e9) });
   });
 }
 
-// a downtown block: a podium of shops over the whole block, towers on it lined up with its main street
+// a corporate block: a podium of shops over the block, and on it one to three glass towers of different shapes
+// and heights (a slab, a square shaft, an octagon, a stepped tower, an L, a slender pair)
+const GLASS = ["#1c3346", "#203a52", "#18283c", "#26344a", "#2a2840", "#1d3a44"];
+const STRIP = ["#3ff0ff", "#eaf2ff", "#ffd27a", "#ff4fd8", "#7dff9a"];
 function downtownBlock(blds, g, add, ox, oy, b, R) {
   g("court", `<polygon points="${poly(b)}" fill="url(#plaza)"/>`);
   const pod = offset(b, -5).filter((p) => Math.abs(area(p)) > 200);
   for (const p of pod) {
+    const podY = oy + Math.max(...p.map((q) => q[1]));
     blds.push({ pts: p.map((q) => [ox + q[0], oy + q[1]]), h: 9, down: true, podium: true, s: Math.floor(R() * 1e9) });
-    // the direction of the longest edge
     let best = 0, ang = 0;
     for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > best) { best = l; ang = Math.atan2(c[1] - a[1], c[0] - a[0]); } }
     const cc = centroid(p), size = Math.sqrt(Math.abs(area(p)));
-    const n = size > 70 && R() < 0.6 ? 2 : 1;
+    const n = size > 80 ? 1 + Math.floor(R() * 3) : size > 50 ? 1 + Math.floor(R() * 2) : 1;
+    let k = 0;
     for (let i = 0; i < n; i++) {
-      const off = n > 1 ? (i ? 1 : -1) * size * 0.22 : 0;
+      const off = n > 1 ? (i - (n - 1) / 2) * best / n * 0.9 : 0;
       const c = [cc[0] + Math.cos(ang) * off, cc[1] + Math.sin(ang) * off];
-      let tw = clip("and", [orientedRect(c, Math.min(44, size * (n > 1 ? 0.38 : 0.6)), Math.min(42, size * 0.55), ang)], [p]);
-      tw = tw.filter((x) => Math.abs(area(x)) > 150);
-      const podY = oy + Math.max(...p.map((q) => q[1]));
-      if (tw.length) blds.push({ pts: tw[0].map((q) => [ox + q[0], oy + q[1]]), h: 70 + R() * 55, down: true, key: podY + 0.01 + i * 0.001, s: Math.floor(R() * 1e9) });
+      const room = Math.min(best / n * 0.8, size * 0.8);
+      const shape = ["slab", "square", "octa", "stepped", "L", "slender"][Math.floor(R() * 6)];
+      const glass = GLASS[Math.floor(R() * GLASS.length)], lc = STRIP[Math.floor(R() * STRIP.length)];
+      const H = 100 + R() * 110;
+      const put = (pts, z, h, extra = {}) => {
+        const cl = clip("and", [pts], [p]).filter((x) => Math.abs(area(x)) > 60);
+        if (!cl.length) return;
+        blds.push({ pts: cl[0].map((q) => [ox + q[0], oy + q[1]]), z, h, down: true, tower: true, glass, lc, key: podY + 0.01 + (k++) * 0.001, s: Math.floor(R() * 1e9), ...extra });
+      };
+      const w = Math.max(18, room), d = Math.max(16, Math.min(40, size * 0.5));
+      if (shape === "slab") put(orientedRect(c, w, d * 0.6, ang), 9, H, { spire: R() < 0.3 });
+      else if (shape === "square") put(orientedRect(c, Math.min(w, d), Math.min(w, d), ang), 9, H * 1.1, { spire: R() < 0.3 });
+      else if (shape === "octa") put(circle(c, Math.min(w, d) / 2, 8).map((q) => q), 9, H, { spire: R() < 0.6 });
+      else if (shape === "slender") { put(orientedRect([c[0] - Math.cos(ang) * w * 0.22, c[1] - Math.sin(ang) * w * 0.22], w * 0.3, d * 0.5, ang), 9, H * 0.9, { spire: false }); put(orientedRect([c[0] + Math.cos(ang) * w * 0.22, c[1] + Math.sin(ang) * w * 0.22], w * 0.3, d * 0.5, ang), 9, H * 0.9, { spire: false }); }
+      else if (shape === "L") {
+        const Lp = clip("union", [orientedRect(c, w, d * 0.45, ang), orientedRect([c[0] + Math.cos(ang) * w * 0.3 - Math.sin(ang) * d * 0.2, c[1] + Math.sin(ang) * w * 0.3 + Math.cos(ang) * d * 0.2], w * 0.38, d, ang)], []);
+        if (Lp.length) put(Lp[0], 9, H * 0.8, { spire: false });
+      } else {
+        // a stepped tower: each tier narrower and set back, standing on the one below
+        let z = 9, ww = w, dd = d;
+        const tiers = 2 + Math.floor(R() * 2);
+        for (let t = 0; t < tiers; t++) {
+          const th = H / tiers * (t === 0 ? 1.2 : 0.9);
+          put(orientedRect(c, ww, dd, ang), z, th, { lower: t < tiers - 1, spire: t === tiers - 1 && R() < 0.6 });
+          z += th; ww *= 0.72; dd *= 0.72;
+        }
+      }
     }
   }
 }
 // an exit ramp: it leaves the highway's outer lane, runs alongside it while it comes down, then turns and becomes
 // an ordinary street running to the side street at the tile edge. Returns how far it reaches into the block.
-function ramp(g, add, q, ox, oy) {
+function ramp(g, add, q, ox, oy, vertical) {
   const fx = q.includes("E") ? 1 : -1, fy = q.includes("S") ? 1 : -1;
-  const P = (x, y) => [M + fx * x, M + fy * y];
+  // along the highway, then out from it: for a highway running north-south the two are swapped
+  const P = vertical ? (a, o) => [M + fx * o, M + fy * a] : (x, y) => [M + fx * x, M + fy * y];
   const c = [P(30, 26), P(78, 26), P(100, 32), P(100, 66)];
   const pts = [];
   for (let k = 0; k <= 40; k++) {
@@ -451,10 +491,11 @@ function ramp(g, add, q, ox, oy) {
     return `M${f(a[0] - dx / l * ex)},${f(a[1] - dy / l * ex)} L${f(b[0] + dx / l * ex)},${f(b[1] + dy / l * ex)}`;
   };
   // the street at ground level, with its sidewalks, where the ramp has come down
-  const gd = `M${f(ground[0][0])},${f(ground[0][1] - fy * 6)} L${f(ground[1][0])},${f(ground[1][1])}`;
+  const gl = Math.hypot(ground[1][0] - ground[0][0], ground[1][1] - ground[0][1]);
+  const gd = `M${f(ground[0][0] - (ground[1][0] - ground[0][0]) / gl * 6)},${f(ground[0][1] - (ground[1][1] - ground[0][1]) / gl * 6)} L${f(ground[1][0])},${f(ground[1][1])}`;
   g("walk", `<path d="${gd}" stroke="url(#side)" stroke-width="22" fill="none"/>`);
   g("road", `<path d="${gd}" stroke="url(#asph)" stroke-width="12" fill="none"/>`);
-  g("paint", `<path transform="translate(${f(ground[0][0])},${f(M + fy * 92)}) rotate(${fy > 0 ? 90 : 270})" d="M-6,0 H3 M3,-2.4 L6.5,0 L3,2.4 Z" stroke="#e8e8ee" stroke-width="1" fill="#e8e8ee" opacity=".5"/>`);
+  if (!vertical) g("paint", `<path transform="translate(${f(ground[0][0])},${f(M + fy * 92)}) rotate(${fy > 0 ? 90 : 270})" d="M-6,0 H3 M3,-2.4 L6.5,0 L3,2.4 Z" stroke="#e8e8ee" stroke-width="1" fill="#e8e8ee" opacity=".5"/>`);
   // the ramp coming down: its side walls and shadow, then the deck at each step's height
   let walls = "", rail = "", deck = "", shade = "";
   for (const [a, b, e] of segs) {
@@ -601,9 +642,14 @@ function drawBuildings(blds, add) {
   const MAT = ["brick", "concrete", "glass", "render", "brick", "concrete"];
   for (const b of blds) {
     const R = rng(b.s), pi = Math.floor(R() * (b.down ? 5 : 6));
-    const civ = b.civic, base = civ ? (civ === "fire" ? "#7a2a24" : "#2c3a52") : b.tower ? "#1c3346" : (b.down ? PAL.down : PAL.low)[pi];
-    const mat = b.down || civ ? "" : MAT[pi];
-    const B = b.pts, A = area(B), Rf = B.map((p) => pj(p, b.h));
+    const civ = b.civic, base = civ ? (civ === "fire" ? "#7a2a24" : "#2c3a52") : b.tower ? b.glass || "#1c3346" : (b.down ? PAL.down : PAL.low)[pi];
+
+    const OLD = ["#6f4a3a", "#7d5c40", "#634434", "#866a4c", "#6e4e3e"];
+    const mat = b.down || civ || b.old ? "" : MAT[pi];
+    const baseOld = b.old ? OLD[Math.floor(R() * OLD.length)] : null;
+    const wall = baseOld || base;
+    // a tier of a stepped tower starts up in the air, on top of the one below
+    const z = b.z || 0, A = area(b.pts), B = z ? b.pts.map((p) => pj(p, z)) : b.pts, Rf = b.pts.map((p) => pj(p, z + b.h));
     let s = "";
     const style = b.tower ? "tower" : b.podium ? "podium" : civ ? "civic" : b.down ? (R() < 0.45 ? "bands" : "grid") : "grid";
     const floorH = b.down ? 5 : 4.4;
@@ -618,7 +664,7 @@ function drawBuildings(blds, add) {
     }
     for (const { i, j, n, l } of faces) {
       const lum = (0.6 + 0.4 * Math.max(0, n[1])).toFixed(2);
-      s += `<polygon points="${pt(B[i])} ${pt(B[j])} ${pt(Rf[j])} ${pt(Rf[i])}" fill="${base}" style="filter:brightness(${lum})"/>`;
+      s += `<polygon points="${pt(B[i])} ${pt(B[j])} ${pt(Rf[j])} ${pt(Rf[i])}" fill="${wall}" style="filter:brightness(${lum})"/>`;
       const at = (u, v) => lerp(lerp(B[i], B[j], u), lerp(Rf[i], Rf[j], u), v);
       const quad = (u0, u1, v0, v1) => `M${pt(at(u0, v0))}L${pt(at(u1, v0))}L${pt(at(u1, v1))}L${pt(at(u0, v1))}Z`;
       if (mat === "brick" || mat === "render") {
@@ -642,7 +688,7 @@ function drawBuildings(blds, add) {
         if (style === "podium") continue;
         for (let c = 0; c < cols; c++) {
           const q = quad((c + 0.22) / cols, (c + 0.78) / cols, v0, v1), x = R();
-          const lit = b.down ? 0.34 : mat === "glass" ? 0.3 : 0.22;
+          const lit = b.down ? 0.34 : b.old ? 0.32 : mat === "glass" ? 0.3 : 0.22;
           if (x < lit) warm += q; else if (x < lit + (b.down || mat === "glass" ? 0.12 : 0.04)) cool += q; else dark += q;
         }
       }
@@ -659,16 +705,29 @@ function drawBuildings(blds, add) {
     }
     // the roof
     const c = centroid(Rf), inner = Rf.map((p) => lerp(p, c, 0.12));
+    if (b.old) {
+      // a tiled roof in terracotta; one roof in many carries a dome
+      s += `<polygon points="${poly(Rf)}" fill="#5a281c"/><polygon points="${poly(inner)}" fill="url(#tiles)"/>`;
+      if (R() < 0.06 && Math.abs(A) > 300) { const r = Math.sqrt(Math.abs(A)) * 0.32; s += `<ellipse cx="${f(c[0])}" cy="${f(c[1] - r * 0.35)}" rx="${f(r)}" ry="${f(r * 0.9)}" fill="#6d6a63"/><ellipse cx="${f(c[0] - r * 0.25)}" cy="${f(c[1] - r * 0.6)}" rx="${f(r * 0.45)}" ry="${f(r * 0.35)}" fill="#8f8b82"/><circle cx="${f(c[0])}" cy="${f(c[1] - r * 1.2)}" r="${f(r * 0.18)}" fill="#c9bfa8"/>`; add("glow", `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="${f(r * 1.4)}" ry="${f(r * 1.2)}" fill="#ffcf8a" opacity=".2"/>`); }
+      add("bld", s);
+      continue;
+    }
     s += `<polygon points="${poly(Rf)}" fill="${base}" style="filter:brightness(1.5)"/><polygon points="${poly(inner)}" fill="${base}" style="filter:brightness(1.18)"/>`;
     // the top edges of the walls you see, for light strips
     const topEdge = faces.length ? faces.map(({ i, j }) => `M${pt(Rf[i])}L${pt(Rf[j])}`).join("") : "";
     if (civ) {
       s += `<text x="${f(c[0])}" y="${f(c[1] + 2.5)}" font-size="7" font-weight="800" fill="#f2f2f2" opacity=".85" text-anchor="middle" font-family="Sora,sans-serif">${civ === "fire" ? "BOMBEROS" : "POLICÍA"}</text>`;
     } else if (b.tower) {
-      const tp = pj(centroid(B), b.h + 50);
-      s += `<path d="${topEdge}" fill="none" stroke="#3ff0ff" stroke-width="1.4"/><line x1="${f(c[0])}" y1="${f(c[1])}" x2="${f(tp[0])}" y2="${f(tp[1])}" stroke="#d7dbe6" stroke-width="2"/>`;
-      add("glow", `<path d="${topEdge}" fill="none" stroke="#3ff0ff" stroke-width="2.4" opacity=".4"/><circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="10" fill="#ff2d2d" class="blink" opacity=".7"/>`);
-      add("cores", `<circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="2.4" fill="#ff4040" class="blink"/>`);
+      // a glass tower: a light strip along its top edges; the top tier may carry a spire with a red beacon
+      const lc = b.lc || "#3ff0ff";
+      s += `<path d="${topEdge}" fill="none" stroke="${lc}" stroke-width="1.3"/>`;
+      add("glow", `<path d="${topEdge}" fill="none" stroke="${lc}" stroke-width="2.4" opacity=".4"/>`);
+      if (b.spire !== false && !b.lower) {
+        const tp = pj(centroid(b.pts), z + b.h + (b.spireH || 40));
+        s += `<line x1="${f(c[0])}" y1="${f(c[1])}" x2="${f(tp[0])}" y2="${f(tp[1])}" stroke="#d7dbe6" stroke-width="1.6"/>`;
+        add("glow", `<circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="8" fill="#ff2d2d" class="blink" opacity=".7"/>`);
+        add("cores", `<circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="2" fill="#ff4040" class="blink"/>`);
+      }
     } else if (b.podium) {
       s += `<polygon points="${poly(inner)}" fill="url(#plaza)" opacity=".8"/>`;
     } else if (b.down) {
@@ -700,9 +759,9 @@ function drawBuildings(blds, add) {
       }
     }
     // tall buildings stand into the mist
-    if (b.h > 45 && faces.length) {
+    if (z + b.h > 45 && faces.length) {
       const hz = faces.map(({ i, j }) => `<polygon points="${pt(B[i])} ${pt(B[j])} ${pt(Rf[j])} ${pt(Rf[i])}" fill="url(#mist)"/>`).join("") + `<polygon points="${poly(Rf)}" fill="#8a9ab6" opacity=".35"/>`;
-      s += `<g opacity="${Math.min(0.75, (b.h - 30) / 140).toFixed(2)}">${hz}</g>`;
+      s += `<g opacity="${Math.min(0.75, (z + b.h - 30) / 160).toFixed(2)}">${hz}</g>`;
     }
     add("bld", s);
   }
@@ -737,6 +796,7 @@ const DEFS = `<defs>
   <radialGradient id="flood"><stop offset="0" stop-color="#ffffff" stop-opacity=".8"/><stop offset=".3" stop-color="#f2ffe0" stop-opacity=".25"/><stop offset="1" stop-color="#e0ffd0" stop-opacity="0"/></radialGradient>
   <radialGradient id="cyanglow"><stop offset="0" stop-color="#8ff0ff" stop-opacity=".55"/><stop offset="1" stop-color="#2bb8ff" stop-opacity="0"/></radialGradient>
   <radialGradient id="tree" cx=".38" cy=".35"><stop offset="0" stop-color="#3d7a4d"/><stop offset=".7" stop-color="#1d4a2f"/><stop offset="1" stop-color="#11301e"/></radialGradient>
+  <pattern id="tiles" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="3" fill="#6e3424"/><path d="M0,2.6 H4" stroke="#6e2d1f" stroke-width=".6"/><path d="M2,0 V2.6" stroke="#7d3424" stroke-width=".4"/></pattern>
   <radialGradient id="lamp"><stop offset="0" stop-color="#ffd89a" stop-opacity=".75"/><stop offset=".35" stop-color="#ffb35c" stop-opacity=".25"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
   <radialGradient id="lampcool"><stop offset="0" stop-color="#dff2ff" stop-opacity=".7"/><stop offset="1" stop-color="#8fd0ff" stop-opacity="0"/></radialGradient>
   <radialGradient id="redglow"><stop offset="0" stop-color="#ff5050" stop-opacity=".6"/><stop offset="1" stop-color="#ff2020" stop-opacity="0"/></radialGradient>
