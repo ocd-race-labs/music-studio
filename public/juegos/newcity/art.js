@@ -801,7 +801,7 @@ const DEFS = `<defs>
   <radialGradient id="sodium"><stop offset="0" stop-color="#ffb24d" stop-opacity=".42"/><stop offset=".55" stop-color="#ff9a3c" stop-opacity=".12"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
   <radialGradient id="led"><stop offset="0" stop-color="#eef6ff" stop-opacity=".5"/><stop offset=".5" stop-color="#cfe4ff" stop-opacity=".14"/><stop offset="1" stop-color="#bcd8ff" stop-opacity="0"/></radialGradient>
   <linearGradient id="mist" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6f7f9c" stop-opacity="0"/><stop offset=".6" stop-color="#6f7f9c" stop-opacity=".25"/><stop offset="1" stop-color="#8a9ab6" stop-opacity=".5"/></linearGradient>
-  <pattern id="grass" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#1d3a25"/><circle cx="1.5" cy="2" r=".6" fill="#25472e"/><circle cx="4.5" cy="4.6" r=".5" fill="#18321f"/></pattern>
+  <pattern id="grass" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#244a2e"/><circle cx="1.5" cy="2" r=".6" fill="#25472e"/><circle cx="4.5" cy="4.6" r=".5" fill="#18321f"/></pattern>
   <pattern id="stone" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#5d5953"/><path d="M0,0 H12 M0,6 H12 M0,0 V6 M6,6 V12" stroke="#67635c" stroke-width=".7"/></pattern>
   <radialGradient id="flood"><stop offset="0" stop-color="#ffffff" stop-opacity=".8"/><stop offset=".3" stop-color="#f2ffe0" stop-opacity=".25"/><stop offset="1" stop-color="#e0ffd0" stop-opacity="0"/></radialGradient>
   <radialGradient id="cyanglow"><stop offset="0" stop-color="#8ff0ff" stop-opacity=".55"/><stop offset="1" stop-color="#2bb8ff" stop-opacity="0"/></radialGradient>
@@ -822,4 +822,4 @@ const DEFS = `<defs>
   <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
 </defs>`;
 
-export { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings };
+export { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock };
