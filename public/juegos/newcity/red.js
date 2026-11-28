@@ -4,7 +4,7 @@
    on every arm, traffic lights where main roads meet, and turns the small left-over triangles into plazas.
    kinds: hwy (elevated urban highway), blvd (boulevard with a planted median), av (avenue), diag (diagonal
    avenue), st (local street), old (old-town lane), ramp (highway ramp), ring (roundabout) */
-import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795903699";
+import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795903882";
 
 const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 4.5, ramp: 7, ring: 15 };
 const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 6, old: 1.5, ramp: 3, ring: 7 };
@@ -343,13 +343,12 @@ export function samplePlan() {
   const board = [[0, 0], [W, 0], [W, H], [0, H]];
   const seam = [[1215, -10], [1505, H + 10]];                     // the boulevard where the two grids meet
   const east = [[1215, -10], [W + 10, -10], [W + 10, H + 10], [1505, H + 10]];
-  const oldTown = [[-10, 1150], [600, 1120], [700, 1290], [650, H + 10], [-10, H + 10]];
-  const west = bool("diff", [[[-10, -10], [W, -10], [W, H + 10], [-10, H + 10]]], [east, oldTown]);
+    const west = bool("diff", [[[-10, -10], [W, -10], [W, H + 10], [-10, H + 10]]], [east]);
   const inWest = (lines) => cutLines("and", lines, west);
 
   // the grid of the west and centre: avenues north-south far apart, local streets between, cross streets close
   // the avenues stop where the old town begins
-  for (const x of [300, 660, 1020]) for (const l of cutLines("diff", [[[x, -10], [x, H + 10]]], [oldTown])) roads.push({ kind: "av", pts: l });
+  for (const x of [300, 660, 1020]) for (const l of [[[x, -10], [x, H + 10]]]) roads.push({ kind: "av", pts: l });
   for (const x of [480, 840]) for (const l of inWest([[[x, -10], [x, H + 10]]])) roads.push({ kind: "st", pts: l });
   for (const x of [130]) for (const l of inWest([[[x, -10], [x, H + 10]]])) roads.push({ kind: "st", pts: l });
   for (let y = 40; y < H; y += 80) {
@@ -357,7 +356,7 @@ export function samplePlan() {
     for (const l of inWest([[[-10, y], [1600, y]]])) roads.push({ kind: "st", pts: l });
   }
   // two wide cross-town avenues run through both districts
-  for (const y of [360, 1000]) for (const l of cutLines("diff", [[[-10, y], [W + 10, y]]], [oldTown])) roads.push({ kind: "av", pts: l });
+  for (const y of [360, 1000]) for (const l of [[[-10, y], [W + 10, y]]]) roads.push({ kind: "av", pts: l });
 
   // the boulevard and the turned grid of the east
   roads.push({ kind: "blvd", pts: seam });
@@ -379,7 +378,7 @@ export function samplePlan() {
   roads.push({ kind: "ring", pts: circlePts(rp, rr) });
   circles.push({ p: rp, r: rr });
   roads.push({ kind: "diag", pts: [[790, -10], [742, 230], [700, 400], [672, 500]] });
-  roads.push({ kind: "diag", pts: [[650, 540], [585, 720], [520, 900], [452, 1060], [400, 1180]] });
+  roads.push({ kind: "diag", pts: [[650, 540], [585, 720], [520, 900], [452, 1060], [390, 1210], [320, 1390], [210, H + 10]] });
   roads.push({ kind: "diag", pts: [[660, 520], [900, 640], [1100, 742], [1300, 845]] });
   // everything that reaches the roundabout stops at its ring
   for (let i = roads.length - 1; i >= 0; i--) {
@@ -387,32 +386,6 @@ export function samplePlan() {
     if (r.kind === "ring" || !r.pts.some((p, k) => k && segNear(r.pts[k - 1], p, rp, rr + 2))) continue;
     roads.splice(i, 1, ...cutLines("diff", [r.pts], [circlePts(rp, rr, 48)]).filter((p) => lengthOf(p) > 8).map((p) => ({ kind: r.kind, pts: p })));
   }
-
-  // the old town: a crooked lattice of lanes (each crossing nudged, some links missing, so blocks come in
-  // many sizes) and three streets fanning out from its square, as around Rome's piazzas
-  const sq = [330, 1360];
-  squares.push({ p: sq, r: 34 }, { p: [540, 1530], rx: 46, ry: 18, obelisk: true }, { p: [140, 1240], r: 22, obelisk: true }, { p: [470, 1220], r: 18 });
-  const S = 52, nodes = {};
-  for (let gx = 0; gx * S < 760; gx++) for (let gy = 0; gy * S < 600; gy++) nodes[gx + "," + gy] = [-10 + gx * S + (R() - 0.5) * 26, 1110 + gy * S + (R() - 0.5) * 26];
-  const lanes = [];
-  for (const k of Object.keys(nodes)) {
-    const [gx, gy] = k.split(",").map(Number), a = nodes[k];
-    for (const [dx, dy] of [[1, 0], [0, 1]]) {
-      const b2 = nodes[(gx + dx) + "," + (gy + dy)];
-      if (!b2 || R() < 0.28) continue;
-      const m = [(a[0] + b2[0]) / 2 + (R() - 0.5) * 10, (a[1] + b2[1]) / 2 + (R() - 0.5) * 10];
-      lanes.push([a, m, b2]);
-    }
-  }
-  const holes = squares.map((q) => circlePts(q.p, (q.rx || q.r) + 2, 28).map(([x, y]) => [x, q.p[1] + (y - q.p[1]) * ((q.ry || q.r) + 2) / ((q.rx || q.r) + 2)]));
-  for (const l of cutLines("diff", cutLines("and", lanes, [oldTown]), holes)) if (lengthOf(l) > 12) roads.push({ kind: "old", pts: l });
-  for (const a of [-2.2, -1.45, -0.7]) {
-    const pts = [];
-    for (let d = 34; d < 330; d += 20) pts.push([sq[0] + Math.cos(a + Math.sin(d / 60) * 0.05) * d, sq[1] + Math.sin(a + Math.sin(d / 60) * 0.05) * d]);
-    for (const l of cutLines("and", [pts], [oldTown])) roads.push({ kind: "st", pts: l });
-  }
-  // the old road ends in the old town's square
-  roads.push({ kind: "old", pts: [[400, 1180], [372, 1260], [348, 1326]] });
 
   // special places: a stadium of two by three blocks and a park of two by two (their inner streets are left out),
   // a fire station, a police station and the landmark tower
@@ -441,5 +414,5 @@ export function samplePlan() {
     roads.push({ kind: "ramp", pts: [[x + sd * 150, y + 30], [x + sd * 90, y + 40], [x + sd * 45, y + 62], [x + sd * (HALF.av + 1), y + 96]] });
   }
   const business = [{ p: [760, 440], r: 220 }, { p: [1660, 760], r: 260 }, { p: [1100, 900], r: 160 }, { p: [180, 420], r: 140 }];
-  return { W, H, roads, circles, squares, seed: 5, business, oldTown, areas, civic, hito };
+  return { W, H, roads, circles, squares, seed: 5, business, oldTown: null, areas, civic, hito };
 }
