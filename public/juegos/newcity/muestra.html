@@ -30,10 +30,10 @@ p{font-size:13px;color:#9aa3b8;margin:12px 6px;line-height:1.5}
 </style></head><body>
 <h1>NEW CITY · muestra</h1>
 <svg id="b" xmlns="http://www.w3.org/2000/svg"></svg>
-<p>Una ciudad de 7 × 7 losetas. Las calles entran siempre por el medio de cada borde, pero se cruzan donde cae y en curva; hay una avenida diagonal, manzanas de distintas formas cortadas por pasajes, torres repartidas, un estadio de 2 × 3 manzanas, una plaza de 2 × 2, bomberos, policía y la autopista con su salida.</p>
+<p>Una ciudad de 7 × 7 losetas con grilla al estilo de Manhattan: avenidas norte-sur anchas y separadas, calles transversales angostas y frecuentes, manzanas largas, una diagonal tipo Broadway, torres repartidas, estadio, plaza, bomberos, policía y la autopista.</p>
 <script src="./clipper.js"></script>
 <script type="module">
-import { renderBoard } from "./art.js?v=1795901405";
+import { renderBoard } from "./art.js?v=1795901592";
 // a bigger city: avenues that bend and cross where they meet, a diagonal, blocks of every shape,
 // towers scattered, a small downtown, a stadium of two by three blocks, a park of two by two,
 // a fire station, a police station and the highway along the bottom with an exit
@@ -46,6 +46,8 @@ for (let x = 0; x < COLS; x++) addAv(x, 4, "W", "E");          // another across
 // a diagonal avenue stepping from the top right toward the middle
 addAv(6, 2, "E", "S"); addAv(6, 3, "N", "W"); addAv(5, 3, "E", "S"); addAv(5, 4, "N");
 const areas = [{ kind: "stadium", x: 3, y: 2, w: 1, h: 1.5, seed: 4 }];
+// a second north-south avenue, so the city has avenues far apart like Manhattan
+for (let y = 0; y < ROWS; y++) addAv(4, y, "N", "S");
 const special = {
   "0,0": { block: ["N", "E", "S", "W"] }, "1,0": { block: ["W"] },
   "4,6": { ramp: "NE" },
@@ -58,7 +60,9 @@ for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
   const t = { x, y, seed: x * 17 + y * 31 + 3, avenues: [...new Set(av[x + "," + y] || [])], ...(special[x + "," + y] || {}) };
   if (y === ROWS - 1) t.river = ["W", "E"];
   // some local streets left out, so blocks come in different sizes
-  if (!t.block && !t.park && !t.civic) t.locals = ["N", "E", "S", "W"].filter((s, i) => !t.avenues.includes(s) && ((r * 7 + i * 0.37) % 1) > 0.3);
+  // a grid like Manhattan's: east-west streets every quarter tile, north-south ones far apart
+  const diagonal = t.avenues.length === 2 && !(t.avenues.includes("N") && t.avenues.includes("S")) && !(t.avenues.includes("W") && t.avenues.includes("E"));
+  if (!t.block && !t.park && !t.civic) t.locals = diagonal ? [] : ["W", "E"].concat(r < 0.3 ? ["N", "S"] : []);
   if (t.hito) t.avenues = [];
   tiles.push(t);
 }

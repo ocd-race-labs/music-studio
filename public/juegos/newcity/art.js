@@ -111,7 +111,8 @@ export function renderBoard(svg, tiles, areas = []) {
     const n = byKey.get((t.x + DIR[s][0]) + "," + (t.y + DIR[s][1]));
     if (!n || !plain(t) || !plain(n)) return false;
     if ((t.avenues || []).includes(s) || (n.avenues || []).includes(OPP[s])) return false;
-    if (armOn(t, s) !== armOn(n, OPP[s])) return false;
+    if (s === "N" || s === "S") return false;
+    if ((s === "E" || s === "W") && armOn(t, s) !== armOn(n, OPP[s])) return false;
     const ex = Math.min(t.x, n.x) * 2 + (s === "E" || s === "W" ? 1 : 0), ey = Math.min(t.y, n.y);
     const h = Math.sin(ex * 91.7 + ey * 47.3) * 9301.17;
     return h - Math.floor(h) < 0.55;
@@ -124,7 +125,8 @@ export function renderBoard(svg, tiles, areas = []) {
     const inA = (p) => inArea(ox + p[0], oy + p[1]);
     // the crossing point: off the middle, except where something needs the middle
     const fixed = tile.hito || tile.civic || tile.river || tile.ramp;
-    const J = fixed ? [M, M] : [M + (tile.jx ?? (R() - 0.5) * 56), M + (tile.jy ?? (R() - 0.5) * 56)];
+    void fixed;
+    const J = [M, M];
     for (const s of SIDES) if (kind[s] && (inA(mid(s)) || inA(J))) kind[s] = null;
     const avs = SIDES.filter((s) => kind[s] === "av");
     const hw = SIDES.filter((s) => kind[s] === "hwy");
@@ -147,6 +149,7 @@ export function renderBoard(svg, tiles, areas = []) {
       g("road", `<rect x="${asp[0]}" y="${asp[1]}" width="${asp[2]}" height="${asp[3]}" fill="url(#asph)"/>`);
       const line = s === "N" ? `M0,0.6 H${T}` : s === "S" ? `M0,${T - 0.6} H${T}` : s === "W" ? `M0.6,0 V${T}` : `M${T - 0.6},0 V${T}`;
       g("paint", `<path d="${line}" stroke="#d9a93a" stroke-width="1.1" stroke-dasharray="8 8" opacity=".6"/>`);
+      add("glowLow", `<path d="${line}" transform="translate(${ox},${oy})" stroke="#ff9a3c" stroke-width="12" fill="none" opacity=".12"/>`);
       for (let k2 = 0; k2 < 3; k2++) if (R() < 0.45) {
         const t = 0.15 + k2 * 0.3 + R() * 0.08, horiz = s === "N" || s === "S";
         const x = horiz ? T * t : s === "W" ? 4.5 : T - 4.5, y = horiz ? (s === "N" ? 4.5 : T - 4.5) : T * t;
@@ -163,22 +166,26 @@ export function renderBoard(svg, tiles, areas = []) {
     }
 
     // the streets: two arms on their own become one street (a curve, a diagonal); more meet at the crossing point
+    // straight streets, as in a grid city: two arms on their own are one street (straight through, or a diagonal
+    // like Broadway when they are neighbouring sides of an avenue); more meet at the middle
     const links = [];
-    if (streets.length === 2) {
-      const [a, b] = streets, p0 = mid(a), p3 = mid(b);
-      const opp = IN[a][0] === -IN[b][0] && IN[a][1] === -IN[b][1];
-      const k = opp ? 75 : 70, sh = opp ? [J[0] - M, J[1] - M] : [0, 0];
-      const ps = cubic(p0, [p0[0] + IN[a][0] * k + sh[0], p0[1] + IN[a][1] * k + sh[1]], [p3[0] + IN[b][0] * k + sh[0], p3[1] + IN[b][1] * k + sh[1]], p3);
-      links.push({ ps, k: kind[a] === "av" || kind[b] === "av" ? "av" : kind[a], sides: [a, b] });
-    } else for (const s of streets) {
-      const p0 = mid(s), ps = cubic(p0, [p0[0] + IN[s][0] * 40, p0[1] + IN[s][1] * 40], lerp(J, p0, 0.3), J);
-      links.push({ ps, k: kind[s], sides: [s] });
+    const opp2 = streets.length === 2 && IN[streets[0]][0] === -IN[streets[1]][0] && IN[streets[0]][1] === -IN[streets[1]][1];
+    const diag = streets.length === 2 && !opp2 && streets.every((s) => kind[s] === "av");
+    if (opp2 || diag) {
+      const [a, b] = streets;
+      links.push({ ps: [mid(a), mid(b)], k: kind[a] === "av" || kind[b] === "av" ? "av" : kind[a], sides: [a, b] });
+    } else for (const s of streets) links.push({ ps: [mid(s), J], k: kind[s], sides: [s] });
+    // the cross streets of the grid: narrow local streets every quarter of the tile, running east to west
+    const plainT = !tile.block && !tile.park && !tile.civic && !tile.hito && !tile.river && !tile.ramp;
+    if (plainT && tile.cross !== false) for (const y of tile.cross || [60, 180]) {
+      if (inA([M, y])) continue;
+      links.unshift({ ps: [[0, y], [T, y]], k: "lo", sides: [], cross: true });
     }
-    const hub = streets.length >= 3 || streets.length === 1;
+    const hub = streets.length >= 3 || streets.length === 1 || (streets.length === 2 && !opp2 && !diag);
     const hubR = Math.max(0, ...links.map((l) => (l.k === "av" ? AV : l.k === "lo" ? LO : l.k === "ped" ? PED : 0)));
     const hubS = links.some((l) => l.k === "av") ? AVW : LOW;
     for (const l of links) corridors.push(...offset(l.ps, halfW(l.k), true));
-    if (hub && streets.length) corridors.push(circle(J, hubR + hubS));
+    if (hub && streets.length) corridors.push(rect(J[0] - hubR - hubS, J[1] - hubR - hubS, 2 * (hubR + hubS), 2 * (hubR + hubS)));
 
     for (const l of links) {
       const d = pathOf(l.ps);
@@ -188,8 +195,8 @@ export function renderBoard(svg, tiles, areas = []) {
       g("road", `<path d="${d}" stroke="url(#asph)" stroke-width="${2 * hw2}" fill="none"/>`);
     }
     if (hub && streets.length > 1) {
-      g("walk", `<circle cx="${f(J[0])}" cy="${f(J[1])}" r="${hubR + hubS}" fill="url(#side)"/>`);
-      g("road", `<circle cx="${f(J[0])}" cy="${f(J[1])}" r="${hubR + 1}" fill="url(#asph)"/>`);
+      g("walk", `<rect x="${f(J[0] - hubR - hubS)}" y="${f(J[1] - hubR - hubS)}" width="${2 * (hubR + hubS)}" height="${2 * (hubR + hubS)}" fill="url(#side)"/>`);
+      g("road", `<rect x="${f(J[0] - hubR)}" y="${f(J[1] - hubR)}" width="${2 * hubR}" height="${2 * hubR}" fill="url(#asph)"/>`);
     }
     if (streets.length === 1) {
       // a dead end: a turning circle
@@ -198,9 +205,13 @@ export function renderBoard(svg, tiles, areas = []) {
     }
     // paint, lamps, traffic
     for (const l of links) {
-      const ps = hub ? trimNear(l.ps, J, hubR + 6) : l.ps;
+      const dense = [];
+      for (let i = 0; i < l.ps.length - 1; i++) for (let k = 0; k < 24; k++) dense.push(lerp(l.ps[i], l.ps[i + 1], k / 24));
+      dense.push(l.ps[l.ps.length - 1]);
+      const ps = hub && !l.cross ? trimNear(dense, J, hubR + 6) : dense;
       if (ps.length < 2) continue;
       const d = pathOf(ps), len = lengthOf(ps);
+      add("glowLow", `<path d="${d}" transform="translate(${ox},${oy})" stroke="${l.k === "av" ? "#ffdcaa" : "#ff9a3c"}" stroke-width="${l.k === "av" ? 26 : 14}" fill="none" opacity="${l.k === "av" ? 0.2 : 0.16}"/>`);
       if (l.k === "av") {
         g("paint", `<path d="${d}" stroke="#e8e8ee" stroke-width="22" stroke-dasharray="7 9" fill="none" opacity=".5"/><path d="${d}" stroke="url(#asph)" stroke-width="20" fill="none"/><path d="${d}" stroke="#3b3e48" stroke-width="4" fill="none"/>`);
         for (let i = 0; i < 5; i++) { const a = along(ps, len * (i + 0.5) / 5); g("paint", `<circle cx="${f(a.p[0])}" cy="${f(a.p[1])}" r="2.4" fill="#1f3a2a"/>`); }
@@ -228,6 +239,7 @@ export function renderBoard(svg, tiles, areas = []) {
     // zebra crossings on the arms of a crossing with an avenue; lights where avenues meet; a stop sign on a T
     if (hub && streets.length >= 3 && avs.length) for (const l of links) {
       if (l.k === "ped") continue;
+      if (l.cross) continue;
       const rev = l.ps.slice().reverse(), a = along(rev, hubR + 7), w2 = l.k === "av" ? AV : LO;
       const ang = Math.atan2(a.dy, a.dx) * 180 / Math.PI;
       let z = "";
@@ -243,7 +255,7 @@ export function renderBoard(svg, tiles, areas = []) {
       });
     } else if (hub && streets.length >= 3 && avs.length) {
       // stop signs on the smaller streets coming into the avenue
-      for (const l of links) if (l.k === "lo") {
+      for (const l of links) if (l.k === "lo" && !l.cross) {
         const rev = l.ps.slice().reverse(), a = along(rev, hubR + 14), nx = -a.dy, ny = a.dx;
         const x = ox + a.p[0] - nx * (LO + 4), y = oy + a.p[1] - ny * (LO + 4);
         add("props", `<g transform="translate(${f(x)},${f(y)})"><polygon points="-2.4,-5.6 2.4,-5.6 5.6,-2.4 5.6,2.4 2.4,5.6 -2.4,5.6 -5.6,2.4 -5.6,-2.4" fill="#b8262a" stroke="#ddd" stroke-width=".8"/><text y="1.5" font-size="3.4" font-weight="800" fill="#eee" text-anchor="middle" font-family="Sora,sans-serif">PARE</text></g>`);
@@ -367,7 +379,9 @@ function cityBlock(blds, g, add, ox, oy, b, R) {
   // lots along the edges, longest edges first; each lot is cut to the block and to what is already built
   const edges = b.map((p, i) => [p, b[(i + 1) % b.length]]).filter(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]) > 8);
   edges.sort((e1, e2) => Math.hypot(e2[1][0] - e2[0][0], e2[1][1] - e2[0][1]) - Math.hypot(e1[1][0] - e1[0][0], e1[1][1] - e1[0][1]));
-  const depth = court.length ? dep : 120;
+  const P = b.reduce((acc, p, i) => acc + Math.hypot(b[(i + 1) % b.length][0] - p[0], b[(i + 1) % b.length][1] - p[1]), 0);
+  const depth = court.length ? dep : Math.abs(A) / (P / 2) / 2 + 3;
+  let sides = 0;
   let built = [];
   const lots = [];
   for (const [p, q] of edges) {
@@ -384,15 +398,15 @@ function cityBlock(blds, g, add, ox, oy, b, R) {
       if (piece.length) { lots.push({ pts: piece[0], n: [-n[0], -n[1]] }); built = clip("union", built.concat([piece[0]]), []); }
       s0 += lw;
     }
-    if (!court.length) break;
+    if (!court.length && ++sides >= 2) break;
   }
-  const tall = court.length && R() < 0.22 ? Math.floor(R() * lots.length) : -1;
-  lots.forEach((lot, i) => {
+  lots.forEach((lot) => {
     const fp = offset(lot.pts, -0.8)[0]; if (!fp || fp.length < 3) return;
     const pts = fp.map((p) => [ox + p[0], oy + p[1]]);
     const facingSouth = lot.n[1] > 0.7;
     const floors = facingSouth && court.length ? 2 + Math.floor(R() * 3) : 3 + Math.floor(R() * 6);
-    if (i === tall) blds.push({ pts, h: 60 + R() * 50, down: true, front: lot.n, s: Math.floor(R() * 1e9) });
+    // here and there a tower rises out of the row, as in any big city
+    if (R() < 0.07 && Math.abs(area(fp)) > 250) blds.push({ pts, h: 55 + R() * 70, down: true, front: lot.n, s: Math.floor(R() * 1e9) });
     else blds.push({ pts, h: floors * 4.4, down: false, front: lot.n, s: Math.floor(R() * 1e9) });
   });
 }
