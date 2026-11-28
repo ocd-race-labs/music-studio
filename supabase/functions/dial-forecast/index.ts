@@ -378,10 +378,10 @@ function fit(rows: Row[], mvars: string[], eff: any = {}) {
     if (ll < bestLL) { bestLL = ll; bestS = sg; }
   }
   P.sigma_p = bestS;
-  if (eff.var_terms) { // s² + a·erraticidad + b·cierre de temporada, elegidos por log loss
+  if (eff.var_terms) { // s² + a·erraticidad + b·cierre de temporada, elegidos por log loss (grilla ampliada 2026-11-28: s desde 1, a hasta 1,5)
     const rr = rows.map((r, i) => ({ m: r.margin - res[i], y: r.margin > 0 ? 1 : 0, s: r.g.season, v: r.f.plv || 0, fin: r.f.fin || 0 })).filter((x) => x.s >= last - 1);
     let best = [bestLL, bestS, 0, 0];
-    for (let sg = 5; sg <= 14.01; sg += 0.25) for (const a of [0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8]) for (const b of (eff.no_fin ? [0] : [0, 10, 25, 45])) {
+    for (let sg = 1; sg <= 14.01; sg += 0.5) for (const a of [0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.5]) for (const b of (eff.no_fin ? [0] : [0, 10, 25, 45])) {
       const ll = avg(rr.map((x) => { const p = Math.min(Math.max(Phi(x.m / Math.sqrt(sg * sg + a * x.v + b * x.fin)), 1e-4), 1 - 1e-4); return -(x.y * Math.log(p) + (1 - x.y) * Math.log(1 - p)); }));
       if (ll < best[0]) best = [ll, sg, a, b];
     }

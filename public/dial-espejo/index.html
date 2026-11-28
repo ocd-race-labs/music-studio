@@ -3798,7 +3798,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-11-28ct";
+const APP_VERSION="2026-11-28rc";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
@@ -4686,9 +4686,9 @@ function fcWhen(t){const d=new Date(t),n=new Date();const day=x=>x.toLocaleDateS
   const tm=d.toLocaleTimeString("es-CL",{...TZCL,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
   const lbl=day(d)===day(n)?"Hoy":day(d)===day(new Date(+n+864e5))?"Mañana":d.toLocaleDateString("es-CL",{...TZCL,weekday:"short",day:"numeric"});
   return `${lbl} ${tm}`}
-// tramo de confianza y su acierto histórico (4.145 partidos fuera de muestra, 2023-24 a nov. 2026)
-const FC_TIERS=[[.82,"Muy probable",.92],[.72,"Probable",.80],[.63,"Favorito leve",.68],[.56,"Parejo",.59],[0,"Moneda al aire",.54]];
-function fcTier(c){const t=FC_TIERS.find(x=>c>=x[0]);return `<div class="fc-tier" title="Acierto histórico de los pronósticos con esta confianza, en 4.145 partidos">${esc(t[1])} · acierta ${fcPct(t[2])} de las veces</div>`}
+// tramo de confianza y su acierto histórico (4.243 partidos fuera de muestra, 2023-24 a nov. 2026; modelo recalibrado 2026-11-28)
+const FC_TIERS=[[.82,"Muy probable",.91],[.72,"Probable",.78],[.63,"Favorito leve",.67],[.56,"Parejo",.58],[0,"Moneda al aire",.56]];
+function fcTier(c){const t=FC_TIERS.find(x=>c>=x[0]);return `<div class="fc-tier" title="Acierto histórico de los pronósticos con esta confianza, en 4.243 partidos">${esc(t[1])} · acierta ${fcPct(t[2])} de las veces</div>`}
 function fcCard(p,names){const ph=p.p_home,pa=1-ph,f=p.factors||{},c=f.contrib||{};const hn=names[p.home]||p.home,an=names[p.away]||p.away;
   const fav=p.pred_margin>=0?p.home:p.away,live=Date.parse(p.start_time)<=Date.now();
   const side=v=>v>=0?p.home:p.away;
