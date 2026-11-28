@@ -376,7 +376,7 @@ function splitBlock(b, R, g) {
 // an ordinary block of any shape: buildings along every edge, each facing its street; a courtyard inside
 function cityBlock(blds, g, add, ox, oy, b, R, old, hf = 1, ind = false) {
   g("court", `<polygon points="${poly(b)}" fill="#20222a"/>`);
-  const A = area(b), dep = 25;
+  const A = area(b), dep = old ? 42 : 25;
   const court = offset(b, -dep).filter((p) => Math.abs(area(p)) > 120);
   for (const c of court) {
     g("court", `<polygon points="${poly(c)}" fill="#33353e"/>`);
@@ -391,7 +391,7 @@ function cityBlock(blds, g, add, ox, oy, b, R, old, hf = 1, ind = false) {
   const edges = b.map((p, i) => [p, b[(i + 1) % b.length]]).filter(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]) > 8);
   edges.sort((e1, e2) => Math.hypot(e2[1][0] - e2[0][0], e2[1][1] - e2[0][1]) - Math.hypot(e1[1][0] - e1[0][0], e1[1][1] - e1[0][1]));
   const P = b.reduce((acc, p, i) => acc + Math.hypot(b[(i + 1) % b.length][0] - p[0], b[(i + 1) % b.length][1] - p[1]), 0);
-  const depth = court.length ? dep : Math.abs(A) / (P / 2) / 2 + 3;
+  const depth = court.length ? dep : Math.abs(A) / (P / 2) / 2 + (old ? 8 : 3);
   let sides = 0;
   let built = [];
   const lots = [];
@@ -409,7 +409,7 @@ function cityBlock(blds, g, add, ox, oy, b, R, old, hf = 1, ind = false) {
       if (piece.length) { lots.push({ pts: piece[0], n: [-n[0], -n[1]] }); built = clip("union", built.concat([piece[0]]), []); }
       s0 += lw;
     }
-    if (!court.length && ++sides >= 2) break;
+    if (!court.length && !old && ++sides >= 2) break;
   }
   lots.forEach((lot) => {
     const fp = offset(lot.pts, -0.8)[0]; if (!fp || fp.length < 3) return;
@@ -716,7 +716,8 @@ function drawBuildings(blds, add) {
     }
     if (b.old) {
       // a tiled roof in terracotta; one roof in many carries a dome
-      s += `<polygon points="${poly(Rf)}" fill="#5a281c"/><polygon points="${poly(inner)}" fill="url(#tiles)"/>`;
+      const rc = ["#5a281c", "#6b3322", "#4e2a20", "#55463d", "#62301f"][Math.floor(R() * 5)];
+      s += `<polygon points="${poly(Rf)}" fill="${rc}"/><polygon points="${poly(inner)}" fill="url(#tiles)" opacity="${(0.35 + R() * 0.5).toFixed(2)}"/>`;
       if (R() < 0.06 && Math.abs(A) > 300) { const r = Math.sqrt(Math.abs(A)) * 0.32; s += `<ellipse cx="${f(c[0])}" cy="${f(c[1] - r * 0.35)}" rx="${f(r)}" ry="${f(r * 0.9)}" fill="#6d6a63"/><ellipse cx="${f(c[0] - r * 0.25)}" cy="${f(c[1] - r * 0.6)}" rx="${f(r * 0.45)}" ry="${f(r * 0.35)}" fill="#8f8b82"/><circle cx="${f(c[0])}" cy="${f(c[1] - r * 1.2)}" r="${f(r * 0.18)}" fill="#c9bfa8"/>`; add("glow", `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="${f(r * 1.4)}" ry="${f(r * 1.2)}" fill="#ffcf8a" opacity=".2"/>`); }
       add("bld", s);
       continue;

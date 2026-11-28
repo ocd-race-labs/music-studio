@@ -4,7 +4,7 @@
    on every arm, traffic lights where main roads meet, and turns the small left-over triangles into plazas.
    kinds: hwy (elevated urban highway), blvd (boulevard with a planted median), av (avenue), diag (diagonal
    avenue), st (local street), old (old-town lane), ramp (highway ramp), ring (roundabout) */
-import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings } from "./art.js?v=1795902904";
+import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings } from "./art.js?v=1795903077";
 
 const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 4.5, ramp: 7, ring: 12 };
 const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 6, old: 2.5, ramp: 3, ring: 7 };
@@ -99,11 +99,12 @@ export function renderNetwork(svg, plan) {
   for (const b of blocks) {
     const A = Math.abs(area(b)), P = b.reduce((s, p, i) => s + Math.hypot(b[(i + 1) % b.length][0] - p[0], b[(i + 1) % b.length][1] - p[1]), 0);
     const thin = A / P < 9;
-    if (A < 2600 || thin) { plazas.push(b); add("block", `<polygon points="${poly(b)}" fill="url(#stone)"/>`); continue; }
+    const old = plan.oldTown && inside(centroid(b), plan.oldTown);
+    if (old ? A < 260 : A < 2600 || thin) { plazas.push(b); add("block", `<polygon points="${poly(b)}" fill="url(#stone)"/>`); continue; }
     const c = centroid(b), Rb = rng(Math.round(c[0] * 7 + c[1] * 13));
     const node = Math.min(...(plan.business || []).map((n) => Math.hypot(n.p[0] - c[0], n.p[1] - c[1]) / n.r));
     const nearHwy = Math.min(...hwyLines.map((l) => distTo(c, l)));
-    if (plan.oldTown && inside(c, plan.oldTown)) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, true);
+    if (old) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, true);
     else if (node < 1 && Rb() < 1.15 - node) downtownBlock(blds, g, add, 0, 0, b, Rb);
     else if (nearHwy < 110) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, 1, true);
     else for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, node < 2 ? 1.6 - node * 0.3 : 0.85);
@@ -122,7 +123,7 @@ export function renderNetwork(svg, plan) {
   add("walk", walksR.map((p) => `<polygon points="${poly(p)}" fill="url(#side)"/>`).join(""));
   add("road", rounded.map((p) => `<polygon points="${poly(p)}" fill="url(#asph)"/>`).join(""));
   // old-town lanes are paved in stone
-  for (const r of ground.filter((r) => r.kind === "old")) add("road", `<path d="${pathOf(r.pts)}" stroke="#3e3a35" stroke-width="${2 * HALF.old}" fill="none" stroke-linejoin="round"/><path d="${pathOf(r.pts)}" stroke="#4a453e" stroke-width="${2 * HALF.old - 3}" fill="none" stroke-dasharray="1.5 2" stroke-linejoin="round"/>`);
+  for (const r of ground.filter((r) => r.kind === "old")) add("road", `<path d="${pathOf(r.pts)}" stroke="#1e1c1a" stroke-width="${2 * (HALF.old + WALK.old) + 1}" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pathOf(r.pts)}" stroke="#2a2724" stroke-width="${2 * HALF.old}" fill="none" stroke-dasharray="1.2 1.8" stroke-linejoin="round"/>`);
 
   // every crossing between two roads: where they meet, how big the crossing is, which kinds meet there
   const xs = [];
@@ -207,7 +208,7 @@ export function renderNetwork(svg, plan) {
   // light: continuous glow along every street (sodium on small streets, white on main roads), lamps on the kerb
   for (const r of ground) {
     const main = MAIN.has(r.kind), d = pathOf(r.pts);
-    add("glowLow", `<path d="${d}" stroke="${main ? "#ffdcaa" : "#ff9a3c"}" stroke-width="${main ? 24 : r.kind === "old" ? 8 : 12}" fill="none" opacity="${main ? 0.11 : r.kind === "old" ? 0.1 : 0.09}" stroke-linejoin="round"/>`);
+    add("glowLow", `<path d="${d}" stroke="${main ? "#ffdcaa" : "#ff9a3c"}" stroke-width="${main ? 24 : r.kind === "old" ? 8 : 12}" fill="none" opacity="${main ? 0.11 : r.kind === "old" ? 0.05 : 0.09}" stroke-linejoin="round"/>`);
     const len = lengthOf(r.pts), step = main ? 70 : 90;
     for (let s = step / 2, i = 0; s < len; s += step, i++) {
       const a = along(r.pts, s), side = i % 2 ? 1 : -1, w = HALF[r.kind] + 2;
@@ -288,7 +289,8 @@ export function samplePlan() {
   const inWest = (lines) => cutLines("and", lines, west);
 
   // the grid of the west and centre: avenues north-south far apart, local streets between, cross streets close
-  for (const x of [300, 660, 1020]) roads.push({ kind: "av", pts: [[x, -10], [x, 1585]] });
+  // the avenues stop where the old town begins
+  for (const x of [300, 660, 1020]) for (const l of cutLines("diff", [[[x, -10], [x, 1585]]], [oldTown])) roads.push({ kind: "av", pts: l });
   for (const x of [480, 840]) for (const l of inWest([[[x, -10], [x, 1585]]])) roads.push({ kind: "st", pts: l });
   for (const x of [130]) for (const l of inWest([[[x, -10], [x, 1585]]])) roads.push({ kind: "st", pts: l });
   for (let y = 40; y < 1580; y += 80) {
@@ -322,26 +324,34 @@ export function samplePlan() {
   roads.push({ kind: "diag", pts: oldRoad }, { kind: "diag", pts: oldRoad2 });
   roads.push({ kind: "diag", pts: [[704, 538], [900, 640], [1100, 742], [1300, 845]] });
 
-  // the old town: lanes that wander out from its square, and a ring of lanes around it
+  // the old town: a crooked lattice of lanes (each crossing nudged, some links missing, so blocks come in
+  // many sizes) and three streets fanning out from its square, as around Rome's piazzas
   const sq = [330, 1360];
-  squares.push({ p: sq, r: 34 });
-  for (let i = 0; i < 9; i++) {
-    let a = i / 9 * Math.PI * 2 + R() * 0.3, p = [sq[0] + Math.cos(a) * 34, sq[1] + Math.sin(a) * 34];
-    const pts = [p];
-    for (let s = 0; s < 30; s++) { a += (R() - 0.5) * 0.5; p = [p[0] + Math.cos(a) * 22, p[1] + Math.sin(a) * 22]; pts.push(p); }
-    for (const l of cutLines("and", [pts], [oldTown])) if (lengthOf(l) > 30) roads.push({ kind: "old", pts: l });
+  squares.push({ p: sq, r: 30 });
+  const S = 52, nodes = {};
+  for (let gx = 0; gx * S < 700; gx++) for (let gy = 0; gy * S < 520; gy++) nodes[gx + "," + gy] = [60 + gx * S + (R() - 0.5) * 26, 1110 + gy * S + (R() - 0.5) * 26];
+  const lanes = [];
+  for (const k of Object.keys(nodes)) {
+    const [gx, gy] = k.split(",").map(Number), a = nodes[k];
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const b2 = nodes[(gx + dx) + "," + (gy + dy)];
+      if (!b2 || R() < 0.28) continue;
+      const m = [(a[0] + b2[0]) / 2 + (R() - 0.5) * 10, (a[1] + b2[1]) / 2 + (R() - 0.5) * 10];
+      lanes.push([a, m, b2]);
+    }
   }
-  for (const rad of [110, 190]) {
+  for (const l of cutLines("diff", cutLines("and", lanes, [oldTown]), [circlePts(sq, 34, 24)])) if (lengthOf(l) > 12) roads.push({ kind: "old", pts: l });
+  for (const a of [-2.2, -1.45, -0.7]) {
     const pts = [];
-    for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2, rr2 = rad + (R() - 0.5) * 26; pts.push([sq[0] + Math.cos(a) * rr2 * 1.25, sq[1] + Math.sin(a) * rr2]); }
-    for (const l of cutLines("and", [pts], [oldTown])) if (lengthOf(l) > 30) roads.push({ kind: "old", pts: l });
+    for (let d = 34; d < 330; d += 20) pts.push([sq[0] + Math.cos(a + Math.sin(d / 60) * 0.05) * d, sq[1] + Math.sin(a + Math.sin(d / 60) * 0.05) * d]);
+    for (const l of cutLines("and", [pts], [oldTown])) roads.push({ kind: "st", pts: l });
   }
   // the old road ends in the old town's square
   roads.push({ kind: "old", pts: [[400, 1180], [372, 1260], [348, 1326]] });
 
   // the highway: down the west edge and along the south, with interchanges where the avenues meet it
   roads.push({ kind: "hwy", pts: [[30, -20], [30, 1520], [40, 1580], [80, 1620], [140, 1630], [W + 20, 1630]] });
-  for (const x of [300, 660, 1020]) for (const sd of [-1, 1]) {
+  for (const x of [660, 1020]) for (const sd of [-1, 1]) {
     roads.push({ kind: "ramp", pts: [[x + sd * 170, 1596], [x + sd * 95, 1588], [x + sd * 40, 1566], [x + sd * (HALF.av + 1), 1540]] });
   }
   const business = [{ p: [700, 420], r: 230 }, { p: [1660, 760], r: 260 }, { p: [1020, 1080], r: 170 }, { p: [300, 180], r: 150 }];
