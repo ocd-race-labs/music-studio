@@ -106,11 +106,11 @@ label.lbl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;
 <div class="actions" id="actions"></div>
 <div id="toast"></div>
 <script type="module">
-import * as G from "../comarca/rules.js?v=1795905068";
-import * as AI from "../comarca/ai.js?v=1795905068";
-import { meepleArt } from "../comarca/art.js?v=1795905068";
-import { tilesToPlan, tileMap, TU, M } from "./plan.js?v=1795905068";
-import { renderNetwork } from "./red.js?v=1795905068";
+import * as G from "../comarca/rules.js?v=1795905759";
+import * as AI from "../comarca/ai.js?v=1795905759";
+import { meepleArt } from "../comarca/art.js?v=1795905759";
+import { tilesToPlan, tileMap, featureShape, TU, M } from "./plan.js?v=1795905759";
+import { renderNetwork } from "./red.js?v=1795905759";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -273,6 +273,7 @@ function undo() {
 
 /* ---------- the city: drawn whole after each tile, as a picture ---------- */
 // board units: 100 per tile (what you touch); city units: TU per tile (the drawing)
+const PHONE = matchMedia("(pointer: coarse)").matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const city = { sig: "", want: "", busy: false, canvas: null, frame: null, n: 0 };
 const tilesSig = () => S.tiles.map((t) => t.k + t.x + "," + t.y + t.r).join("|");
 const STATIC = `<style>.tl-r,.tl-r2{fill:#ff5a3c}.tl-g,.tl-g2{fill:#5dffa8;opacity:.25}.tlg-r,.tlg-r2{fill:#ff5a3c;opacity:.3}.tlg-g,.tlg-g2{fill:#5dffa8;opacity:.1}</style>`;
@@ -290,24 +291,34 @@ async function buildCity() {
     await new Promise((r) => setTimeout(r, 30));
     try {
       const plan = tilesToPlan(tiles);
-      const el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      renderNetwork(el, plan);
-      const sc = Math.min(2.2, Math.sqrt(11e6 / (plan.W * plan.H)));
-      el.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-      el.setAttribute("viewBox", `0 0 ${plan.W} ${plan.H}`);
-      el.setAttribute("width", Math.round(plan.W * sc)); el.setAttribute("height", Math.round(plan.H * sc));
-      const src = new XMLSerializer().serializeToString(el).replace(/(<svg[^>]*>)/, "$1" + STATIC);
-      const url = URL.createObjectURL(new Blob([src], { type: "image/svg+xml" }));
-      const img = new Image(); img.src = url;
-      await img.decode();
-      const cv = document.createElement("canvas"); cv.width = Math.round(plan.W * sc); cv.height = Math.round(plan.H * sc);
-      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-      URL.revokeObjectURL(url);
+      // the drawing as text only (no page elements: on a phone that alone costs a lot of memory)
+      const sink = { setAttribute() {}, html: "", set innerHTML(v) { this.html = v; } };
+      renderNetwork(sink, plan);
+      // a phone has little memory for pictures: the city gets fewer pixels there, and is drawn in pieces
+      const cap = PHONE ? 4.2e6 : 10e6, piece = PHONE ? 1.6e6 : 4e6;
+      const sc = Math.min(2, Math.sqrt(cap / (plan.W * plan.H)));
+      const CW = Math.round(plan.W * sc), CH = Math.round(plan.H * sc);
+      const cv = document.createElement("canvas"); cv.width = CW; cv.height = CH;
+      const ctx = cv.getContext("2d");
+      const rows = Math.max(1, Math.ceil(CW * CH / piece));
+      const ph = Math.ceil(CH / rows);
+      const body = STATIC + sink.html + "</svg>";
+      for (let i = 0; i < rows; i++) {
+        const y0 = i * ph, h = Math.min(ph, CH - y0); if (h <= 0) break;
+        const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${CW}" height="${h}" viewBox="0 ${(y0 / sc).toFixed(2)} ${plan.W} ${(h / sc).toFixed(2)}" preserveAspectRatio="none">`;
+        const url = URL.createObjectURL(new Blob([head, body], { type: "image/svg+xml" }));
+        const img = new Image(); img.src = url;
+        try { await img.decode(); ctx.drawImage(img, 0, y0, CW, h); } finally { URL.revokeObjectURL(url); img.src = ""; }
+        await new Promise((r) => setTimeout(r, 0));
+        if (city.want !== want && city.canvas) break;
+      }
       cv.dataset.sc = sc;
       if (city.want === want || !city.canvas) {
         const old = city.canvas; city.canvas = cv; city.frame = plan.frame; city.n = tiles.length; city.tiles = new Set(tiles.map((t) => t.x + "," + t.y + "," + t.k + t.r));
         const host = $("#view"); if (host) { if (old && old.parentNode) old.replaceWith(cv); else host.prepend(cv); }
-      }
+        // let the phone take back the old picture's memory right away
+        if (old) { old.width = 0; old.height = 0; }
+      } else { cv.width = 0; cv.height = 0; }
       city.sig = want;
     } catch (e) { console.error(e); city.sig = want; }
     placeCanvas(); drawOver();
@@ -356,6 +367,14 @@ function overSVG() {
   }
   if (pick) s += `<g pointer-events="none">${mapTile({ k: S.current, x: pick.x, y: pick.y, r: pick.r }, 0.92)}</g>`;
   if (S.last && !pick) s += `<rect class="lastt" x="${S.last.x * T + 2}" y="${S.last.y * T + 2}" width="96" height="96" rx="3" pointer-events="none"/>`;
+  // what each agent holds: the whole district, avenue, park or residential area, in its owner's color
+  const an = G.analyse(S.tiles), held = new Map();
+  for (const m of S.meeples) { const c = an.comp.get(m.t + ":" + m.f); if (c != null && !held.has(c)) held.set(c, m.s); }
+  for (const [c, seat] of held) s += compSVG(an.comps[c].nodes, S.tiles, COLORS[seat], false);
+  if (pick && pick.placed && pick.f != null) {
+    const tiles = S.tiles.concat([{ k: S.current, x: pick.x, y: pick.y, r: pick.r }]), an2 = G.analyse(tiles);
+    s += compSVG(an2.comps[an2.comp.get(tiles.length - 1 + ":" + pick.f)].nodes, tiles, COLORS[S.turn], true);
+  }
   for (const m of S.meeples) {
     const t = S.tiles[m.t], f = G.TILES[t.k].f[m.f], [ax, ay] = rotPoint(f.a, t.r);
     s += `<g transform="translate(${t.x * T + ax} ${t.y * T + ay})" pointer-events="none"><circle r="15" fill="${COLORS[m.s]}" opacity=".35"/><g transform="scale(1.3)${f.t === "field" ? " rotate(-90)" : ""}">${meepleArt(COLORS[m.s])}</g></g>`;
@@ -369,6 +388,21 @@ function overSVG() {
     }
   }
   return s;
+}
+// one part (district, avenue, park, residential area) drawn over every tile it spans
+function compSVG(nodes, tiles, color, strong) {
+  let s = "";
+  const op = strong ? 1 : 0.75;
+  for (const n of nodes) {
+    const [ti, fi] = n.split(":").map(Number), t = tiles[ti]; if (!t) continue;
+    const g = featureShape(t.k, t.r, fi); if (!g) continue;
+    const P = (p) => (t.x * T + p[0]).toFixed(1) + "," + (t.y * T + p[1]).toFixed(1);
+    if (g.poly) s += `<polygon points="${g.poly.map(P).join(" ")}" fill="${color}" fill-opacity="${strong ? 0.3 : 0.16}" stroke="${color}" stroke-width="${strong ? 3.5 : 2.2}" stroke-opacity="${op}" stroke-linejoin="round"/>`;
+    else if (g.line) s += `<polyline points="${g.line.map(P).join(" ")}" fill="none" stroke="${color}" stroke-width="${strong ? 9 : 6}" stroke-opacity="${strong ? 0.85 : 0.65}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if (g.rect) s += `<rect x="${t.x * T + g.rect[0]}" y="${t.y * T + g.rect[1]}" width="${g.rect[2] - g.rect[0]}" height="${g.rect[3] - g.rect[1]}" rx="6" fill="${color}" fill-opacity="${strong ? 0.3 : 0.14}" stroke="${color}" stroke-width="${strong ? 3.5 : 2.2}" stroke-opacity="${op}"/>`;
+    else if (g.dots) for (const p of g.dots) s += `<circle cx="${(t.x * T + p[0]).toFixed(1)}" cy="${(t.y * T + p[1]).toFixed(1)}" r="${strong ? 3.4 : 2}" fill="${color}" fill-opacity="${strong ? 0.9 : 0.42}"/>`;
+  }
+  return `<g pointer-events="none">${s}</g>`;
 }
 function floats() {
   let s = "";
@@ -385,6 +419,16 @@ function playersHTML() {
   return `<div class="who">${S.players.map((p, i) => `<span class="p ${S.phase === "play" && S.turn === i ? "turn" : ""}"><span class="dot" style="background:${COLORS[i]};color:${COLORS[i]}"></span>${esc(seatName(i))} <b>${p.score}</b><small>♟${p.left}</small></span>`).join("")}</div>`;
 }
 const KIND = { city: "el distrito", road: "la avenida", cloister: "el parque", field: "el barrio" };
+// what the agent you are placing would hold, in words
+function holdText() {
+  const tiles = S.tiles.concat([{ k: S.current, x: pick.x, y: pick.y, r: pick.r }]), an = G.analyse(tiles);
+  const c = an.comps[an.comp.get(tiles.length - 1 + ":" + pick.f)], n = c.tiles.size;
+  const L = n === 1 ? "1 loseta" : n + " losetas";
+  if (c.t === "city") return `Te quedas con el distrito marcado: ${L}${c.shields ? " y " + c.shields + (c.shields === 1 ? " estrella" : " estrellas") : ""}`;
+  if (c.t === "road") return `Te quedas con la avenida marcada: ${L}`;
+  if (c.t === "cloister") return "Te quedas con el parque: suma al rodearlo de losetas";
+  return `Te quedas con el barrio marcado; al final suma por cada distrito terminado que toque`;
+}
 function render() {
   if (!S) return;
   keepLocal();
@@ -392,7 +436,7 @@ function render() {
   if (S.phase === "over") status = "Terminó la partida";
   else if (myTurn()) {
     const can = S.current && G.placements(S.tiles, S.current).length;
-    status = !S.current ? "Calculando el final…" : !can ? "Esta loseta no cabe en ningún lado" : pick && pick.placed ? (pick.spots.length ? "¿Dejas un agente? Toca un círculo" : "") : pick ? "Gira si quieres y confirma" : G.TILES[S.current].river ? "Toca un lugar marcado para seguir la autopista" : "Toca un lugar marcado para poner tu loseta";
+    status = !S.current ? "Calculando el final…" : !can ? "Esta loseta no cabe en ningún lado" : pick && pick.placed ? (pick.f != null ? holdText() : pick.spots.length ? "¿Dejas un agente? Toca un círculo" : "") : pick ? "Gira si quieres y confirma" : G.TILES[S.current].river ? "Toca un lugar marcado para seguir la autopista" : "Toca un lugar marcado para poner tu loseta";
     if (!cpu) status = esc(seatName(S.turn)) + ": " + status.charAt(0).toLowerCase() + status.slice(1);
   } else status = isCpu(S.turn) ? esc(seatName(S.turn)) + " está construyendo…" : "Turno de " + esc(seatName(S.turn));
   if (S.current && S.phase === "play") hand = `<div class="hand"><svg viewBox="0 0 100 100">${tileMap(S.current, pick ? pick.r : 0)}</svg>

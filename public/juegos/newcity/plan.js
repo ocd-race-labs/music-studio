@@ -4,7 +4,7 @@
    across, or turning around a corner); the river becomes the elevated highway; every tile side is a local street,
    so the city has a grid; cities become business districts (glass towers), fields become residential blocks,
    hermitages become parks, stars (Comarca's shields) a landmark tower. */
-import { TILES } from "../comarca/rules.js?v=1795905068";
+import { TILES } from "../comarca/rules.js?v=1795905759";
 
 export const TU = 240;          // city units per tile
 export const M = 40;            // margin around the board, in city units
@@ -49,7 +49,7 @@ const sideOf = (s) => Math.floor(s / 3);
 function routes(def) {
   const out = [];
   const ends = def.f.filter((f) => f.t === "road").reduce((n, f) => n + f.s.length, 0);
-  for (const f of def.f) {
+  for (const [fi, f] of def.f.entries()) {
     if (f.t !== "road" && f.t !== "river") continue;
     const sides = f.s.map(sideOf);
     let pts;
@@ -65,7 +65,7 @@ function routes(def) {
       const m = MID[sides[0]], deep = f.t === "road" && ends >= 3 ? 1 : f.t === "river" ? 0.9 : def.f.some((q) => q.t === "cloister") ? 0.5 : 0.6;
       pts = [m, [m[0] + (50 - m[0]) * deep, m[1] + (50 - m[1]) * deep]];
     }
-    out.push({ kind: f.t === "river" ? "hwy" : "av", pts, lake: f.t === "river" && sides.length === 1 });
+    out.push({ kind: f.t === "river" ? "hwy" : "av", pts, lake: f.t === "river" && sides.length === 1, fi });
   }
   return out;
 }
@@ -145,4 +145,44 @@ export function tileMap(k, r = 0) {
       : `<path d="${d}" stroke="#0b0d12" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="#ffcf8a" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
   }
   return s;
+}
+
+/* ---------- the part of a tile a player holds: its shape, for showing what an agent owns ---------- */
+// in tile coordinates (0..100), already turned: { poly } for a district, { line } for an avenue, { rect } for a
+// park, { dots } for a residential area (the points of the tile closest to that area's edge)
+const DOTS = {};
+export function featureShape(k, r, fi) {
+  const def = TILES[k], f = def.f[fi], T = (p) => rot(p, r);
+  if (f.t === "city") return { poly: cityShape(f.s).map(T) };
+  if (f.t === "road") { const rt = routes(def).find((x) => x.fi === fi); return rt ? { line: rt.pts.map(T) } : null; }
+  if (f.t === "cloister") { const p = PARK[k] || [20, 20, 80, 80]; const a = T(p.slice(0, 2)), b = T(p.slice(2)); return { rect: [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] }; }
+  if (f.t !== "field") return null;
+  const key = k + ":" + fi;
+  if (!DOTS[key]) {
+    const cities = def.f.filter((q) => q.t === "city").map((q) => cityShape(q.s));
+    const lines = routes(def).map((x) => x.pts);
+    const inPoly = (p, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+    const nearLine = (p) => lines.some((l) => l.some((q, i) => i && segDist(p, l[i - 1], q) < 9));
+    const own = new Array(12); def.f.forEach((q, i) => q.s.forEach((sg) => (own[sg] = i)));
+    const pts = [];
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
+      const p = [6 + i * 11, 6 + j * 11];
+      if (cities.some((P) => inPoly(p, P)) || nearLine(p) || (PARK[k] && p[0] > PARK[k][0] && p[0] < PARK[k][2] && p[1] > PARK[k][1] && p[1] < PARK[k][3])) continue;
+      // the field it belongs to: the one owning the nearest edge segment that a straight look reaches without crossing a road
+      let best = -1, bd = 1e9;
+      for (let sg = 0; sg < 12; sg++) {
+        const g = def.f[own[sg]]; if (!g || g.t !== "field") continue;
+        const e = perim(sg + 0.5), d = Math.hypot(e[0] - p[0], e[1] - p[1]);
+        if (d < bd && !crosses(p, e, lines)) { bd = d; best = own[sg]; }
+      }
+      if (best === fi) pts.push(p);
+    }
+    DOTS[key] = pts;
+  }
+  return { dots: DOTS[key].map(T) };
+}
+function segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); }
+function crosses(p, q, lines) {
+  const X = (a, b, c, d) => { const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], den = r[0] * s[1] - r[1] * s[0]; if (Math.abs(den) < 1e-9) return false; const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den; return t > 0 && t < 1 && u > 0 && u < 1; };
+  return lines.some((l) => l.some((b, i) => i && X(p, q, l[i - 1], b)));
 }
