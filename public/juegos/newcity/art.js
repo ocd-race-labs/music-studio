@@ -86,20 +86,44 @@ export function renderBoard(svg, tiles) {
       }
     }
 
-    // the river along its arms, with a stone embankment and moving reflections
+    // the urban highway on a viaduct along its arms: dark ground and pillars under it, the deck raised above
     if (rs.length) {
       const pts = rs.map((s) => [M + DIR[s][0] * M, M + DIR[s][1] * M]);
       const straight = rs.length === 2 && DIR[rs[0]][0] === -DIR[rs[1]][0] && DIR[rs[0]][1] === -DIR[rs[1]][1];
       const d = straight ? `M${pts[0][0]},${pts[0][1]} L${pts[1][0]},${pts[1][1]}` : `M${pts[0][0]},${pts[0][1]} Q${M},${M} ${pts[1][0]},${pts[1][1]}`;
-      g("water", `<path d="${d}" stroke="#3a3c46" stroke-width="${2 * (RV + RVB)}" fill="none"/><path d="${d}" stroke="#2a2c34" stroke-width="${2 * RV + 3}" fill="none"/>
-        <path d="${d}" stroke="#0c2f53" stroke-width="${2 * RV}" fill="none"/><path d="${d}" stroke="#103c68" stroke-width="${RV}" fill="none" opacity=".7"/>
-        <path d="${d}" stroke="#7fc6ff" stroke-opacity=".25" stroke-width="1.6" fill="none" stroke-dasharray="10 22" pathLength="240" class="ripple"/>
-        <path d="${d}" stroke="#ffd58a" stroke-opacity=".14" stroke-width="${RV}" fill="none" stroke-dasharray="2 30" pathLength="240" class="ripple slow"/>`);
-      // where the side street crosses the river at the tile edge, a small bridge
-      for (const s of rs) {
-        const p = [M + DIR[s][0] * M, M + DIR[s][1] * M], horiz = s === "N" || s === "S";
-        const bw = horiz ? 2 * (RV + RVB) + 4 : 2 * bandW("lo"), bh = horiz ? 2 * bandW("lo") : 2 * (RV + RVB) + 4;
-        g("bridge", `<rect x="${p[0] - bw / 2}" y="${p[1] - bh / 2}" width="${bw}" height="${bh}" fill="#4a4d58"/><rect x="${p[0] - (horiz ? bw / 2 : LO)}" y="${p[1] - (horiz ? LO : bh / 2)}" width="${horiz ? bw : 2 * LO}" height="${horiz ? 2 * LO : bh}" fill="url(#asph)"/>`);
+      const at = (t) => {
+        const [p0, p1] = pts, u = 1 - t;
+        if (straight) return { x: p0[0] + (p1[0] - p0[0]) * t, y: p0[1] + (p1[1] - p0[1]) * t, dx: p1[0] - p0[0], dy: p1[1] - p0[1] };
+        return { x: u * u * p0[0] + 2 * u * t * M + t * t * p1[0], y: u * u * p0[1] + 2 * u * t * M + t * t * p1[1], dx: 2 * u * (M - p0[0]) + 2 * t * (p1[0] - M), dy: 2 * u * (M - p0[1]) + 2 * t * (p1[1] - M) };
+      };
+      const EX = -2.5, EY = -7.3, HD = 33;
+      g("court", `<path d="${d}" stroke="#111216" stroke-width="${2 * (RV + RVB)}" fill="none"/>`);
+      for (let k = 0; k <= 8; k++) {
+        const p = at(k / 8), l = Math.hypot(p.dx, p.dy) || 1, nx = -p.dy / l, ny = p.dx / l;
+        for (const sd of [-1, 1]) g("shade", `<rect x="${f(p.x + nx * sd * 25 - 2.5)}" y="${f(p.y + ny * sd * 25 - 2.5)}" width="5" height="5" fill="#45474f"/><rect x="${f(p.x + nx * sd * 25 - 2.5)}" y="${f(p.y + ny * sd * 25 + 1.5)}" width="5" height="1.2" fill="#2b2c32"/>`);
+      }
+      g("shade", `<path d="${d}" transform="translate(5,8)" stroke="#000" stroke-width="${2 * HD}" fill="none" opacity=".45"/>`);
+      let deck = "";
+      // the sides of the deck, rising from the ground to the road surface
+      for (let k = 1; k <= 4; k++) deck += `<path d="${d}" transform="translate(${f(EX * k / 5)},${f(EY * k / 5)})" stroke="#2a2c33" stroke-width="${2 * HD}" fill="none"/>`;
+      // the deck: concrete barriers, three lanes each way, a median barrier
+      deck += `<g transform="translate(${EX},${EY})"><path d="${d}" stroke="#7a7d86" stroke-width="${2 * HD}" fill="none"/><path d="${d}" stroke="#17191f" stroke-width="${2 * HD - 4}" fill="none"/>
+        <path d="${d}" stroke="#d8dae0" stroke-width="${2 * 21 + 1}" stroke-dasharray="8 10" fill="none" opacity=".55"/><path d="${d}" stroke="#17191f" stroke-width="${2 * 21 - 1}" fill="none"/>
+        <path d="${d}" stroke="#d8dae0" stroke-width="${2 * 11 + 1}" stroke-dasharray="8 10" fill="none" opacity=".55"/><path d="${d}" stroke="#17191f" stroke-width="${2 * 11 - 1}" fill="none"/>
+        <path d="${d}" stroke="#8a8d96" stroke-width="3" fill="none"/></g>`;
+      g("hwy", deck);
+      // tall lamps on the median, and the traffic: cars, trucks, intercity buses
+      for (let k = 0; k < 3; k++) {
+        const p = at((k + 0.5) / 3);
+        add("glow", `<circle cx="${f(ox + p.x + EX)}" cy="${f(oy + p.y + EY)}" r="26" fill="url(#led)"/>`);
+        g("hwy", `<circle cx="${f(p.x + EX)}" cy="${f(p.y + EY)}" r="1.2" fill="#eef6ff"/>`);
+      }
+      for (const lane of [6, 16, 27, -6, -16, -27]) for (let c = 0; c < 2; c++) if (R() < 0.5) {
+        const t = 0.1 + c * 0.45 + R() * 0.3, p = at(t), l = Math.hypot(p.dx, p.dy) || 1, nx = -p.dy / l, ny = p.dx / l;
+        const ang = Math.atan2(p.dy, p.dx) * 180 / Math.PI + (lane < 0 ? 180 : 0);
+        // driving on the right: the right of the direction of travel
+        const kind = R() < 0.18 ? "truck" : R() < 0.1 ? "bus" : "car";
+        add("hwy", car(ox + p.x + EX + nx * lane, oy + p.y + EY + ny * lane, f(ang), R, kind));
       }
     }
 
@@ -181,22 +205,6 @@ export function renderBoard(svg, tiles) {
         g("paint", `<g opacity=".34" filter="url(#worn)">${z}</g>`);
       }
     }
-    // a bridge carries the avenue over the river
-    if (rs.length && avs.length && !tile.endAt) {
-      const horiz = rs.includes("W") || rs.includes("E");
-      const L2 = 2 * (RV + RVB) + 8, Wd = 2 * (AV + AVW) + 6;
-      const [x, y, w, h] = horiz ? [M - Wd / 2, M - L2 / 2, Wd, L2] : [M - L2 / 2, M - Wd / 2, L2, Wd];
-      g("bridge", `<rect x="${x + 3}" y="${y + 5}" width="${w}" height="${h}" fill="#000" opacity=".5"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#5a5e6a"/>
-        <rect x="${horiz ? M - AV : x}" y="${horiz ? y : M - AV}" width="${horiz ? 2 * AV : w}" height="${horiz ? h : 2 * AV}" fill="url(#asph)"/>
-        <rect x="${horiz ? M - 2 : x}" y="${horiz ? y : M - 2}" width="${horiz ? 4 : w}" height="${horiz ? h : 4}" fill="#3b3e48"/>
-        ${[-10.5, 10.5].map((o) => `<path d="${horiz ? `M${M + o},${y} v${h}` : `M${x},${M + o} h${w}`}" stroke="#e8e8ee" stroke-width="1" stroke-dasharray="7 9" opacity=".55"/>`).join("")}`);
-      for (let k = 0; k < 3; k++) for (const sgn of [-1, 1]) {
-        const t = (k + 0.5) / 3, px = horiz ? M + sgn * (AV + AVW - 1) : x + w * t, py = horiz ? y + h * t : M + sgn * (AV + AVW - 1);
-        add("glowLow", `<circle cx="${f(ox + px)}" cy="${f(oy + py)}" r="16" fill="url(#led)"/>`);
-        add("props", `<circle cx="${f(ox + px)}" cy="${f(oy + py)}" r=".9" fill="#eaf6ff"/>`);
-      }
-      add("cars", car(ox + M + (horiz ? -6.5 : 0), oy + M + (horiz ? 0 : 6.5), horiz ? 270 : 0, R));
-    }
     // traffic lights where four avenues cross; a stop sign on the side avenue of a T
     if (avs.length === 4) {
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy], i) => {
@@ -234,6 +242,7 @@ export function renderBoard(svg, tiles) {
         g("court", `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="url(#plaza)"/>`);
         continue;
       }
+      if (tile.ramp === q) { ramp(g, add, q, ox, oy); continue; }
       const Rq = rng((tile.seed || 1) * 31 + q.charCodeAt(0) * 7 + q.charCodeAt(1));
       if (down.has(q)) downtownBlock(blds, g, add, ox, oy, x0, y0, x1, y1, Rq);
       else cityBlock(blds, g, add, ox, oy, x0, y0, x1, y1, Rq);
@@ -250,18 +259,33 @@ export function renderBoard(svg, tiles) {
 
   let seams = "";
   tiles.forEach((tile) => { const ox = (tile.x - b0.x0) * T, oy = (tile.y - b0.y0) * T; seams += `<rect x="${ox}" y="${oy}" width="${T}" height="${T}" fill="none" stroke="#fff" stroke-opacity=".04"/>`; });
-  const order = ["ground", "court", "water", "walk", "road", "paint", "bridge", "props", "cars", "bld"];
+  const order = ["ground", "court", "water", "walk", "road", "paint", "shade", "bridge", "props", "cars", "bld"];
   svg.innerHTML = DEFS + `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" fill="#070a12"/>` +
     // the street level a touch soft, a low mist over it, then the buildings, then a thinner mist over all
     `<g filter="url(#soft)">${order.slice(0, -1).map((k) => `<g>${(L[k] || []).join("")}</g>`).join("")}</g>` +
     `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" filter="url(#fog)" opacity=".22"/>` +
     // light at street level sits under the buildings, so a building hides the lamps behind it
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glowLow || []).join("")}</g>` +
+    `<g>${(L.hwy || []).join("")}</g>` +
     `<g>${(L.bld || []).join("")}</g>` +
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glow || []).join("")}</g>` +
     `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" filter="url(#fog)" opacity=".08" style="mix-blend-mode:screen"/>` +
     `<g>${(L.cores || []).join("")}</g><g>${seams}</g>` +
     `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" fill="url(#vig)" pointer-events="none"/>`;
+}
+
+// a looping ramp from the highway down to the avenue, in one block of the tile, with an exit sign
+function ramp(g, add, q, ox, oy) {
+  const fx = q.includes("E") ? 1 : -1, fy = q.includes("S") ? 1 : -1;
+  const P = (x, y) => `${f(M + fx * x)},${f(M + fy * y)}`;
+  const d = `M${P(40, 30)} C${P(105, 36)} ${P(112, 100)} ${P(80, 104)} C${P(52, 108)} ${P(36, 88)} ${P(30, 60)}`;
+  g("court", `<rect x="${Math.min(M, M + fx * 106)}" y="${Math.min(M, M + fy * 106)}" width="106" height="106" fill="#16171c"/>`);
+  g("shade", `<path d="${d}" transform="translate(4,6)" stroke="#000" stroke-width="16" fill="none" opacity=".4"/>`);
+  g("hwy", `<path d="${d}" transform="translate(-1,-3)" stroke="#2a2c33" stroke-width="16" fill="none"/><path d="${d}" transform="translate(-1.6,-4.6)" stroke="#7a7d86" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${d}" transform="translate(-1.6,-4.6)" stroke="#17191f" stroke-width="12" fill="none"/>`);
+  const sx = M + fx * 62, sy = M + fy * 40;
+  g("hwy", `<g transform="translate(${f(sx - 9)},${f(sy - 16)})"><rect width="22" height="9" rx="1.2" fill="#1f7a3c" stroke="#e8f2ea" stroke-width=".6"/><text x="11" y="6.3" font-size="5" font-weight="800" fill="#fff" text-anchor="middle" font-family="Sora,sans-serif">SALIDA</text></g>`);
+  add("glow", `<rect x="${f(ox + sx - 10)}" y="${f(oy + sy - 17)}" width="24" height="11" rx="3" fill="#3fdc7a" opacity=".25"/>`);
+  for (const t of [0.25, 0.6]) { const x = M + fx * (40 + 60 * t), y = M + fy * (40 + 60 * t); add("glowLow", `<circle cx="${f(ox + x)}" cy="${f(oy + y)}" r="16" fill="url(#led)"/>`); }
 }
 
 // an ordinary block: buildings around its edge, each facing its street, a courtyard in the middle
@@ -320,6 +344,9 @@ function downtownBlock(blds, g, add, ox, oy, x0, y0, x1, y1, R) {
 }
 
 function car(x, y, ang, R, kind) {
+  if (kind === "truck") return `<g transform="translate(${f(x)},${f(y)}) rotate(${ang})"><path d="M12,-3 L38,-9 L38,9 L12,3 Z" fill="url(#beam)" style="mix-blend-mode:screen"/>
+    <rect x="-12" y="-3.6" width="18" height="7.2" rx=".8" fill="#c9ccd3"/><rect x="6.5" y="-3.2" width="5.5" height="6.4" rx="1" fill="${["#b84040", "#3d6bb9", "#e0e0e6"][Math.floor(R() * 3)]}"/>
+    <circle cx="12" cy="-2.4" r=".9" fill="#fffbe6"/><circle cx="12" cy="2.4" r=".9" fill="#fffbe6"/><circle cx="-13" cy="0" r="4" fill="url(#tail)"/></g>`;
   if (kind === "bus") return `<g transform="translate(${f(x)},${f(y)}) rotate(${ang})"><path d="M13,-3 L40,-9 L40,9 L13,3 Z" fill="url(#beam)" style="mix-blend-mode:screen"/>
     <rect x="-13" y="-3.8" width="26" height="7.6" rx="1.6" fill="#d8dde3"/><rect x="-11" y="-3.1" width="22" height="6.2" fill="#3a6ea8"/><rect x="-10" y="-2.4" width="20" height="4.8" fill="#fff1c9" opacity=".55"/>
     <circle cx="13" cy="-2.6" r=".9" fill="#fffbe6"/><circle cx="13" cy="2.6" r=".9" fill="#fffbe6"/><circle cx="-14" cy="0" r="4" fill="url(#tail)"/></g>`;
