@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>New City · muestra</title>
+<style>
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+body{background:#05070d;color:#e9ecf5;font-family:Sora,system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 12px 40px}
+h1{font-size:22px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,#ff4fd8,#3ff0ff 60%,#ffd27a);-webkit-background-clip:text;color:transparent;margin:4px 4px 10px}
+svg{width:100%;height:auto;display:block;border-radius:18px;touch-action:manipulation}
+p{font-size:13px;color:#9aa3b8;margin:12px 6px;line-height:1.5}
+@keyframes blink{0%,70%{opacity:1}80%,100%{opacity:.08}}
+.blink{animation:blink 1.6s infinite}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.25}}
+.twinkle{animation:tw 2.4s infinite}
+@keyframes rip{to{stroke-dashoffset:-64}}
+.ripple{animation:rip 6s linear infinite}.ripple.slow{animation-duration:14s}
+@keyframes spray{0%,100%{r:5}50%{r:7.5}}
+.spray{animation:spray 1.8s ease-in-out infinite}
+@keyframes ring{0%{r:6;opacity:.9}100%{r:15;opacity:0}}
+.ring{animation:ring 2.2s linear infinite}
+/* traffic lights: north-south and east-west take turns */
+@keyframes on1{0%,45%{opacity:1}50%,100%{opacity:.12}}
+@keyframes on2{0%,45%{opacity:.12}50%,100%{opacity:1}}
+.tl-r{fill:#ff3030;animation:on2 8s infinite}.tl-g{fill:#3dff7a;animation:on1 8s infinite}
+.tl-r2{fill:#ff3030;animation:on1 8s infinite}.tl-g2{fill:#3dff7a;animation:on2 8s infinite}
+.tlg-r{fill:#ff3030;animation:on2 8s infinite}.tlg-g{fill:#3dff7a;animation:on1 8s infinite}
+.tlg-r2{fill:#ff3030;animation:on1 8s infinite}.tlg-g2{fill:#3dff7a;animation:on2 8s infinite}
+.tlg-r,.tlg-g,.tlg-r2,.tlg-g2{opacity:.5}
+</style></head><body>
+<h1>NEW CITY · muestra</h1>
+<svg id="b" xmlns="http://www.w3.org/2000/svg"></svg>
+<p>Nueve losetas armadas como quedarían en una partida: un barrio con rascacielos, un cruce con semáforos, un Pare, un estadio, un parque con pileta y el río con su puente. Las calles, veredas y barrios siguen de una loseta a otra.</p>
+<script type="module">
+import { renderBoard } from "./art.js?v=1795886565";
+const tiles = [
+  { x: 0, y: 0, block: ["E", "S"], park: {}, seed: 11 },
+  { x: 1, y: 0, block: ["W"], streets: [["E", "S"]], park: {}, seed: 12 },
+  { x: 2, y: 0, hito: "stadium", streets: [["W", "C"]], park: {}, seed: 13 },
+  { x: 0, y: 1, block: ["N"], streets: [["E", "S"]], park: {}, seed: 21 },
+  { x: 1, y: 1, streets: [["N", "C"], ["E", "C"], ["S", "C"], ["W", "C"]], park: {}, seed: 22 },
+  { x: 2, y: 1, streets: [["W", "C"], ["S", "C"], ["E", "C"]], stop: true, park: {}, seed: 23 },
+  { x: 0, y: 2, streets: [["N", "S"]], river: ["W", "E"], bridge: true, park: {}, seed: 31 },
+  { x: 1, y: 2, streets: [["N", "C"]], stopAt: 52, river: ["W", "E"], park: { fountain: true, fx: 190, fy: 48 }, seed: 32 },
+  { x: 2, y: 2, streets: [["N", "E"]], river: ["W", "S"], park: {}, seed: 33 },
+];
+renderBoard(document.getElementById("b"), tiles);
+</script></body></html>
