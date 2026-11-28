@@ -374,7 +374,7 @@ function splitBlock(b, R, g) {
 }
 
 // an ordinary block of any shape: buildings along every edge, each facing its street; a courtyard inside
-function cityBlock(blds, g, add, ox, oy, b, R, old) {
+function cityBlock(blds, g, add, ox, oy, b, R, old, hf = 1, ind = false) {
   g("court", `<polygon points="${poly(b)}" fill="#20222a"/>`);
   const A = area(b), dep = 25;
   const court = offset(b, -dep).filter((p) => Math.abs(area(p)) > 120);
@@ -415,9 +415,10 @@ function cityBlock(blds, g, add, ox, oy, b, R, old) {
     const fp = offset(lot.pts, -0.8)[0]; if (!fp || fp.length < 3) return;
     const pts = fp.map((p) => [ox + p[0], oy + p[1]]);
     const facingSouth = lot.n[1] > 0.7;
-    const floors = facingSouth && court.length ? 2 + Math.floor(R() * 3) : 3 + Math.floor(R() * 6);
+    const floors = Math.max(1, Math.round((facingSouth && court.length ? 2 + Math.floor(R() * 3) : 3 + Math.floor(R() * 6)) * hf));
     // here and there a tower rises out of the row, as in any big city
-    if (old) blds.push({ pts, h: (3 + Math.floor(R() * 3)) * 4.6, old: true, front: lot.n, s: Math.floor(R() * 1e9) });
+    if (ind) blds.push({ pts, h: 7 + R() * 6, ind: true, front: lot.n, s: Math.floor(R() * 1e9) });
+    else if (old) blds.push({ pts, h: (3 + Math.floor(R() * 3)) * 4.6, old: true, front: lot.n, s: Math.floor(R() * 1e9) });
     else if (R() < 0.07 && Math.abs(area(fp)) > 250) blds.push({ pts, h: 55 + R() * 70, down: true, front: lot.n, s: Math.floor(R() * 1e9) });
     else blds.push({ pts, h: floors * 4.4, down: false, front: lot.n, s: Math.floor(R() * 1e9) });
   });
@@ -645,9 +646,9 @@ function drawBuildings(blds, add) {
     const civ = b.civic, base = civ ? (civ === "fire" ? "#7a2a24" : "#2c3a52") : b.tower ? b.glass || "#1c3346" : (b.down ? PAL.down : PAL.low)[pi];
 
     const OLD = ["#6f4a3a", "#7d5c40", "#634434", "#866a4c", "#6e4e3e"];
-    const mat = b.down || civ || b.old ? "" : MAT[pi];
+    const mat = b.down || civ || b.old || b.ind ? "" : MAT[pi];
     const baseOld = b.old ? OLD[Math.floor(R() * OLD.length)] : null;
-    const wall = baseOld || base;
+    const wall = b.ind ? ["#4a4d55", "#55585f", "#3f454c"][pi % 3] : baseOld || base;
     // a tier of a stepped tower starts up in the air, on top of the one below
     const z = b.z || 0, A = area(b.pts), B = z ? b.pts.map((p) => pj(p, z)) : b.pts, Rf = b.pts.map((p) => pj(p, z + b.h));
     let s = "";
@@ -688,7 +689,7 @@ function drawBuildings(blds, add) {
         if (style === "podium") continue;
         for (let c = 0; c < cols; c++) {
           const q = quad((c + 0.22) / cols, (c + 0.78) / cols, v0, v1), x = R();
-          const lit = b.down ? 0.34 : b.old ? 0.32 : mat === "glass" ? 0.3 : 0.22;
+          const lit = b.down ? 0.34 : b.ind ? 0.06 : b.old ? 0.32 : mat === "glass" ? 0.3 : 0.22;
           if (x < lit) warm += q; else if (x < lit + (b.down || mat === "glass" ? 0.12 : 0.04)) cool += q; else dark += q;
         }
       }
@@ -705,6 +706,14 @@ function drawBuildings(blds, add) {
     }
     // the roof
     const c = centroid(Rf), inner = Rf.map((p) => lerp(p, c, 0.12));
+    if (b.ind) {
+      // a warehouse roof: corrugated metal with rows of skylights
+      s += `<polygon points="${poly(Rf)}" fill="#5c6068"/>`;
+      let sk = ""; for (let k = 1; k < 5; k++) { const a = lerp(Rf[0], Rf[Rf.length - 1], k / 5), b2 = lerp(Rf[1 % Rf.length], Rf[2 % Rf.length], k / 5); sk += `M${pt(lerp(a, b2, 0.1))}L${pt(lerp(a, b2, 0.9))}`; }
+      s += `<path d="${sk}" stroke="#a9c6d6" stroke-width="1.4" opacity=".35"/>`;
+      add("bld", s);
+      continue;
+    }
     if (b.old) {
       // a tiled roof in terracotta; one roof in many carries a dome
       s += `<polygon points="${poly(Rf)}" fill="#5a281c"/><polygon points="${poly(inner)}" fill="url(#tiles)"/>`;
@@ -812,4 +821,4 @@ const DEFS = `<defs>
   <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
 </defs>`;
 
-export { DEFS, car, parked };
+export { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings };

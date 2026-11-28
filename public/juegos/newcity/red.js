@@ -4,7 +4,7 @@
    on every arm, traffic lights where main roads meet, and turns the small left-over triangles into plazas.
    kinds: hwy (elevated urban highway), blvd (boulevard with a planted median), av (avenue), diag (diagonal
    avenue), st (local street), old (old-town lane), ramp (highway ramp), ring (roundabout) */
-import { DEFS, car, parked } from "./art.js?v=1795902583";
+import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings } from "./art.js?v=1795902904";
 
 const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 4.5, ramp: 7, ring: 12 };
 const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 6, old: 2.5, ramp: 3, ring: 7 };
@@ -89,11 +89,24 @@ export function renderNetwork(svg, plan) {
   const hwyBand = roads.filter((r) => r.kind === "hwy").flatMap((r) => grow([r.pts], 36, true));
   const blocks = bool("diff", [[[0, 0], [W, 0], [W, H], [0, H]]], walksR.concat(hwyBand)).filter((b) => Math.abs(area(b)) > 120);
   const plazas = [];
+  // what gets built on each block follows the streets: glass towers where main roads meet in the business
+  // districts, heights falling away from them, warehouses along the highway, the old town low and tiled
+  const blds = [];
+  const g = (k, s2) => add(k === "court" ? "block" : k, s2);
+  const inside = (p, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; };
+  const hwyLines = roads.filter((r) => r.kind === "hwy").map((r) => r.pts);
+  const distTo = (p, ps) => { let m = 1e9; for (let i = 1; i < ps.length; i++) { const a = ps[i - 1], b2 = ps[i], dx = b2[0] - a[0], dy = b2[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t)); } return m; };
   for (const b of blocks) {
     const A = Math.abs(area(b)), P = b.reduce((s, p, i) => s + Math.hypot(b[(i + 1) % b.length][0] - p[0], b[(i + 1) % b.length][1] - p[1]), 0);
     const thin = A / P < 9;
-    if (A < 2600 || thin) { plazas.push(b); add("block", `<polygon points="${poly(b)}" fill="url(#stone)"/>`); }
-    else add("block", `<polygon points="${poly(b)}" fill="#262830" stroke="#30333c" stroke-width="1"/>`);
+    if (A < 2600 || thin) { plazas.push(b); add("block", `<polygon points="${poly(b)}" fill="url(#stone)"/>`); continue; }
+    const c = centroid(b), Rb = rng(Math.round(c[0] * 7 + c[1] * 13));
+    const node = Math.min(...(plan.business || []).map((n) => Math.hypot(n.p[0] - c[0], n.p[1] - c[1]) / n.r));
+    const nearHwy = Math.min(...hwyLines.map((l) => distTo(c, l)));
+    if (plan.oldTown && inside(c, plan.oldTown)) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, true);
+    else if (node < 1 && Rb() < 1.15 - node) downtownBlock(blds, g, add, 0, 0, b, Rb);
+    else if (nearHwy < 110) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, 1, true);
+    else for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, node < 2 ? 1.6 - node * 0.3 : 0.85);
   }
   for (const p of plazas) {
     const c = centroid(p), A = Math.abs(area(p));
@@ -194,7 +207,7 @@ export function renderNetwork(svg, plan) {
   // light: continuous glow along every street (sodium on small streets, white on main roads), lamps on the kerb
   for (const r of ground) {
     const main = MAIN.has(r.kind), d = pathOf(r.pts);
-    add("glowLow", `<path d="${d}" stroke="${main ? "#ffdcaa" : "#ff9a3c"}" stroke-width="${main ? 26 : r.kind === "old" ? 10 : 14}" fill="none" opacity="${main ? 0.18 : r.kind === "old" ? 0.24 : 0.14}" stroke-linejoin="round"/>`);
+    add("glowLow", `<path d="${d}" stroke="${main ? "#ffdcaa" : "#ff9a3c"}" stroke-width="${main ? 24 : r.kind === "old" ? 8 : 12}" fill="none" opacity="${main ? 0.11 : r.kind === "old" ? 0.1 : 0.09}" stroke-linejoin="round"/>`);
     const len = lengthOf(r.pts), step = main ? 70 : 90;
     for (let s = step / 2, i = 0; s < len; s += step, i++) {
       const a = along(r.pts, s), side = i % 2 ? 1 : -1, w = HALF[r.kind] + 2;
@@ -245,14 +258,16 @@ export function renderNetwork(svg, plan) {
     }
   }
 
+  drawBuildings(blds, add);
   const order = ["ground", "block", "walk", "road", "paint", "props", "cars"];
   svg.innerHTML = DEFS + `<rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="#070a12"/>` +
     `<g filter="url(#soft)">${order.map((k) => `<g>${(L[k] || []).join("")}</g>`).join("")}</g>` +
     `<g>${(L.shade || []).join("")}</g>` +
     `<rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" filter="url(#fog)" opacity=".18"/>` +
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glowLow || []).join("")}</g>` +
-    `<g>${(L.trees || []).join("")}</g><g>${(L.hwy || []).join("")}</g>` +
+    `<g>${(L.trees || []).join("")}</g><g>${(L.hwy || []).join("")}</g><g>${(L.bld || []).join("")}</g>` +
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glow || []).join("")}</g>` +
+    `<rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" filter="url(#fog)" opacity=".16"/>` +
     `<g>${(L.cores || []).join("")}</g>` +
     `<rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="url(#vig)" pointer-events="none"/>`;
 }
@@ -329,5 +344,6 @@ export function samplePlan() {
   for (const x of [300, 660, 1020]) for (const sd of [-1, 1]) {
     roads.push({ kind: "ramp", pts: [[x + sd * 170, 1596], [x + sd * 95, 1588], [x + sd * 40, 1566], [x + sd * (HALF.av + 1), 1540]] });
   }
-  return { W, H, roads, circles, squares, seed: 5 };
+  const business = [{ p: [700, 420], r: 230 }, { p: [1660, 760], r: 260 }, { p: [1020, 1080], r: 170 }, { p: [300, 180], r: 150 }];
+  return { W, H, roads, circles, squares, seed: 5, business, oldTown };
 }
