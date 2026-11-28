@@ -455,7 +455,7 @@ body{display:flex;flex-direction:column;min-height:100dvh}body>*{flex-shrink:0;w
 #upc{display:grid;gap:6px}
 
 /* Pronósticos NBA (piloto) */
-.sp-pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp-pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .fc-tier{font-size:12px;color:var(--muted);margin:4px 0 2px;text-align:center;letter-spacing:.01em}
 .fc-on>:not(.sp-head):not(#fcWrap){display:none!important}
 button.phase.spb{cursor:pointer;background:none;opacity:.6}
 button.phase.spb[aria-pressed="true"]{opacity:1;background:color-mix(in srgb,currentColor 16%,transparent)}
@@ -3798,7 +3798,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-11-27a";
+const APP_VERSION="2026-11-28ct";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
@@ -4686,6 +4686,9 @@ function fcWhen(t){const d=new Date(t),n=new Date();const day=x=>x.toLocaleDateS
   const tm=d.toLocaleTimeString("es-CL",{...TZCL,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
   const lbl=day(d)===day(n)?"Hoy":day(d)===day(new Date(+n+864e5))?"Mañana":d.toLocaleDateString("es-CL",{...TZCL,weekday:"short",day:"numeric"});
   return `${lbl} ${tm}`}
+// tramo de confianza y su acierto histórico (4.145 partidos fuera de muestra, 2023-24 a nov. 2026)
+const FC_TIERS=[[.82,"Muy probable",.92],[.72,"Probable",.80],[.63,"Favorito leve",.68],[.56,"Parejo",.59],[0,"Moneda al aire",.54]];
+function fcTier(c){const t=FC_TIERS.find(x=>c>=x[0]);return `<div class="fc-tier" title="Acierto histórico de los pronósticos con esta confianza, en 4.145 partidos">${esc(t[1])} · acierta ${fcPct(t[2])} de las veces</div>`}
 function fcCard(p,names){const ph=p.p_home,pa=1-ph,f=p.factors||{},c=f.contrib||{};const hn=names[p.home]||p.home,an=names[p.away]||p.away;
   const fav=p.pred_margin>=0?p.home:p.away,live=Date.parse(p.start_time)<=Date.now();
   const side=v=>v>=0?p.home:p.away;
@@ -4706,7 +4709,7 @@ function fcCard(p,names){const ph=p.p_home,pa=1-ph,f=p.factors||{},c=f.contrib||
     <div class="fc-teams"><div class="fc-tm">${fcLogo(p.away)}<span>${esc(an)}</span></div><span class="fc-at">en</span><div class="fc-tm r"><span>${esc(hn)}</span>${fcLogo(p.home)}</div></div>
     <div class="fc-res${dud.length||esn.length>1?" fc-dud":""}"><div class="fc-bar ${ph>=.5?"fc-hm":""}"><i style="width:${Math.round(Math.max(ph,pa)*100)}%"></i>${lo!=null?`<b class="fc-rg" style="left:${((1-hi)*100).toFixed(1)}%;width:${Math.max((hi-lo)*100,1.5).toFixed(1)}%"></b>`:""}</div>
     <div class="fc-pct"><span class="${pa>ph?"w":"l"}">${fcPct(pa)}</span>${lo!=null?`<span class="fc-rgl">rango por dudas ${ph>=.5?`${fcPct(lo)}–${fcPct(hi)}`:`${fcPct(1-hi)}–${fcPct(1-lo)}`}</span>`:""}<span class="${ph>=pa?"w":"l"}">${fcPct(ph)}</span></div>
-    <div class="fc-mk"><div><span>Hándicap</span><b>${esc(fav)} −${fcN1(Math.abs(p.pred_margin))}</b></div><div><span>Total de puntos</span><b>${fcN1(p.pred_total)}</b></div></div></div>
+    ${fcTier(Math.max(ph,pa))}<div class="fc-mk"><div><span>Hándicap</span><b>${esc(fav)} −${fcN1(Math.abs(p.pred_margin))}</b></div><div><span>Total de puntos</span><b>${fcN1(p.pred_total)}</b></div></div></div>
     <details class="fc-why"><summary>Qué explica el pronóstico</summary><ul>${why}${calc}${rng}${outs}</ul></details></div>`}
 function fcStats(rows,baseMargin){const n=rows.length;if(!n)return null;const a=(fn)=>rows.reduce((s,r)=>s+fn(r),0)/n;
   return {n,acc:a(r=>r.correct?1:0),ref:a(r=>r.actual_margin>0?1:0),mm:a(r=>Math.abs(r.err_margin)),mmr:a(r=>Math.abs(r.actual_margin-baseMargin)),
