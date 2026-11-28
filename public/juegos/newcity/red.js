@@ -4,9 +4,9 @@
    on every arm, traffic lights where main roads meet, and turns the small left-over triangles into plazas.
    kinds: hwy (elevated urban highway), blvd (boulevard with a planted median), av (avenue), diag (diagonal
    avenue), st (local street), old (old-town lane), ramp (highway ramp), ring (roundabout) */
-import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795903531";
+import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795903699";
 
-const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 6, ramp: 7, ring: 15 };
+const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 4.5, ramp: 7, ring: 15 };
 const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 6, old: 1.5, ramp: 3, ring: 7 };
 const MAIN = new Set(["blvd", "av", "diag", "ring"]);
 const f = (n) => Math.round(n * 10) / 10;
@@ -149,7 +149,7 @@ export function renderNetwork(svg, plan) {
   add("walk", `<path d="${asPath(walksR)}" fill="url(#side)" fill-rule="nonzero"/>`);
   add("road", `<path d="${asPath(rounded)}" fill="url(#asph)" fill-rule="nonzero"/>`);
   // old-town lanes are paved in stone
-  for (const r of ground.filter((r) => r.kind === "old")) add("road", `<path d="${pathOf(r.pts)}" stroke="#2e2a25" stroke-width="${2 * (HALF.old + WALK.old) + 1}" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pathOf(r.pts)}" stroke="#4a4239" stroke-width="${2 * HALF.old}" fill="none" stroke-dasharray="1.2 1.8" stroke-linejoin="round"/>`);
+  for (const r of ground.filter((r) => r.kind === "old")) add("road", `<path d="${pathOf(r.pts)}" stroke="#15130f" stroke-width="${2 * (HALF.old + WALK.old) + 1}" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${pathOf(r.pts)}" stroke="#1d1a16" stroke-width="${2 * HALF.old}" fill="none" stroke-dasharray="1.2 1.8" stroke-linejoin="round"/>`);
 
   // every crossing between two roads: where they meet, how big the crossing is, which kinds meet there
   const xs = [];
@@ -245,8 +245,9 @@ export function renderNetwork(svg, plan) {
   // light: continuous glow along every street (sodium on small streets, white on main roads), lamps on the kerb
   for (const r of ground) {
     const main = MAIN.has(r.kind), d = pathOf(r.pts);
-    add("glowLow", `<path d="${d}" stroke="${main ? "#ffdcaa" : r.kind === "old" ? "#ffae55" : "#ff9a3c"}" stroke-width="${main ? 24 : r.kind === "old" ? 8 : 12}" fill="none" opacity="${main ? 0.11 : r.kind === "old" ? 0.3 : 0.09}" stroke-linejoin="round"/>`);
-    const len = lengthOf(r.pts), step = main ? 70 : r.kind === "old" ? 40 : 90;
+    add("glowLow", `<path d="${d}" stroke="${main ? "#ffdcaa" : r.kind === "old" ? "#ffae55" : "#ff9a3c"}" stroke-width="${main ? 24 : r.kind === "old" ? 8 : 12}" fill="none" opacity="${main ? 0.11 : r.kind === "old" ? 0.1 : 0.09}" stroke-linejoin="round"/>`);
+    if (r.kind === "old") add("lines", `<path d="${d}" stroke="#ffbe5c" stroke-width="1.6" fill="none" opacity=".75" stroke-linejoin="round" stroke-linecap="round"/>`);
+    const len = lengthOf(r.pts), step = main ? 70 : r.kind === "old" ? 1e9 : 90;
     for (let s = step / 2, i = 0; s < len; s += step, i++) {
       const a = along(r.pts, s), side = i % 2 ? 1 : -1, w = HALF[r.kind] + 2;
       const x = a.p[0] - a.dy * side * w, y = a.p[1] + a.dx * side * w;
@@ -290,7 +291,7 @@ export function renderNetwork(svg, plan) {
     add("road", `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#stone)"/><ellipse cx="${x}" cy="${y}" rx="${rx - 5}" ry="${ry - 5}" fill="none" stroke="#6f6a62" stroke-width=".8" stroke-dasharray="2 3"/>`);
     if (q.obelisk) add("trees", `<line x1="${x}" y1="${y}" x2="${f(x - 26 * 0.18)}" y2="${f(y - 26 * 0.52)}" stroke="#e2d6c2" stroke-width="2.6"/><circle cx="${f(x - 26 * 0.18)}" cy="${f(y - 26 * 0.52)}" r="1.2" fill="#f2e2c2"/>`);
     else add("road", `<circle cx="${x}" cy="${y}" r="8" fill="#7b7f88"/><circle cx="${x}" cy="${y}" r="6.5" fill="#1d6f98"/><circle cx="${x}" cy="${y}" r="2.4" fill="#c9f3ff" class="spray"/>`);
-    add("glowLow", `<ellipse cx="${x}" cy="${y}" rx="${rx + 16}" ry="${ry + 16}" fill="url(#sodium)"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#ffc070" opacity=".22"/>`);
+    add("glowLow", `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#ffc070" opacity=".12"/>`);
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; add("props", `<circle cx="${f(x + Math.cos(a) * (rx - 3))}" cy="${f(y + Math.sin(a) * (ry - 3))}" r=".9" fill="#ffd28a"/>`); }
   }
 
@@ -324,7 +325,7 @@ export function renderNetwork(svg, plan) {
     `<g>${(L.shade || []).join("")}</g>` +
     `<rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" filter="url(#fog)" opacity=".18"/>` +
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glowLow || []).join("")}</g>` +
-    `<g>${(L.stad || []).join("")}</g><g>${(L.trees || []).join("")}</g><g>${(L.hwy || []).join("")}</g><g>${(L.bld || []).join("")}</g>` +
+    `<g>${(L.stad || []).join("")}</g><g>${(L.trees || []).join("")}</g><g>${(L.hwy || []).join("")}</g><g style="mix-blend-mode:screen" opacity=".7">${(L.lines || []).join("")}</g><g>${(L.bld || []).join("")}</g>` +
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glow || []).join("")}</g>` +
     `<rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" filter="url(#fog)" opacity=".16"/>` +
     `<g>${(L.cores || []).join("")}</g>` +

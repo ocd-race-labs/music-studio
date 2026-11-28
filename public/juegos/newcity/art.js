@@ -376,10 +376,27 @@ function splitBlock(b, R, g) {
 // an ordinary block of any shape: buildings along every edge, each facing its street; a courtyard inside
 function cityBlock(blds, g, add, ox, oy, b, R, old, hf = 1, ind = false) {
   g("court", `<polygon points="${poly(b)}" fill="#20222a"/>`);
-  const A = area(b), dep = old ? 20 : 25;
+  // a residential block is often a small condominium: one design repeated in even rows round a shared garden
+  // with a pool and paths, behind a low wall
+  const condo = !old && !ind && R() < 0.5;
+  const cPal = Math.floor(R() * 6), cFloors = 3 + Math.floor(R() * 3), cLot = 20 + Math.floor(R() * 6);
+  const A = area(b), dep = old ? 20 : condo ? 18 : 25;
   const court = offset(b, -dep).filter((p) => Math.abs(area(p)) > 120);
+  if (condo) g("court", `<polygon points="${poly(b)}" fill="none" stroke="#8a8478" stroke-width="1.2" opacity=".6"/>`);
   for (const c of court) {
-    g("court", `<polygon points="${poly(c)}" fill="#33353e"/>`);
+    if (condo) {
+      // the shared garden: lawn, a path round it, a lit pool, a few trees
+      const cc = centroid(c), inner = offset(c, -4).filter((p) => Math.abs(area(p)) > 60);
+      g("court", `<polygon points="${poly(c)}" fill="#3a3a3e"/>` + inner.map((p) => `<polygon points="${poly(p)}" fill="url(#grass)"/>`).join(""));
+      if (Math.abs(area(c)) > 700) {
+        const pw = Math.min(26, Math.sqrt(Math.abs(area(c))) * 0.4), ph = pw * 0.5;
+        g("court", `<rect x="${f(cc[0] - pw / 2 - 2)}" y="${f(cc[1] - ph / 2 - 2)}" width="${f(pw + 4)}" height="${f(ph + 4)}" fill="#9a9ca4"/><rect x="${f(cc[0] - pw / 2)}" y="${f(cc[1] - ph / 2)}" width="${f(pw)}" height="${f(ph)}" fill="#2ec7e6"/>`);
+        add("glowLow", `<rect x="${f(ox + cc[0] - pw / 2)}" y="${f(oy + cc[1] - ph / 2)}" width="${f(pw)}" height="${f(ph)}" fill="#4fe3ff" opacity=".35"/>`);
+      }
+      for (const p of inner.slice(0, 1)) for (let k = 0; k < 4; k++) { const q = lerp(cc, p[Math.floor(R() * p.length)], 0.65); add("trees", `<circle cx="${f(ox + q[0] - 1)}" cy="${f(oy + q[1] - 4)}" r="3.4" fill="url(#tree)"/>`); }
+      continue;
+    }
+    g("court", `<polygon points="${poly(c)}" fill="${old ? "#2a241f" : "#33353e"}"/>`);
     const cc = centroid(c);
     add("glowLow", `<circle cx="${f(ox + cc[0])}" cy="${f(oy + cc[1])}" r="${f(Math.min(30, Math.sqrt(Math.abs(area(c))) * 0.5))}" fill="url(#sodium)"/>`);
     if (Math.abs(area(c)) > 500) for (let k = 0; k < 4; k++) if (R() < 0.5) {
@@ -400,7 +417,7 @@ function cityBlock(blds, g, add, ox, oy, b, R, old, hf = 1, ind = false) {
     const n = A > 0 ? [-ey, ex] : [ey, -ex];
     let s0 = 0;
     while (s0 < len - 6) {
-      let lw = 15 + R() * 15; if (len - s0 - lw < 10) lw = len - s0;
+      let lw = condo ? cLot : 15 + R() * 15; if (len - s0 - lw < 10) lw = len - s0;
       const a = [p[0] + ex * s0, p[1] + ey * s0], c = [p[0] + ex * (s0 + lw), p[1] + ey * (s0 + lw)];
       const quad = [a, c, [c[0] + n[0] * depth, c[1] + n[1] * depth], [a[0] + n[0] * depth, a[1] + n[1] * depth]];
       let piece = clip("and", [quad], [b]);
@@ -419,6 +436,7 @@ function cityBlock(blds, g, add, ox, oy, b, R, old, hf = 1, ind = false) {
     // here and there a tower rises out of the row, as in any big city
     if (ind) blds.push({ pts, h: 7 + R() * 6, ind: true, front: lot.n, s: Math.floor(R() * 1e9) });
     else if (old) blds.push({ pts, h: (3 + Math.floor(R() * 3)) * 4.6, old: true, front: lot.n, s: Math.floor(R() * 1e9) });
+    else if (condo) blds.push({ pts, h: cFloors * 4.4, down: false, front: lot.n, pal: cPal, plain: true, s: Math.floor(R() * 1e9) });
     else if (R() < 0.07 && Math.abs(area(fp)) > 250) blds.push({ pts, h: 55 + R() * 70, down: true, front: lot.n, s: Math.floor(R() * 1e9) });
     else blds.push({ pts, h: floors * 4.4, down: false, front: lot.n, s: Math.floor(R() * 1e9) });
   });
@@ -642,7 +660,7 @@ function drawBuildings(blds, add) {
   const PAL = { down: ["#1f2a3d", "#22303f", "#262a3a", "#1d2b36", "#2b2738"], low: ["#5a3a32", "#4d4f57", "#2b3a4a", "#6a6560", "#553f36", "#3f454e"] };
   const MAT = ["brick", "concrete", "glass", "render", "brick", "concrete"];
   for (const b of blds) {
-    const R = rng(b.s), pi = Math.floor(R() * (b.down ? 5 : 6));
+    const R = rng(b.s), pi0 = Math.floor(R() * (b.down ? 5 : 6)), pi = b.pal ?? pi0;
     const civ = b.civic, base = civ ? (civ === "fire" ? "#7a2a24" : "#2c3a52") : b.tower ? b.glass || "#1c3346" : (b.down ? PAL.down : PAL.low)[pi];
 
     const OLD = ["#5e4434", "#6b5440", "#56402f", "#73604a", "#604838"];
@@ -716,7 +734,7 @@ function drawBuildings(blds, add) {
     }
     if (b.old) {
       // a tiled roof in terracotta; one roof in many carries a dome
-      const rc = ["#4a2a20", "#55332a", "#3f2a24", "#4d4038", "#5a3a2c", "#463830"][Math.floor(R() * 6)];
+      const rc = ["#3a221b", "#43281f", "#33221d", "#3b322d", "#462c22", "#2f2724"][Math.floor(R() * 6)];
       s += `<polygon points="${poly(Rf)}" fill="${rc}"/><polygon points="${poly(inner)}" fill="url(#tiles)" opacity="${(0.15 + R() * 0.3).toFixed(2)}"/>`;
       if (R() < 0.07 && Math.abs(A) > 250) { const r = Math.max(9, Math.sqrt(Math.abs(A)) * 0.42); s += `<ellipse cx="${f(c[0])}" cy="${f(c[1] - r * 0.35)}" rx="${f(r)}" ry="${f(r * 0.9)}" fill="#6d6a63"/><ellipse cx="${f(c[0] - r * 0.25)}" cy="${f(c[1] - r * 0.6)}" rx="${f(r * 0.45)}" ry="${f(r * 0.35)}" fill="#8f8b82"/><circle cx="${f(c[0])}" cy="${f(c[1] - r * 1.2)}" r="${f(r * 0.18)}" fill="#c9bfa8"/>`; add("glow", `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="${f(r * 1.4)}" ry="${f(r * 1.2)}" fill="#ffcf8a" opacity=".2"/>`); }
       add("bld", s);
@@ -754,6 +772,8 @@ function drawBuildings(blds, add) {
         s += `<path d="${topEdge}" fill="none" stroke="${cc}" stroke-width="1.1"/>`;
         add("glow", `<path d="${topEdge}" fill="none" stroke="${cc}" stroke-width="2.2" opacity=".4"/>`);
       }
+    } else if (b.plain) {
+      s += `<rect x="${f(c[0] - 2.5)}" y="${f(c[1] - 2)}" width="5" height="4" fill="#5f6570"/>`;
     } else if (R() < 0.3) {
       const kind = R(), q = inner.map((p) => lerp(p, c, 0.18));
       if (kind < 0.6) {
