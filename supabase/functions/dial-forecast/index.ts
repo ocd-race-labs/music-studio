@@ -195,6 +195,17 @@ async function loadPl() {
   }
   return m;
 }
+// suerte de tiro de cada partido (local menos visita), calculada sin mirar el futuro (dial_fc_game_luck)
+async function loadLuck() {
+  const m = new Map<string, number>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("dial_fc_game_luck").select("game_id,luck_h,luck_a").order("game_id").range(from, from + 999);
+    if (error) throw error;
+    for (const r of data!) m.set(r.game_id, r.luck_h - r.luck_a);
+    if (data!.length < 1000) break;
+  }
+  return m;
+}
 // actualiza el rating de jugadores con los partidos recién terminados (función dial-fc-players)
 async function stepPlayers(adminKey: string) {
   try {
@@ -212,9 +223,10 @@ const CITY: Record<string, string> = { LAL: "LA", LAC: "LA", NY: "NY", BKN: "NY"
 const DIV: Record<string, string> = {};
 for (const [d, ts] of Object.entries({ atl: "BOS BKN NY PHI TOR", cen: "CHI CLE DET IND MIL", se: "ATL CHA MIA ORL WSH", nw: "DEN MIN OKC POR UTAH", pac: "GS LAC LAL PHX SAC", sw: "DAL HOU MEM NO SA" }))
   for (const t of ts.split(" ")) DIV[t] = d;
-const DEF_ELO = { k: 20, hca: 70, revert: 0.75, mean: 1505, pts_per_elo: 28 };
+// luck = fracción de la suerte de tiro que se descuenta del margen antes de actualizar el rating y la forma
+const DEF_ELO: any = { k: 20, hca: 70, revert: 0.75, mean: 1505, pts_per_elo: 28, luck: 0 };
 type Team = { elo: number; season: number; pf: number; pa: number; lastDay: number; recent: number[]; gp: number; w: number; l: number; name: string | null };
-function features(games: Game[], eloP = DEF_ELO, abs?: Map<string, any>, pl?: Map<string, { m: number; v: number }>) {
+function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl?: Map<string, { m: number; v: number }>, luck?: Map<string, number>) {
   const S = new Map<string, Team>();
   let league = 215; // promedio móvil del total de puntos de la liga
   const feats = new Map<string, any>();
@@ -253,7 +265,8 @@ function features(games: Game[], eloP = DEF_ELO, abs?: Map<string, any>, pl?: Ma
     feats.set(g.id, f);
     h.lastDay = day; a.lastDay = day;
     if (g.status === "post" && g.home_score != null && g.away_score != null) {
-      const mov = g.home_score - g.away_score, tot = g.home_score + g.away_score;
+      const mov0 = g.home_score - g.away_score, tot = g.home_score + g.away_score;
+      const mov = mov0 - (eloP.luck || 0) * (luck?.get(g.id) ?? 0);   // margen sin la suerte de tiro (si luck > 0)
       const dr = h.elo + (g.neutral ? 0 : eloP.hca) - a.elo;
       const pH = 1 / (1 + 10 ** (-dr / 400));
       const wd = mov > 0 ? dr : -dr;
@@ -268,7 +281,7 @@ function features(games: Game[], eloP = DEF_ELO, abs?: Map<string, any>, pl?: Ma
       if (h.recent.length > 10) h.recent.shift();
       if (a.recent.length > 10) a.recent.shift();
       h.gp++; a.gp++;
-      if (mov > 0) { h.w++; a.l++; } else { a.w++; h.l++; }
+      if (mov0 > 0) { h.w++; a.l++; } else { a.w++; h.l++; }
     }
   }
   return { feats, teams: S, league };
@@ -543,10 +556,11 @@ function predRow(g: Game, f: any, P: any, version: string, kind: string, outs?: 
 
 // Recalcula todo: variables, prueba histórica de cada variante (ajuste 2017-18 a 2022-23, prueba desde 2023-24)
 // y modelo activo con la variante ganadora y toda la historia.
-async function rebuild(force?: string | null, dry = false) {
+async function rebuild(force?: string | null, dry = false, luckL?: number | null) {
   const games = await loadGames();
-  const [abs, pl] = await Promise.all([loadAbs(), loadPl()]);
-  const { feats, teams } = features(games, DEF_ELO, abs, pl);
+  const [abs, pl, luck] = await Promise.all([loadAbs(), loadPl(), loadLuck()]);
+  const eloP = { ...DEF_ELO, luck: luckL ?? DEF_ELO.luck };
+  const { feats, teams } = features(games, eloP, abs, pl, luck);
   const done = games.filter(completed).filter((g) => g.season >= 2018 && abs.has(g.id) && pl.has(g.id)); // solo partidos con planilla
   const train = done.filter((g) => g.season <= 2023).map((g) => toRow(g, feats.get(g.id)));
   const test = done.filter((g) => g.season >= 2024);
@@ -569,7 +583,7 @@ async function rebuild(force?: string | null, dry = false) {
   const variantes: any = { _totales: { elegido: tset, ...totales } };
   let best: any = null;
   for (const name of Object.keys(VARIANTS)) {
-    const PB = fitVariant(train, name, tset);
+    const PB = fitVariant(train, name, tset); PB.elo = eloP;
     const btRows: any[] = [], mrows: any[] = [];
     for (const g of test) {
       const f = feats.get(g.id);
@@ -593,8 +607,8 @@ async function rebuild(force?: string | null, dry = false) {
     const cand = { name, PB, btRows, mt, brier };
     if (force ? name === force : (!best || brier < best.brier - 0.0002)) best = cand;
   }
-  if (dry) return { elegido: best.name, variantes };
-  const P = fitVariant(done.map((g) => toRow(g, feats.get(g.id))), best.name, tset);
+  if (dry) return { elegido: best.name, luck: eloP.luck, variantes };
+  const P = fitVariant(done.map((g) => toRow(g, feats.get(g.id))), best.name, tset); P.elo = eloP;
   const version = `nba-${best.name}-${new Date().toISOString().slice(0, 10)}`;
   await db.from("dial_fc_model").update({ active: false }).eq("sport", SPORT);
   const { error: me } = await db.from("dial_fc_model").upsert([
@@ -628,8 +642,9 @@ async function auto(adminKey: string) {
   let boxes = 0;
   try { boxes = await refreshBoxes(season); } catch (_) { /* sin planillas nuevas: se sigue con lo que hay */ }
   const plSteps = await stepPlayers(adminKey);
-  const [abs, pl] = await Promise.all([loadAbs(), loadPl()]);
-  const { feats, teams } = features(games, model.params.elo || DEF_ELO, abs, pl);
+  try { await db.rpc("dial_fc_luck_refresh"); } catch (_) { /* sin cambios */ }
+  const [abs, pl, luck] = await Promise.all([loadAbs(), loadPl(), loadLuck()]);
+  const { feats, teams } = features(games, model.params.elo || DEF_ELO, abs, pl, luck);
   const byId = new Map(games.map((g) => [g.id, g]));
 
   // 1) evaluar pronósticos vencidos
@@ -751,7 +766,7 @@ async function auto(adminKey: string) {
   let refit = null;
   if (now - Date.parse(model.created_at) > 30 * DAY) {
     const done = games.filter(completed).filter((g) => g.season >= 2018 && abs.has(g.id) && (!("plm" in (model.params.margin || {})) || pl.has(g.id)));
-    const P = fitVariant(done.map((g) => toRow(g, feats.get(g.id))), model.params.variant || "base", model.params.tset);
+    const P = fitVariant(done.map((g) => toRow(g, feats.get(g.id))), model.params.variant || "base", model.params.tset); P.elo = model.params.elo || DEF_ELO;
     const version = `nba-${P.variant}-${new Date().toISOString().slice(0, 10)}`;
     await db.from("dial_fc_model").update({ active: false }).eq("sport", SPORT);
     await db.from("dial_fc_model").upsert({ version, sport: SPORT, active: true, params: P, metrics: model.metrics, notes: "Recalibración mensual." }, { onConflict: "version" });
@@ -783,7 +798,8 @@ Deno.serve(async (req) => {
     let out: any;
     if (action === "backfill") {
       out = { ingested: await ingestKeys(monthKeys(u.searchParams.get("from")!, u.searchParams.get("to")!)) };
-    } else if (action === "rebuild") out = await rebuild(u.searchParams.get("variant"), u.searchParams.get("dry") === "1");
+    } else if (action === "rebuild") out = await rebuild(u.searchParams.get("variant"), u.searchParams.get("dry") === "1",
+      u.searchParams.get("luck") != null ? Number(u.searchParams.get("luck")) : null);
     else if (action === "probe") {
       const j = await espn(u.searchParams.get("p") || "injuries");
       out = { sample: JSON.stringify(j).slice(0, 4000) };
