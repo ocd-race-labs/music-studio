@@ -4,7 +4,7 @@
    on every arm, traffic lights where main roads meet, and turns the small left-over triangles into plazas.
    kinds: hwy (elevated urban highway), blvd (boulevard with a planted median), av (avenue), diag (diagonal
    avenue), st (local street), old (old-town lane), ramp (highway ramp), ring (roundabout) */
-import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795906583";
+import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795907420";
 
 const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 4.5, ramp: 7, ring: 15 };
 const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 6, old: 1.5, ramp: 3, ring: 7 };
@@ -359,7 +359,7 @@ export function renderNetwork(svg, plan) {
   drawBuildings(blds, add);
   const order = ["ground", "block", "court", "walk", "road", "paint", "props", "cars"];
   const clipDef = landU ? `<defs><clipPath id="landclip"><path d="${grow(landU, 30, false).map((p) => "M" + p.map(pt).join("L") + "Z").join("")}"/></clipPath></defs>` : "";
-  svg.innerHTML = DEFS + clipDef + `<rect x="${X0 - pad}" y="${Y0 - pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="#070a12"/>` +
+  svg.innerHTML = DEFS + clipDef + (plan.clear ? "" : `<rect x="${X0 - pad}" y="${Y0 - pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="#070a12"/>`) +
     `<g filter="url(#soft)">${order.map((k) => `<g>${(L[k] || []).join("")}</g>`).join("")}</g>` +
     `<g>${(L.shade || []).join("")}</g>` +
     `<g${landU ? ' clip-path="url(#landclip)"' : ""}><rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" filter="url(#fog)" opacity=".18"/></g>` +

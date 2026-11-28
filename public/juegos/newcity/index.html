@@ -51,7 +51,8 @@ label.lbl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;
 .dot{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),0 0 8px currentColor}
 /* board: the city drawn once per tile (a picture), with what you touch on top */
 .view{position:relative;height:min(56vh,600px);border-radius:16px;overflow:hidden;background:#070a12;box-shadow:inset 0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.6);touch-action:none}
-.view canvas{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;transition:opacity .4s ease}
+.citylayer{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.citylayer canvas{position:absolute;transition:opacity .4s ease}
 .view svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .zoom{position:absolute;right:8px;top:8px;display:grid;gap:6px;z-index:2}
 .zoom button{width:38px;height:38px;border-radius:10px;border:none;background:rgba(18,23,37,.9);color:var(--ink);font:inherit;font-weight:800;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
@@ -106,11 +107,11 @@ label.lbl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;
 <div class="actions" id="actions"></div>
 <div id="toast"></div>
 <script type="module">
-import * as G from "../comarca/rules.js?v=1795906583";
-import * as AI from "../comarca/ai.js?v=1795906583";
-import { meepleArt } from "../comarca/art.js?v=1795906583";
-import { tilesToPlan, tileCard, zoneMap, featureShape, TU, M } from "./plan.js?v=1795906583";
-import { renderNetwork } from "./red.js?v=1795906583";
+import * as G from "../comarca/rules.js?v=1795907420";
+import * as AI from "../comarca/ai.js?v=1795907420";
+import { meepleArt } from "../comarca/art.js?v=1795907420";
+import { tilesToPlan, tileCard, zoneMap, featureShape, TU, M } from "./plan.js?v=1795907420";
+import { renderNetwork } from "./red.js?v=1795907420";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -176,7 +177,7 @@ function takeName() {
 function startLocal(lv) {
   if (lv !== undefined) cpu = lv;
   clearTimeout(cpuT);
-  pick = null; view = null; city.sig = ""; city.want = "";
+  pick = null; view = null; resetCity();
   const names = Array.from({ length: localCount }, (_, i) => (cpu ? (i === 0 ? me.name || "Tú" : COLOR_NAMES[i] + " 🤖") : COLOR_NAMES[i]));
   if (!cpu && me.name) names[0] = me.name;
   bag = G.newBag(Math.random, {}); undoStack = [];
@@ -187,7 +188,7 @@ function startLocal(lv) {
 }
 function resumeLocal(g) {
   clearTimeout(cpuT);
-  pick = null; view = null; city.sig = ""; city.want = "";
+  pick = null; view = null; resetCity();
   S = g.S; bag = g.bag; cpu = g.cpu; localCount = g.localCount; undoStack = g.undo || [];
   pill(cpu ? "🤖 " + Maquina.NAMES[cpu] : "Mismo teléfono");
   render();
@@ -271,78 +272,83 @@ function undo() {
   toast("Jugada deshecha"); render();
 }
 
-/* ---------- the city: drawn whole after each tile, as a picture ---------- */
-// board units: 100 per tile (what you touch); city units: TU per tile (the drawing)
+/* ---------- the city: one small picture per tile ---------- */
+// Each tile is drawn once, when it is placed, from the city plan of it and its neighbours: a small picture,
+// cheap for a phone. Its picture reaches past the tile up and to the left, where its tall towers lean, and the
+// pictures are stacked row by row so the towers in front cover what is behind. The city is drawn the same way
+// wherever it is seen from (everything is seeded by where it stands), so the pieces meet.
 const PHONE = matchMedia("(pointer: coarse)").matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const city = { sig: "", want: "", busy: false, canvas: null, frame: null, n: 0 };
-const tilesSig = () => S.tiles.map((t) => t.k + t.x + "," + t.y + t.r).join("|");
+const SC = PHONE ? 1.25 : 2;          // pixels per city unit
+const ML = 70, MT = 190;              // how far a tile's picture reaches left and up
+const city = { done: new Map(), busy: false, layer: null };
 const STATIC = `<style>.tl-r,.tl-r2{fill:#ff5a3c}.tl-g,.tl-g2{fill:#5dffa8;opacity:.25}.tlg-r,.tlg-r2{fill:#ff5a3c;opacity:.3}.tlg-g,.tlg-g2{fill:#5dffa8;opacity:.1}</style>`;
+const tkey = (t) => t.x + "," + t.y, tsig = (t) => t.k + "/" + t.r;
+function cityLayer() {
+  const el = $("#view"); if (!el) return null;
+  if (!city.layer || city.layer.parentNode !== el) {
+    city.layer = document.createElement("div"); city.layer.className = "citylayer";
+    for (const d of city.done.values()) if (d.cv) city.layer.appendChild(d.cv);
+    el.prepend(city.layer);
+  }
+  return city.layer;
+}
+function resetCity() { for (const d of city.done.values()) if (d.cv) { d.cv.remove(); d.cv.width = 0; d.cv.height = 0; } city.done.clear(); }
 function wantCity() {
-  const sig = tilesSig();
-  if (sig === city.want) return;
-  city.want = sig;
+  if (!S) return;
+  // tiles taken back (undo): their pictures go
+  const now = new Map(S.tiles.map((t) => [tkey(t), t]));
+  for (const [k, d] of city.done) if (!now.has(k) || tsig(now.get(k)) !== d.sig) { if (d.cv) { d.cv.remove(); d.cv.width = 0; d.cv.height = 0; } city.done.delete(k); }
   if (!city.busy) buildCity();
 }
 async function buildCity() {
   city.busy = true;
-  const b = $("#building"); if (b) b.classList.add("on");
-  while (city.want !== city.sig) {
-    const want = city.want, tiles = S.tiles.slice();
-    await new Promise((r) => setTimeout(r, 30));
-    try {
-      const plan = tilesToPlan(tiles);
-      // the drawing as text only (no page elements: on a phone that alone costs a lot of memory)
-      const sink = { setAttribute() {}, html: "", set innerHTML(v) { this.html = v; } };
-      renderNetwork(sink, plan);
-      // a phone has little memory for pictures: the city gets fewer pixels there, and is drawn in pieces
-      const cap = PHONE ? 4.2e6 : 10e6, piece = PHONE ? 1.6e6 : 4e6;
-      const sc = Math.min(2, Math.sqrt(cap / (plan.W * plan.H)));
-      const CW = Math.round(plan.W * sc), CH = Math.round(plan.H * sc);
-      const cv = document.createElement("canvas"); cv.width = CW; cv.height = CH;
-      const ctx = cv.getContext("2d");
-      const rows = Math.max(1, Math.ceil(CW * CH / piece));
-      const ph = Math.ceil(CH / rows);
-      const body = STATIC + sink.html + "</svg>";
-      for (let i = 0; i < rows; i++) {
-        const y0 = i * ph, h = Math.min(ph, CH - y0); if (h <= 0) break;
-        const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${CW}" height="${h}" viewBox="${plan.ox} ${(plan.oy + y0 / sc).toFixed(2)} ${plan.W} ${(h / sc).toFixed(2)}" preserveAspectRatio="none">`;
-        const url = URL.createObjectURL(new Blob([head, body], { type: "image/svg+xml" }));
-        const img = new Image(); img.src = url;
-        try { await img.decode(); ctx.drawImage(img, 0, y0, CW, h); } finally { URL.revokeObjectURL(url); img.src = ""; }
-        await new Promise((r) => setTimeout(r, 0));
-        if (city.want !== want && city.canvas) break;
-      }
-      cv.dataset.sc = sc; cv._frame = plan.frame;
-      if (city.want === want || !city.canvas) {
-        const old = city.canvas; city.canvas = cv; city.frame = plan.frame; city.n = tiles.length; city.tiles = new Set(tiles.map((t) => t.x + "," + t.y + "," + t.k + t.r));
-        // the new picture fades in over the old one, then the old one goes (and its memory with it)
-        const host = $("#view");
-        if (host) {
-          cv.style.opacity = "0";
-          if (old && old.parentNode === host) old.after(cv); else host.prepend(cv);
-          placeCanvas();
-          requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.opacity = "1"; }));
-          if (old) setTimeout(() => { old.remove(); old.width = 0; old.height = 0; }, 450);
-        } else if (old) { old.width = 0; old.height = 0; }
-      } else { cv.width = 0; cv.height = 0; }
-      city.sig = want;
-    } catch (e) { console.error(e); city.sig = want; }
-    placeCanvas(); drawOver();
+  const b = $("#building");
+  for (;;) {
+    const t = S && S.tiles.find((q) => !city.done.has(tkey(q)));
+    if (!t) break;
+    if (b) b.classList.add("on");
+    await new Promise((r) => setTimeout(r, 16));
+    if (!S || !S.tiles.some((q) => tkey(q) === tkey(t) && tsig(q) === tsig(t))) continue;
+    const entry = { sig: tsig(t), cv: null };
+    city.done.set(tkey(t), entry);
+    try { entry.cv = await drawTile(t, S.tiles); } catch (e) { console.error(e); }
+    if (city.done.get(tkey(t)) !== entry) { if (entry.cv) { entry.cv.width = 0; entry.cv.height = 0; } continue; }
+    const layer = cityLayer();
+    if (layer && entry.cv) {
+      // stacked row by row, then left to right
+      const after = [...layer.children].find((c) => c._y > t.y || (c._y === t.y && c._x > t.x));
+      layer.insertBefore(entry.cv, after || null);
+      requestAnimationFrame(() => requestAnimationFrame(() => { entry.cv.style.opacity = "1"; }));
+    }
+    drawOver();
   }
   city.busy = false;
-  const b2 = $("#building"); if (b2) b2.classList.remove("on");
+  if (b) b.classList.remove("on");
+}
+async function drawTile(t, all) {
+  const near = all.filter((q) => Math.abs(q.x - t.x) <= 1 && Math.abs(q.y - t.y) <= 1);
+  const plan = tilesToPlan(near);
+  plan.clear = true;
+  const sink = { setAttribute() {}, html: "", set innerHTML(v) { this.html = v; } };
+  renderNetwork(sink, plan);
+  const X = t.x * TU - ML, Y = t.y * TU - MT, w = TU + ML, h = TU + MT;
+  const CW = Math.round(w * SC), CH = Math.round(h * SC);
+  const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${CW}" height="${CH}" viewBox="${X} ${Y} ${w} ${h}">`;
+  const url = URL.createObjectURL(new Blob([head, STATIC, sink.html, "</svg>"], { type: "image/svg+xml" }));
+  const img = new Image(); img.src = url;
+  const cv = document.createElement("canvas"); cv.width = CW; cv.height = CH;
+  try { await img.decode(); cv.getContext("2d").drawImage(img, 0, 0); } finally { URL.revokeObjectURL(url); img.src = ""; }
+  cv._x = t.x; cv._y = t.y;
+  cv.style.left = Math.round(X * SC) + "px"; cv.style.top = Math.round(Y * SC) + "px";
+  cv.style.width = CW + "px"; cv.style.height = CH + "px"; cv.style.opacity = "0";
+  return cv;
 }
 function placeCanvas() {
-  const el = $("#view"); if (!el || !view) return;
-  if (city.canvas && city.canvas.parentNode !== el) el.prepend(city.canvas);
-  const w = el.clientWidth, h = el.clientHeight;
-  // every picture on the board (two while one fades into the other), each where its own corner of the city sits
-  for (const cv of el.querySelectorAll("canvas")) {
-    const fr = cv._frame; if (!fr) continue;
-    const sc = +cv.dataset.sc, bx = fr.ox / TU, by = fr.oy / TU;
-    const sx = w / 2 + (bx - view.cx) * view.z, sy = h / 2 + (by - view.cy) * view.z, k = view.z / (TU * sc);
-    cv.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${k.toFixed(5)})`;
-  }
+  const el = $("#view"), layer = cityLayer(); if (!el || !view || !layer) return;
+  const w = el.clientWidth, h = el.clientHeight, k = view.z / (TU * SC);
+  // city unit 0 sits at board tile 0
+  const sx = w / 2 - view.cx * view.z, sy = h / 2 - view.cy * view.z;
+  layer.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${k.toFixed(5)})`;
 }
 
 /* ---------- drawing what you touch ---------- */
@@ -355,7 +361,7 @@ function bounds() {
 function fit() {
   const el = $("#view"); if (!el) return;
   const b = bounds(), w = el.clientWidth, h = el.clientHeight;
-  const z = Math.max(40, Math.min(150, Math.min(w / (b.x1 - b.x0 + 3), h / (b.y1 - b.y0 + 3))));
+  const z = Math.max(26, Math.min(150, Math.min(w / (b.x1 - b.x0 + 1.6), h / (b.y1 - b.y0 + 1.6))));
   view = { cx: (b.x0 + b.x1) / 2 + 0.5, cy: (b.y0 + b.y1) / 2 + 0.5, z };
 }
 function viewBox() {
@@ -368,7 +374,7 @@ const mapTile = (t, strong) => `<g transform="translate(${t.x * T} ${t.y * T})">
 function overSVG() {
   let s = "";
   // tiles the drawing does not have yet: their small map, until the city is drawn again
-  for (const t of S.tiles) if (!city.tiles || !city.tiles.has(t.x + "," + t.y + "," + t.k + t.r)) s += mapTile(t, false);
+  for (const t of S.tiles) { const d = city.done.get(tkey(t)); if (!d || !d.cv) s += mapTile(t, false); }
   // the zoning over the drawn city: districts, avenues and parks, drawn the same way as on the tile in your hand
   s += `<g pointer-events="none">${S.tiles.map((t) => `<g transform="translate(${t.x * T} ${t.y * T})">${zoneMap(t.k, t.r)}</g>`).join("")}</g>`;
   if (myTurn() && S.current && !(pick && pick.placed)) {
