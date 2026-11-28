@@ -811,3 +811,5 @@ const DEFS = `<defs>
   <filter id="fog" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="3" seed="8"/><feColorMatrix type="matrix" values="0 0 0 0 .3  0 0 0 0 .37  0 0 0 0 .52  0 0 0 1.2 -.45"/></filter>
   <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
 </defs>`;
+
+export { DEFS, car, parked };
