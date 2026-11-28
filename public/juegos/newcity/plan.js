@@ -4,7 +4,7 @@
    across, or turning around a corner); the river becomes the elevated highway; every tile side is a local street,
    so the city has a grid; cities become business districts (glass towers), fields become residential blocks,
    hermitages become parks, stars (Comarca's shields) a landmark tower. */
-import { TILES } from "../comarca/rules.js?v=1795908770";
+import { TILES } from "../comarca/rules.js?v=1795909382";
 
 export const TU = 240;          // city units per tile
 export const M = 40;            // margin around the board, in city units
@@ -38,7 +38,7 @@ export function cityShape(segs) {
   runs.forEach((run, i) => {
     for (let t = run.a; t <= run.b + 1; t++) pts.push(perim(t));
     const next = runs[(i + 1) % runs.length], gapA = run.b + 1, gapB = next.a + (i + 1 === runs.length ? 12 : 0), g = gapB - gapA;
-    const gm = perim((gapA + gapB) / 2), k = g >= 9 ? 0.75 : g >= 6 ? 0.95 : 0.5;
+    const gm = perim((gapA + gapB) / 2), k = g >= 9 ? 0.75 : g >= 6 ? 0.95 : 1;
     const c = [gm[0] + (50 - gm[0]) * k, gm[1] + (50 - gm[1]) * k];
     pts.push(...quad(perim(gapA), c, perim(gapB)));
   });

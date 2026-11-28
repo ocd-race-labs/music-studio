@@ -2,10 +2,10 @@
 <svg id="b" xmlns="http://www.w3.org/2000/svg"></svg>
 <script src="./clipper.js"></script>
 <script type="module">
-import * as G from "../comarca/rules.js?v=1795908770";
-import * as AI from "../comarca/ai.js?v=1795908770";
-import { renderNetwork } from "./red.js?v=1795908770";
-import { tilesToPlan } from "./plan.js?v=1795908770";
+import * as G from "../comarca/rules.js?v=1795909382";
+import * as AI from "../comarca/ai.js?v=1795909382";
+import { renderNetwork } from "./red.js?v=1795909382";
+import { tilesToPlan } from "./plan.js?v=1795909382";
 const n = +(new URLSearchParams(location.search).get("n") || 30);
 let seed = 3; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const bag = G.newBag(Math.random, {}); let S = G.newGame(["a", "b"], {});
