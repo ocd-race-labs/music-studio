@@ -79,7 +79,7 @@ export function renderBoard(svg, tiles) {
       {
         const t = s === "N" || s === "W" ? 0.22 : 0.78;
         const horiz = s === "N" || s === "S", x = horiz ? T * t : s === "W" ? LO + 2 : T - LO - 2, y = horiz ? (s === "N" ? LO + 2 : T - LO - 2) : T * t;
-        add("glow", `<ellipse cx="${f(ox + x)}" cy="${f(oy + y)}" rx="18" ry="14" fill="url(#sodium)"/>`);
+        add("glowLow", `<ellipse cx="${f(ox + x)}" cy="${f(oy + y)}" rx="18" ry="14" fill="url(#sodium)"/>`);
         add("props", `<circle cx="${f(ox + x)}" cy="${f(oy + y)}" r=".9" fill="#ffcf80"/>`);
         // a red fire hydrant now and then
         if (R() < 0.35) add("props", `<circle cx="${f(ox + x + (horiz ? 26 : 0))}" cy="${f(oy + y + (horiz ? 0 : 26))}" r="1.3" fill="#d23a2a"/>`);
@@ -132,10 +132,10 @@ export function renderBoard(svg, tiles) {
         for (let i = 0; i < 2; i++) {
           const side = i ? 1 : -1, p = along(0.28 + i * 0.44, side * (AV + 3));
           if (nearMid(p)) continue;
-          add("glow", `<ellipse cx="${f(ox + p[0])}" cy="${f(oy + p[1])}" rx="${horiz ? 24 : 18}" ry="${horiz ? 18 : 24}" fill="url(#led)"/>`);
+          add("glowLow", `<ellipse cx="${f(ox + p[0])}" cy="${f(oy + p[1])}" rx="${horiz ? 24 : 18}" ry="${horiz ? 18 : 24}" fill="url(#led)"/>`);
           // its reflection on the wet asphalt, stretched toward the viewer
           const q = along(0.28 + i * 0.44, side * (AV - 6));
-          add("glow", `<ellipse cx="${f(ox + q[0])}" cy="${f(oy + q[1] + 4)}" rx="${horiz ? 2.2 : 4}" ry="${horiz ? 7 : 2.5}" fill="#dfeeff" opacity=".22"/>`);
+          add("glowLow", `<ellipse cx="${f(ox + q[0])}" cy="${f(oy + q[1] + 4)}" rx="${horiz ? 2.2 : 4}" ry="${horiz ? 7 : 2.5}" fill="#dfeeff" opacity=".22"/>`);
           add("props", `<circle cx="${f(ox + p[0])}" cy="${f(oy + p[1])}" r=".9" fill="#eaf4ff"/>`);
         }
         // turn arrows painted in the lanes before the crossing
@@ -165,7 +165,7 @@ export function renderBoard(svg, tiles) {
         // where a short avenue ends: a turning circle with a lookout
         const ex = M + dx * end, ey = M + dy * end;
         g("road", `<circle cx="${ex}" cy="${ey}" r="${AV + AVW}" fill="url(#side)"/><circle cx="${ex}" cy="${ey}" r="${AV}" fill="url(#asph)"/><circle cx="${ex}" cy="${ey}" r="8" fill="#3b3e48"/>`);
-        add("glow", `<circle cx="${ox + ex}" cy="${oy + ey}" r="22" fill="url(#led)"/>`);
+        add("glowLow", `<circle cx="${ox + ex}" cy="${oy + ey}" r="22" fill="url(#led)"/>`);
       }
     }
     // the crossing in the middle, with zebra crossings on the arms
@@ -192,7 +192,7 @@ export function renderBoard(svg, tiles) {
         ${[-10.5, 10.5].map((o) => `<path d="${horiz ? `M${M + o},${y} v${h}` : `M${x},${M + o} h${w}`}" stroke="#e8e8ee" stroke-width="1" stroke-dasharray="7 9" opacity=".55"/>`).join("")}`);
       for (let k = 0; k < 3; k++) for (const sgn of [-1, 1]) {
         const t = (k + 0.5) / 3, px = horiz ? M + sgn * (AV + AVW - 1) : x + w * t, py = horiz ? y + h * t : M + sgn * (AV + AVW - 1);
-        add("glow", `<circle cx="${f(ox + px)}" cy="${f(oy + py)}" r="16" fill="url(#led)"/>`);
+        add("glowLow", `<circle cx="${f(ox + px)}" cy="${f(oy + py)}" r="16" fill="url(#led)"/>`);
         add("props", `<circle cx="${f(ox + px)}" cy="${f(oy + py)}" r=".9" fill="#eaf6ff"/>`);
       }
       add("cars", car(ox + M + (horiz ? -6.5 : 0), oy + M + (horiz ? 0 : 6.5), horiz ? 270 : 0, R));
@@ -203,8 +203,8 @@ export function renderBoard(svg, tiles) {
         const x = ox + M + sx * (AV + 3), y = oy + M + sy * (AV + 3), ns = i % 2 === 0;
         add("props", `<rect x="${x - 1.8}" y="${y - 3.6}" width="3.6" height="7.2" rx="1" fill="#0d0e12"/>`);
         add("cores", `<circle cx="${x}" cy="${y - 1.8}" r="1.1" class="${ns ? "tl-r" : "tl-r2"}"/><circle cx="${x}" cy="${y + 1.8}" r="1.1" class="${ns ? "tl-g" : "tl-g2"}"/>`);
-        add("glow", `<circle cx="${x}" cy="${y - 1.8}" r="8" class="${ns ? "tlg-r" : "tlg-r2"}"/><circle cx="${x}" cy="${y + 1.8}" r="8" class="${ns ? "tlg-g" : "tlg-g2"}"/>`);
-        add("glow", `<ellipse cx="${x - sx * 8}" cy="${y + 10}" rx="3" ry="9" class="${ns ? "tlg-r" : "tlg-r2"}" style="opacity:.25"/><ellipse cx="${x - sx * 8 + 3}" cy="${y + 12}" rx="3" ry="9" class="${ns ? "tlg-g" : "tlg-g2"}" style="opacity:.25"/>`);
+        add("glowLow", `<circle cx="${x}" cy="${y - 1.8}" r="8" class="${ns ? "tlg-r" : "tlg-r2"}"/><circle cx="${x}" cy="${y + 1.8}" r="8" class="${ns ? "tlg-g" : "tlg-g2"}"/>`);
+        add("glowLow", `<ellipse cx="${x - sx * 8}" cy="${y + 10}" rx="3" ry="9" class="${ns ? "tlg-r" : "tlg-r2"}" style="opacity:.25"/><ellipse cx="${x - sx * 8 + 3}" cy="${y + 12}" rx="3" ry="9" class="${ns ? "tlg-g" : "tlg-g2"}" style="opacity:.25"/>`);
       });
     }
     if (avs.length === 3 && tile.stop) {
@@ -213,7 +213,7 @@ export function renderBoard(svg, tiles) {
       // on the sidewalk to the right of a car coming up the stem toward the crossing
       const x = ox + M + dx * (AV + 14) + (dy ? -dy * (AV + 4) : 0), y = oy + M + dy * (AV + 14) + (dx ? dx * (AV + 4) : 0);
       add("props", `<g transform="translate(${f(x)},${f(y)})"><polygon points="-2.6,-6.2 2.6,-6.2 6.2,-2.6 6.2,2.6 2.6,6.2 -2.6,6.2 -6.2,2.6 -6.2,-2.6" fill="#d42a2a" stroke="#fff" stroke-width="1"/><text y="1.7" font-size="3.8" font-weight="800" fill="#fff" text-anchor="middle" font-family="Sora,sans-serif">PARE</text></g>`);
-      add("glow", `<circle cx="${f(x)}" cy="${f(y)}" r="12" fill="url(#redglow)"/>`);
+      add("glowLow", `<circle cx="${f(x)}" cy="${f(y)}" r="12" fill="url(#redglow)"/>`);
       const lx = M + dx * (AV + 2), ly = M + dy * (AV + 2);
       g("paint", dx ? `<rect x="${lx - 1.2}" y="${dx > 0 ? M - AV : M}" width="2.4" height="${AV}" fill="#eee" opacity=".8"/>` : `<rect x="${dy > 0 ? M : M - AV}" y="${ly - 1.2}" width="${AV}" height="2.4" fill="#eee" opacity=".8"/>`);
     }
@@ -241,7 +241,7 @@ export function renderBoard(svg, tiles) {
     // the landmark: the city's tallest tower on its own lit plaza
     if (tile.hito) {
       g("walk", `<rect x="${M - 46}" y="${M - 46}" width="92" height="92" fill="url(#plaza)"/><rect x="${M - 46}" y="${M - 46}" width="92" height="92" fill="none" stroke="#6a6e7a" stroke-width="1.5"/>`);
-      for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2, x = ox + M + Math.cos(an) * 40, y = oy + M + Math.sin(an) * 40; add("glow", `<circle cx="${f(x)}" cy="${f(y)}" r="14" fill="url(#lampcool)"/>`); add("cores", `<circle cx="${f(x)}" cy="${f(y)}" r="1.6" fill="#eaf6ff"/>`); }
+      for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2, x = ox + M + Math.cos(an) * 40, y = oy + M + Math.sin(an) * 40; add("glowLow", `<circle cx="${f(x)}" cy="${f(y)}" r="14" fill="url(#lampcool)"/>`); add("props", `<circle cx="${f(x)}" cy="${f(y)}" r="1.6" fill="#eaf6ff"/>`); }
       blds.push({ x: ox + M - 24, y: oy + M - 24, w: 48, d: 48, h: 150, down: true, tower: true, s: 7 });
     }
   });
@@ -255,6 +255,8 @@ export function renderBoard(svg, tiles) {
     // the street level a touch soft, a low mist over it, then the buildings, then a thinner mist over all
     `<g filter="url(#soft)">${order.slice(0, -1).map((k) => `<g>${(L[k] || []).join("")}</g>`).join("")}</g>` +
     `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" filter="url(#fog)" opacity=".22"/>` +
+    // light at street level sits under the buildings, so a building hides the lamps behind it
+    `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glowLow || []).join("")}</g>` +
     `<g>${(L.bld || []).join("")}</g>` +
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glow || []).join("")}</g>` +
     `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" filter="url(#fog)" opacity=".08" style="mix-blend-mode:screen"/>` +
@@ -270,7 +272,7 @@ function cityBlock(blds, g, add, ox, oy, x0, y0, x1, y1, R) {
   if (open) {
     const cx = x0 + dep + 2, cy = y0 + dep + 2, cw = w - 2 * dep - 4, chh = h - 2 * dep - 4;
     g("court", `<rect x="${cx}" y="${cy}" width="${cw}" height="${chh}" fill="url(#patio)"/>`);
-    add("glow", `<circle cx="${f(ox + cx + cw / 2)}" cy="${f(oy + cy + chh / 2)}" r="${f(Math.min(cw, chh) * 0.5)}" fill="url(#sodium)"/>`);
+    add("glowLow", `<circle cx="${f(ox + cx + cw / 2)}" cy="${f(oy + cy + chh / 2)}" r="${f(Math.min(cw, chh) * 0.5)}" fill="url(#sodium)"/>`);
     let lines = "";
     for (let px = cx + 4; px < cx + cw - 4; px += 8) lines += `<path d="M${f(px)},${cy + 2} v8 M${f(px)},${cy + chh - 10} v8" stroke="#9aa0ad" stroke-width=".6" opacity=".6"/>`;
     g("court", lines);
@@ -384,7 +386,7 @@ function drawBuildings(blds, add) {
     if (!b.tower && b.front && R() < 0.6) {
       const [dx, dy] = DIR[b.front], col = ["#ffcf8a", "#ffe6c0", "#bfe6ff", "#ffb8dc"][Math.floor(R() * 4)];
       const x = dx > 0 ? b.x + b.w : dx < 0 ? b.x - 5 : b.x + 1, y = dy > 0 ? b.y + b.d : dy < 0 ? b.y - 5 : b.y + 1;
-      add("glow", `<rect x="${f(x)}" y="${f(y)}" width="${f(dx ? 5 : b.w - 2)}" height="${f(dy ? 5 : b.d - 2)}" rx="2" fill="${col}" opacity=".22"/>`);
+      add("glowLow", `<rect x="${f(x)}" y="${f(y)}" width="${f(dx ? 5 : b.w - 2)}" height="${f(dy ? 5 : b.d - 2)}" rx="2" fill="${col}" opacity=".22"/>`);
     }
     // the roof
     const c = [(Rf[0][0] + Rf[2][0]) / 2, (Rf[0][1] + Rf[2][1]) / 2], inner = Rf.map((p) => lerp(p, c, 0.12));
