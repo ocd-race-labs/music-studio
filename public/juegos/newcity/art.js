@@ -303,15 +303,16 @@ function ramp(g, add, q, ox, oy) {
   g("road", `<path d="${gd}" stroke="url(#asph)" stroke-width="12" fill="none"/>`);
   g("paint", `<path transform="translate(${f(ground[0][0])},${f(M + fy * 92)}) rotate(${fy > 0 ? 90 : 270})" d="M-6,0 H3 M3,-2.4 L6.5,0 L3,2.4 Z" stroke="#e8e8ee" stroke-width="1" fill="#e8e8ee" opacity=".5"/>`);
   // the ramp coming down: its side walls and shadow, then the deck at each step's height
-  let walls = "", deck = "", shade = "";
+  let walls = "", rail = "", deck = "", shade = "";
   for (const [a, b, e] of segs) {
     const d = line(a, b, 0.6);
     if (e > 0.5) shade += `<path d="${d}" transform="translate(${f(e * 0.35)},${f(e * 0.55)})" stroke="#000" stroke-width="14" fill="none" opacity=".35"/>`;
     for (let k = 1; k <= 3; k++) walls += `<path d="${d}" transform="translate(${f(-e * 0.18 * k / 4)},${f(-e * 0.52 * k / 4)})" stroke="#2a2c33" stroke-width="14" fill="none"/>`;
-    deck += `<g transform="translate(${f(-e * 0.18)},${f(-e * 0.52)})"><path d="${d}" stroke="#7a7d86" stroke-width="14" fill="none"/><path d="${d}" stroke="#17191f" stroke-width="10" fill="none"/></g>`;
+    rail += `<path d="${d}" transform="translate(${f(-e * 0.18)},${f(-e * 0.52)})" stroke="#7a7d86" stroke-width="14" fill="none"/>`;
+    deck += `<path d="${d}" transform="translate(${f(-e * 0.18)},${f(-e * 0.52)})" stroke="#17191f" stroke-width="10" fill="none"/>`;
   }
   g("shade", shade);
-  g("hwy", walls + deck);
+  g("hwy", walls + rail + deck);
   // lamps along the ramp
   for (const k of [10, 28]) { const [x, y] = pts[k]; add("glowLow", `<circle cx="${f(ox + x)}" cy="${f(oy + y)}" r="16" fill="url(#led)"/>`); }
   // the green exit sign over the outer lane, before the ramp splits
