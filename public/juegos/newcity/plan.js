@@ -4,7 +4,7 @@
    across, or turning around a corner); the river becomes the elevated highway; every tile side is a local street,
    so the city has a grid; cities become business districts (glass towers), fields become residential blocks,
    hermitages become parks, stars (Comarca's shields) a landmark tower. */
-import { TILES } from "../comarca/rules.js?v=1795905759";
+import { TILES } from "../comarca/rules.js?v=1795906583";
 
 export const TU = 240;          // city units per tile
 export const M = 40;            // margin around the board, in city units
@@ -76,8 +76,10 @@ const PARK = { A: [6, 6, 94, 66], B: [6, 6, 94, 94], RM: [66, 6, 94, 38] };
 export function tilesToPlan(tiles) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const t of tiles) { x0 = Math.min(x0, t.x); y0 = Math.min(y0, t.y); x1 = Math.max(x1, t.x); y1 = Math.max(y1, t.y); }
-  const W = (x1 - x0 + 1) * TU + 2 * M, H = (y1 - y0 + 1) * TU + 2 * M;
-  const at = (t, p) => { const q = rot(p, t.r); return [M + (t.x - x0) * TU + q[0] * TU / 100, M + (t.y - y0) * TU + q[1] * TU / 100]; };
+  // city coordinates are fixed to the table (tile x at x * TU), so a city that grows keeps every building,
+  // car and lamp where it was: the dice of each are seeded by where they stand
+  const W = (x1 - x0 + 1) * TU + 2 * M, H = (y1 - y0 + 1) * TU + 2 * M, ox = x0 * TU - M, oy = y0 * TU - M;
+  const at = (t, p) => { const q = rot(p, t.r); return [t.x * TU + q[0] * TU / 100, t.y * TU + q[1] * TU / 100]; };
   const roads = [], land = [], cities = [], areas = [], civic = [], hitos = [];
   const has = new Set(tiles.map((t) => t.x + "," + t.y));
   for (const t of tiles) {
@@ -116,14 +118,14 @@ export function tilesToPlan(tiles) {
     push(cols, t.x, t.y); push(cols, t.x + 1, t.y);
   }
   const runs = (set) => { const xs = [...set].sort((a, b) => a - b), out = []; for (const x of xs) { const l = out[out.length - 1]; if (l && l[1] === x) l[1] = x + 1; else out.push([x, x + 1]); } return out; };
-  const X = (x) => M + (x - x0) * TU, Y = (y) => M + (y - y0) * TU;
+  const X = (x) => x * TU, Y = (y) => y * TU;
   for (const [y, set] of rows) for (const [a, b] of runs(set)) roads.push({ kind: "st", pts: [[X(a), Y(y)], [X(b), Y(y)]] });
   for (const [x, set] of cols) for (const [a, b] of runs(set)) roads.push({ kind: "st", pts: [[X(x), Y(a)], [X(x), Y(b)]] });
   const inPoly = (p, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
   const useAt = (c) => (cities.some((P) => inPoly(c, P)) ? "biz" : "res");
   const seed = tiles.length ? (tiles[0].x * 31 + tiles[0].y * 17 + 101) : 7;
-  return { W, H, roads, land, areas, civic, hito: hitos, useAt, seed, circles: [], squares: [],
-    frame: { x0, y0, x1, y1, W, H } };
+  return { W, H, ox, oy, roads, land, areas, civic, hito: hitos, useAt, seed, circles: [], squares: [],
+    frame: { x0, y0, x1, y1, W, H, ox, oy } };
 }
 
 /* ---------- the small map of one tile: in the hand, and on the board until the city is drawn ---------- */
@@ -185,4 +187,41 @@ function segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.m
 function crosses(p, q, lines) {
   const X = (a, b, c, d) => { const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]], den = r[0] * s[1] - r[1] * s[0]; if (Math.abs(den) < 1e-9) return false; const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den; return t > 0 && t < 1 && u > 0 && u < 1; };
   return lines.some((l) => l.some((b, i) => i && X(p, q, l[i - 1], b)));
+}
+
+/* ---------- the zoning map: the game's parts drawn the same way on the city and on the tile in your hand ---------- */
+// districts in cyan (their outline only where they meet the rest of the tile, so districts across tiles read as one),
+// avenues as a warm line, parks in green. strong: the tile you are placing
+export const ZONE = { city: "#5fd0ff", road: "#ffc46b", park: "#6fe39a" };
+export function zoneMap(k, r = 0, strong = false) {
+  const def = TILES[k], T = (p) => rot(p, r), P = (p) => T(p).map((v) => v.toFixed(1)).join(",");
+  const onEdge = (a, b) => (a[0] === b[0] && (a[0] === 0 || a[0] === 100)) || (a[1] === b[1] && (a[1] === 0 || a[1] === 100));
+  let s = "";
+  for (const f of def.f) if (f.t === "city") {
+    const pts = cityShape(f.s);
+    s += `<polygon points="${pts.map(P).join(" ")}" fill="${ZONE.city}" fill-opacity="${strong ? 0.28 : 0.1}"/>`;
+    let d = "";
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (!onEdge(a, b)) d += `M${P(a)}L${P(b)}`; }
+    s += `<path d="${d}" stroke="${ZONE.city}" stroke-width="${strong ? 2.6 : 1.6}" stroke-opacity="${strong ? 1 : 0.75}" fill="none" stroke-linecap="round"/>`;
+    if (f.shield) s += `<g transform="translate(${T(f.a).join(" ")})"><path d="M0,-7 L2,-2 L7,-2 L3,1.5 L4.5,7 L0,3.8 L-4.5,7 L-3,1.5 L-7,-2 L-2,-2Z" fill="#ffd27a" stroke="#3a2a10" stroke-width=".8"/></g>`;
+  }
+  if (PARK[k]) { const a = T(PARK[k].slice(0, 2)), b = T(PARK[k].slice(2)); s += `<rect x="${Math.min(a[0], b[0]) + 3}" y="${Math.min(a[1], b[1]) + 3}" width="${Math.abs(b[0] - a[0]) - 6}" height="${Math.abs(b[1] - a[1]) - 6}" rx="6" fill="${ZONE.park}" fill-opacity="${strong ? 0.25 : 0.08}" stroke="${ZONE.park}" stroke-width="${strong ? 2.6 : 1.6}" stroke-opacity="${strong ? 1 : 0.75}"/>`; }
+  for (const rt of routes(def)) {
+    if (rt.kind === "hwy") continue;
+    const d = "M" + rt.pts.map(P).join(" L");
+    s += `<path d="${d}" stroke="${ZONE.road}" stroke-width="${strong ? 4 : 2.2}" stroke-opacity="${strong ? 1 : 0.7}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  return s;
+}
+// a tile that is not drawn yet (in your hand, or just placed): a dark lot with its streets, the highway, and the zoning
+export function tileCard(k, r = 0, strong = true) {
+  const def = TILES[k], T = (p) => rot(p, r), P = (p) => T(p).map((v) => v.toFixed(1)).join(",");
+  let s = `<rect width="100" height="100" fill="#121726"/><g stroke="#2a3142" stroke-width="1">`;
+  for (let i = 1; i < 4; i++) s += `<line x1="${i * 25}" y1="0" x2="${i * 25}" y2="100"/><line x1="0" y1="${i * 25}" x2="100" y2="${i * 25}"/>`;
+  s += `</g><rect x="1.5" y="1.5" width="97" height="97" fill="none" stroke="#3a4560" stroke-width="3"/>`;
+  for (const rt of routes(def)) if (rt.kind === "hwy") {
+    const d = "M" + rt.pts.map(P).join(" L"), cap = rt.lake ? "round" : "butt";
+    s += `<path d="${d}" stroke="#05070d" stroke-width="30" fill="none" stroke-linecap="${cap}"/><path d="${d}" stroke="#4a4e5a" stroke-width="26" fill="none" stroke-linecap="${cap}"/><path d="${d}" stroke="#e8e8ee" stroke-width="1" stroke-dasharray="4 4" fill="none" opacity=".6"/>`;
+  }
+  return s + zoneMap(k, r, strong);
 }

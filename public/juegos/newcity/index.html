@@ -51,7 +51,7 @@ label.lbl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;
 .dot{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),0 0 8px currentColor}
 /* board: the city drawn once per tile (a picture), with what you touch on top */
 .view{position:relative;height:min(56vh,600px);border-radius:16px;overflow:hidden;background:#070a12;box-shadow:inset 0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.6);touch-action:none}
-.view canvas{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.view canvas{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;transition:opacity .4s ease}
 .view svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .zoom{position:absolute;right:8px;top:8px;display:grid;gap:6px;z-index:2}
 .zoom button{width:38px;height:38px;border-radius:10px;border:none;background:rgba(18,23,37,.9);color:var(--ink);font:inherit;font-weight:800;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
@@ -106,11 +106,11 @@ label.lbl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;
 <div class="actions" id="actions"></div>
 <div id="toast"></div>
 <script type="module">
-import * as G from "../comarca/rules.js?v=1795905759";
-import * as AI from "../comarca/ai.js?v=1795905759";
-import { meepleArt } from "../comarca/art.js?v=1795905759";
-import { tilesToPlan, tileMap, featureShape, TU, M } from "./plan.js?v=1795905759";
-import { renderNetwork } from "./red.js?v=1795905759";
+import * as G from "../comarca/rules.js?v=1795906583";
+import * as AI from "../comarca/ai.js?v=1795906583";
+import { meepleArt } from "../comarca/art.js?v=1795906583";
+import { tilesToPlan, tileCard, zoneMap, featureShape, TU, M } from "./plan.js?v=1795906583";
+import { renderNetwork } from "./red.js?v=1795906583";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -305,19 +305,25 @@ async function buildCity() {
       const body = STATIC + sink.html + "</svg>";
       for (let i = 0; i < rows; i++) {
         const y0 = i * ph, h = Math.min(ph, CH - y0); if (h <= 0) break;
-        const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${CW}" height="${h}" viewBox="0 ${(y0 / sc).toFixed(2)} ${plan.W} ${(h / sc).toFixed(2)}" preserveAspectRatio="none">`;
+        const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${CW}" height="${h}" viewBox="${plan.ox} ${(plan.oy + y0 / sc).toFixed(2)} ${plan.W} ${(h / sc).toFixed(2)}" preserveAspectRatio="none">`;
         const url = URL.createObjectURL(new Blob([head, body], { type: "image/svg+xml" }));
         const img = new Image(); img.src = url;
         try { await img.decode(); ctx.drawImage(img, 0, y0, CW, h); } finally { URL.revokeObjectURL(url); img.src = ""; }
         await new Promise((r) => setTimeout(r, 0));
         if (city.want !== want && city.canvas) break;
       }
-      cv.dataset.sc = sc;
+      cv.dataset.sc = sc; cv._frame = plan.frame;
       if (city.want === want || !city.canvas) {
         const old = city.canvas; city.canvas = cv; city.frame = plan.frame; city.n = tiles.length; city.tiles = new Set(tiles.map((t) => t.x + "," + t.y + "," + t.k + t.r));
-        const host = $("#view"); if (host) { if (old && old.parentNode) old.replaceWith(cv); else host.prepend(cv); }
-        // let the phone take back the old picture's memory right away
-        if (old) { old.width = 0; old.height = 0; }
+        // the new picture fades in over the old one, then the old one goes (and its memory with it)
+        const host = $("#view");
+        if (host) {
+          cv.style.opacity = "0";
+          if (old && old.parentNode === host) old.after(cv); else host.prepend(cv);
+          placeCanvas();
+          requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.opacity = "1"; }));
+          if (old) setTimeout(() => { old.remove(); old.width = 0; old.height = 0; }, 450);
+        } else if (old) { old.width = 0; old.height = 0; }
       } else { cv.width = 0; cv.height = 0; }
       city.sig = want;
     } catch (e) { console.error(e); city.sig = want; }
@@ -327,13 +333,16 @@ async function buildCity() {
   const b2 = $("#building"); if (b2) b2.classList.remove("on");
 }
 function placeCanvas() {
-  const cv = city.canvas, el = $("#view"); if (!cv || !el || !view || !city.frame) return;
-  if (cv.parentNode !== el) el.prepend(cv);
-  const w = el.clientWidth, h = el.clientHeight, fr = city.frame, sc = +cv.dataset.sc;
-  // city unit u sits at board x = (fr.x0 + (u - M) / TU) tiles
-  const bx = fr.x0 - M / TU, by = fr.y0 - M / TU;
-  const sx = w / 2 + (bx - view.cx) * view.z, sy = h / 2 + (by - view.cy) * view.z, k = view.z / (TU * sc);
-  cv.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${k.toFixed(5)})`;
+  const el = $("#view"); if (!el || !view) return;
+  if (city.canvas && city.canvas.parentNode !== el) el.prepend(city.canvas);
+  const w = el.clientWidth, h = el.clientHeight;
+  // every picture on the board (two while one fades into the other), each where its own corner of the city sits
+  for (const cv of el.querySelectorAll("canvas")) {
+    const fr = cv._frame; if (!fr) continue;
+    const sc = +cv.dataset.sc, bx = fr.ox / TU, by = fr.oy / TU;
+    const sx = w / 2 + (bx - view.cx) * view.z, sy = h / 2 + (by - view.cy) * view.z, k = view.z / (TU * sc);
+    cv.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${k.toFixed(5)})`;
+  }
 }
 
 /* ---------- drawing what you touch ---------- */
@@ -355,17 +364,23 @@ function viewBox() {
 }
 function applyView() { const s = $("#svg"); if (s) s.setAttribute("viewBox", viewBox()); placeCanvas(); }
 const rotPoint = ([x, y], r) => { for (let i = 0; i < r; i++) [x, y] = [100 - y, x]; return [x, y]; };
-const mapTile = (t, op = 1) => `<g transform="translate(${t.x * T} ${t.y * T})" opacity="${op}">${tileMap(t.k, t.r)}</g>`;
+const mapTile = (t, strong) => `<g transform="translate(${t.x * T} ${t.y * T})">${tileCard(t.k, t.r, strong)}</g>`;
 function overSVG() {
   let s = "";
   // tiles the drawing does not have yet: their small map, until the city is drawn again
-  for (const t of S.tiles) if (!city.tiles || !city.tiles.has(t.x + "," + t.y + "," + t.k + t.r)) s += mapTile(t, 0.95);
+  for (const t of S.tiles) if (!city.tiles || !city.tiles.has(t.x + "," + t.y + "," + t.k + t.r)) s += mapTile(t, false);
+  // the zoning over the drawn city: districts, avenues and parks, drawn the same way as on the tile in your hand
+  s += `<g pointer-events="none">${S.tiles.map((t) => `<g transform="translate(${t.x * T} ${t.y * T})">${zoneMap(t.k, t.r)}</g>`).join("")}</g>`;
   if (myTurn() && S.current && !(pick && pick.placed)) {
     const spots = new Map();
     for (const p of G.placements(S.tiles, S.current)) spots.set(p.x + "," + p.y, p);
     for (const p of spots.values()) s += `<rect class="spot ${pick && pick.x === p.x && pick.y === p.y ? "sel" : ""}" data-x="${p.x}" data-y="${p.y}" x="${p.x * T + 4}" y="${p.y * T + 4}" width="92" height="92" rx="8"/>`;
   }
-  if (pick) s += `<g pointer-events="none">${mapTile({ k: S.current, x: pick.x, y: pick.y, r: pick.r }, 0.92)}</g>`;
+  if (pick) {
+    s += `<g pointer-events="none">${mapTile({ k: S.current, x: pick.x, y: pick.y, r: pick.r }, true)}<rect x="${pick.x * T + 1}" y="${pick.y * T + 1}" width="98" height="98" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5"/></g>`;
+    // what the tile joins: each district, avenue or park it makes bigger, lit in its owner's color (white if free)
+    if (!pick.placed) for (const j of joins()) s += compSVG(j.c.nodes, j.tiles, j.owner == null ? "#ffffff" : COLORS[j.owner], true);
+  }
   if (S.last && !pick) s += `<rect class="lastt" x="${S.last.x * T + 2}" y="${S.last.y * T + 2}" width="96" height="96" rx="3" pointer-events="none"/>`;
   // what each agent holds: the whole district, avenue, park or residential area, in its owner's color
   const an = G.analyse(S.tiles), held = new Map();
@@ -419,6 +434,33 @@ function playersHTML() {
   return `<div class="who">${S.players.map((p, i) => `<span class="p ${S.phase === "play" && S.turn === i ? "turn" : ""}"><span class="dot" style="background:${COLORS[i]};color:${COLORS[i]}"></span>${esc(seatName(i))} <b>${p.score}</b><small>♟${p.left}</small></span>`).join("")}</div>`;
 }
 const KIND = { city: "el distrito", road: "la avenida", cloister: "el parque", field: "el barrio" };
+// the parts of the existing city the tile in place would join: [{ c, owner, tiles }]
+function joins() {
+  if (!pick) return [];
+  const tiles = S.tiles.concat([{ k: S.current, x: pick.x, y: pick.y, r: pick.r }]), an = G.analyse(tiles), ti = tiles.length - 1, out = [], seen = new Set();
+  G.TILES[S.current].f.forEach((f, fi) => {
+    if (f.t !== "city" && f.t !== "road" && f.t !== "cloister") return;
+    const id = an.comp.get(ti + ":" + fi), c = an.comps[id];
+    if (seen.has(id) || (f.t !== "cloister" && c.tiles.size < 2)) return; seen.add(id);
+    if (f.t === "cloister") return;
+    const m = S.meeples.find((q) => an.comp.get(q.t + ":" + q.f) === id);
+    out.push({ c, owner: m ? m.s : null, tiles });
+  });
+  return out;
+}
+function joinText() {
+  const js = joins(), hw = G.TILES[S.current].river ? "Sigue la autopista" : "";
+  if (!js.length) return hw || "No toca ningún distrito ni avenida; gira o confirma";
+  if (hw) return hw + " · " + joinText2(js);
+  return joinText2(js);
+}
+function joinText2(js) {
+  return js.slice(0, 2).map((j) => {
+    const who = j.owner == null ? "libre" : j.owner === S.turn ? "tuyo" : "de " + seatName(j.owner), n = j.c.tiles.size;
+    if (j.c.t === "city") return (j.c.complete ? "Cierra el distrito " : "Agranda el distrito ") + who + " (" + n + " losetas)";
+    return (j.c.complete ? "Cierra la avenida " : "Alarga la avenida ") + (who === "tuyo" ? "tuya" : who === "libre" ? "libre" : who) + " (" + n + " losetas)";
+  }).join(" · ");
+}
 // what the agent you are placing would hold, in words
 function holdText() {
   const tiles = S.tiles.concat([{ k: S.current, x: pick.x, y: pick.y, r: pick.r }]), an = G.analyse(tiles);
@@ -436,10 +478,10 @@ function render() {
   if (S.phase === "over") status = "Terminó la partida";
   else if (myTurn()) {
     const can = S.current && G.placements(S.tiles, S.current).length;
-    status = !S.current ? "Calculando el final…" : !can ? "Esta loseta no cabe en ningún lado" : pick && pick.placed ? (pick.f != null ? holdText() : pick.spots.length ? "¿Dejas un agente? Toca un círculo" : "") : pick ? "Gira si quieres y confirma" : G.TILES[S.current].river ? "Toca un lugar marcado para seguir la autopista" : "Toca un lugar marcado para poner tu loseta";
+    status = !S.current ? "Calculando el final…" : !can ? "Esta loseta no cabe en ningún lado" : pick && pick.placed ? (pick.f != null ? holdText() : pick.spots.length ? "¿Dejas un agente? Toca un círculo" : "") : pick ? joinText() : G.TILES[S.current].river ? "Toca un lugar marcado para seguir la autopista" : "Toca un lugar marcado para poner tu loseta";
     if (!cpu) status = esc(seatName(S.turn)) + ": " + status.charAt(0).toLowerCase() + status.slice(1);
   } else status = isCpu(S.turn) ? esc(seatName(S.turn)) + " está construyendo…" : "Turno de " + esc(seatName(S.turn));
-  if (S.current && S.phase === "play") hand = `<div class="hand"><svg viewBox="0 0 100 100">${tileMap(S.current, pick ? pick.r : 0)}</svg>
+  if (S.current && S.phase === "play") hand = `<div class="hand"><svg viewBox="0 0 100 100">${tileCard(S.current, pick ? pick.r : 0, true)}</svg>
       <div class="txt">${myTurn() ? "Tu loseta" : "Loseta de " + esc(seatName(S.turn))}<small>Quedan ${S.remaining} en la bolsa</small></div></div>`;
   if (!$("#svg")) {
     $("#app").innerHTML = `<div id="top"></div>

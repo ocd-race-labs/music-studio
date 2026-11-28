@@ -4,7 +4,7 @@
    on every arm, traffic lights where main roads meet, and turns the small left-over triangles into plazas.
    kinds: hwy (elevated urban highway), blvd (boulevard with a planted median), av (avenue), diag (diagonal
    avenue), st (local street), old (old-town lane), ramp (highway ramp), ring (roundabout) */
-import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795905759";
+import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795906583";
 
 const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 4.5, ramp: 7, ring: 15 };
 const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 6, old: 1.5, ramp: 3, ring: 7 };
@@ -74,10 +74,19 @@ function segX(a, b, c, d) {
   return t >= -0.001 && t <= 1.001 && u >= -0.001 && u <= 1.001 ? [a[0] + r[0] * t, a[1] + r[1] * t] : null;
 }
 
+// places along a road fixed to the city, not to where the road starts: a road made longer keeps its lamps and
+// cars where they were; each place has its own dice, seeded by where it is
+function slots(ps, step, first = 0) {
+  const a = ps[0], b = ps[1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l;
+  const proj = a[0] * dx + a[1] * dy, d0 = ((((first - proj) % step) + step) % step);
+  const out = [], len = lengthOf(ps);
+  for (let s = d0; s < len; s += step) { const q = along(ps, s); out.push({ s, a: q, R: rng(Math.round(q.p[0] * 3.1) * 7919 + Math.round(q.p[1] * 2.3) * 104729 + step) }); }
+  return out;
+}
 /* ---------- drawing the city's network ---------- */
 export function renderNetwork(svg, plan) {
-  const { W, H } = plan, pad = 16;
-  svg.setAttribute("viewBox", `${-pad} ${-pad} ${W + 2 * pad} ${H + 2 * pad}`);
+  const { W, H } = plan, pad = 16, X0 = plan.ox || 0, Y0 = plan.oy || 0;
+  svg.setAttribute("viewBox", `${X0 - pad} ${Y0 - pad} ${W + 2 * pad} ${H + 2 * pad}`);
   const R = rng(plan.seed || 7);
   const L = {}; const add = (k, s) => (L[k] = L[k] || []).push(s);
   const roads = plan.roads.filter((r) => r.pts.length > 1 && lengthOf(r.pts) > 4);
@@ -157,7 +166,7 @@ export function renderNetwork(svg, plan) {
     else for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, node < 2 ? 1.6 - node * 0.3 : 0.85);
   }
   for (const p of plazas) {
-    const c = centroid(p), A = Math.abs(area(p));
+    const c = centroid(p), A = Math.abs(area(p)), R = rng(Math.round(c[0]) * 31 + Math.round(c[1]) * 17);
     if (A > 500) {
       const n = Math.min(6, Math.floor(A / 400));
       for (let k = 0; k < n; k++) {
@@ -274,20 +283,22 @@ export function renderNetwork(svg, plan) {
     add("glowLow", `<path d="${d}" stroke="${main ? "#ffe2b8" : r.kind === "old" ? "#ffae55" : "#ff9a3c"}" stroke-width="${main ? (plan.useAt ? 44 : 24) : r.kind === "old" ? 8 : 12}" fill="none" opacity="${main ? (plan.useAt ? 0.32 : 0.11) : r.kind === "old" ? 0.1 : plan.useAt ? 0.06 : 0.09}" stroke-linejoin="round"/>`);
     if (r.kind === "old") add("lines", `<path d="${d}" stroke="#ffbe5c" stroke-width="1.6" fill="none" opacity=".75" stroke-linejoin="round" stroke-linecap="round"/>`);
     const len = lengthOf(r.pts), step = main ? 70 : r.kind === "old" ? 1e9 : 90;
-    for (let s = step / 2, i = 0; s < len; s += step, i++) {
-      const a = along(r.pts, s), side = i % 2 ? 1 : -1, w = HALF[r.kind] + 2;
+    for (const { a, R: Rs } of step < 1e8 ? slots(r.pts, step, step / 2) : []) {
+      const side = Rs() < 0.5 ? 1 : -1, w = HALF[r.kind] + 2;
       const x = a.p[0] - a.dy * side * w, y = a.p[1] + a.dx * side * w;
       add("glowLow", `<circle cx="${f(x)}" cy="${f(y)}" r="${main ? 18 : 12}" fill="url(#${main ? "led" : "sodium"})"/>`);
       add("props", `<circle cx="${f(x)}" cy="${f(y)}" r=".8" fill="${main ? "#eaf4ff" : "#ffcf80"}"/>`);
     }
     // traffic: moving cars on main roads, parked cars on small streets
-    if (main) for (let s = 30; s < len - 20; s += 55 + R() * 60) {
-      const a = along(r.pts, s), lane = (R() < 0.5 ? 6.5 : 15) * (R() < 0.5 ? -1 : 1);
+    if (main) for (const { a, s, R } of slots(r.pts, 42)) {
+      if (s < 20 || s > len - 20 || R() < 0.45) continue;
+      const lane = (R() < 0.5 ? 6.5 : 15) * (R() < 0.5 ? -1 : 1);
       if (xs.some((x) => Math.hypot(x.p[0] - a.p[0], x.p[1] - a.p[1]) < x.r + 4)) continue;
       const ang = Math.atan2(a.dy, a.dx) * 180 / Math.PI + (lane < 0 ? 180 : 0);
       add("cars", car(a.p[0] - a.dy * lane, a.p[1] + a.dx * lane, f(ang), R, R() < 0.1 ? "bus" : R() < 0.2 ? "taxi" : "car"));
-    } else if (r.kind === "st") for (let s = 20; s < len - 10; s += 26 + R() * 30) {
-      const a = along(r.pts, s), side = R() < 0.5 ? -1 : 1;
+    } else if (r.kind === "st") for (const { a, s, R } of slots(r.pts, 20)) {
+      if (s < 10 || s > len - 10 || R() < 0.4) continue;
+      const side = R() < 0.5 ? -1 : 1;
       if (xs.some((x) => Math.hypot(x.p[0] - a.p[0], x.p[1] - a.p[1]) < x.r + 8)) continue;
       add("cars", parked(a.p[0] - a.dy * side * 4.6, a.p[1] + a.dx * side * 4.6, f(Math.atan2(a.dy, a.dx) * 180 / Math.PI), R));
     }
@@ -333,8 +344,9 @@ export function renderNetwork(svg, plan) {
     add("hwy", deck);
     const len = lengthOf(r.pts);
     for (let s = 60; s < len; s += 120) { const a = along(r.pts, s); add("glow", `<circle cx="${f(a.p[0] + EX)}" cy="${f(a.p[1] + EY)}" r="26" fill="url(#led)"/>`); }
-    for (let s = 20; s < len; s += 30 + R() * 40) {
-      const a = along(r.pts, s), lane = [6, 16, 27][Math.floor(R() * 3)] * (R() < 0.5 ? -1 : 1);
+    for (const { a, R } of slots(r.pts, 24)) {
+      if (R() < 0.3) continue;
+      const lane = [6, 16, 27][Math.floor(R() * 3)] * (R() < 0.5 ? -1 : 1);
       add("hwy", car(a.p[0] + EX - a.dy * lane, a.p[1] + EY + a.dx * lane, f(Math.atan2(a.dy, a.dx) * 180 / Math.PI + (lane < 0 ? 180 : 0)), R, R() < 0.2 ? "truck" : "car"));
     }
   }
@@ -347,7 +359,7 @@ export function renderNetwork(svg, plan) {
   drawBuildings(blds, add);
   const order = ["ground", "block", "court", "walk", "road", "paint", "props", "cars"];
   const clipDef = landU ? `<defs><clipPath id="landclip"><path d="${grow(landU, 30, false).map((p) => "M" + p.map(pt).join("L") + "Z").join("")}"/></clipPath></defs>` : "";
-  svg.innerHTML = DEFS + clipDef + `<rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="#070a12"/>` +
+  svg.innerHTML = DEFS + clipDef + `<rect x="${X0 - pad}" y="${Y0 - pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="#070a12"/>` +
     `<g filter="url(#soft)">${order.map((k) => `<g>${(L[k] || []).join("")}</g>`).join("")}</g>` +
     `<g>${(L.shade || []).join("")}</g>` +
     `<g${landU ? ' clip-path="url(#landclip)"' : ""}><rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" filter="url(#fog)" opacity=".18"/></g>` +
@@ -356,7 +368,7 @@ export function renderNetwork(svg, plan) {
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glow || []).join("")}</g>` +
     `<g${landU ? ' clip-path="url(#landclip)"' : ""}><rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" filter="url(#fog)" opacity=".16"/></g>` +
     `<g>${(L.cores || []).join("")}</g>` +
-    `<rect x="${-pad}" y="${-pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="url(#vig)" pointer-events="none"/>`;
+    (plan.land ? "" : `<rect x="${X0 - pad}" y="${Y0 - pad}" width="${W + 2 * pad}" height="${H + 2 * pad}" fill="url(#vig)" pointer-events="none"/>`);
 }
 
 /* ---------- a sample city plan ---------- */
