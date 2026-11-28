@@ -30,19 +30,31 @@ p{font-size:13px;color:#9aa3b8;margin:12px 6px;line-height:1.5}
 </style></head><body>
 <h1>NEW CITY · muestra</h1>
 <svg id="b" xmlns="http://www.w3.org/2000/svg"></svg>
-<p>Nueve losetas armadas como en una partida. Las avenidas son las calles del juego; las calles locales forman manzanas. La autopista urbana va elevada sobre pilares, con un caracol de salida hacia la avenida.</p>
+<p>Una ciudad de 7 × 7 losetas: centro con rascacielos, torres repartidas por los barrios, un estadio de 2 × 3, un parque de 2 × 2, bomberos, policía y la autopista con su salida.</p>
 <script type="module">
-import { renderBoard } from "./art.js?v=1795900270";
-const tiles = [
-  { x: 0, y: 0, block: ["E", "S"], seed: 11 },
-  { x: 1, y: 0, block: ["W"], avenues: ["E", "S"], seed: 12 },
-  { x: 2, y: 0, hito: "tower", avenues: ["W"], seed: 13 },
-  { x: 0, y: 1, block: ["N"], avenues: ["E", "S"], seed: 21 },
-  { x: 1, y: 1, avenues: ["N", "E", "S", "W"], seed: 22 },
-  { x: 2, y: 1, avenues: ["W", "S", "E"], stop: true, seed: 23 },
-  { x: 0, y: 2, avenues: ["N", "S"], river: ["W", "E"], ramp: "SE", seed: 31 },
-  { x: 1, y: 2, avenues: ["N"], endAt: 62, river: ["W", "E"], seed: 32 },
-  { x: 2, y: 2, avenues: ["N", "E"], river: ["W", "S"], seed: 33 },
+import { renderBoard } from "./art.js?v=1795900647";
+// a bigger city: avenues on a grid, downtown in a corner, towers scattered, a stadium, a park,
+// a fire station, a police station and the highway along the bottom with an exit
+const VA = [2, 5], HA = [1, 5], COLS = 7, ROWS = 7;
+const areas = [
+  { kind: "stadium", x: 3, y: 2, w: 2, h: 3, seed: 4 },
+  { kind: "park", x: 0, y: 3, w: 2, h: 2, seed: 6 },
 ];
-renderBoard(document.getElementById("b"), tiles);
+const special = {
+  "0,0": { block: ["E", "S"] }, "1,0": { block: ["W", "S"] }, "0,1": { block: ["N", "E"] }, "1,1": { block: ["N", "W"] },
+  "3,0": { hito: "tower" },
+  "6,3": { civic: { q: "SW", kind: "fire" } },
+  "1,5": { civic: { q: "NE", kind: "police" } },
+  "4,6": { ramp: "NE" },
+};
+const tiles = [];
+for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+  const t = { x, y, seed: x * 17 + y * 31 + 3, avenues: [], ...(special[x + "," + y] || {}) };
+  if (HA.includes(y)) t.avenues.push("W", "E");
+  if (VA.includes(x)) t.avenues.push("N", "S");
+  if (y === ROWS - 1) t.river = ["W", "E"];
+  if (t.hito) t.avenues = [];
+  tiles.push(t);
+}
+renderBoard(document.getElementById("b"), tiles, areas);
 </script></body></html>

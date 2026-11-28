@@ -39,9 +39,9 @@ function band(tile, down, s) {
   const qs = Object.entries(QUADS).filter(([, v]) => v.includes(s)).map(([q]) => q);
   return (tile.block || []).includes(s) && qs.every((q) => down.has(q)) ? "ped" : "lo";
 }
-const bandW = (k) => (k === "ped" ? 4 : LO + LOW);
+const bandW = (k) => (k === "ped" ? 4 : k === "none" ? 0 : LO + LOW);
 
-export function renderBoard(svg, tiles) {
+export function renderBoard(svg, tiles, areas = []) {
   const b0 = tiles.reduce((m, t) => ({ x0: Math.min(m.x0, t.x), y0: Math.min(m.y0, t.y), x1: Math.max(m.x1, t.x), y1: Math.max(m.y1, t.y) }), { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
   const W = (b0.x1 - b0.x0 + 1) * T, H = (b0.y1 - b0.y0 + 1) * T, pad = 16, top = 70;
   svg.setAttribute("viewBox", `${-pad} ${-pad - top} ${W + 2 * pad} ${H + 2 * pad + top}`);
@@ -55,13 +55,17 @@ export function renderBoard(svg, tiles) {
     const { a, down } = arms(tile);
     const avs = SIDES.filter((s) => a[s] === "av");
     const rs = SIDES.filter((s) => a[s] === "river");
-    const bands = Object.fromEntries(SIDES.map((s) => [s, band(tile, down, s)]));
+    // a tile inside a stadium or a park: only the streets around the whole area, nothing inside
+    const area = areas.find((ar) => tile.x >= ar.x && tile.x < ar.x + ar.w && tile.y >= ar.y && tile.y < ar.y + ar.h);
+    const inArea = (x, y) => area && x >= area.x && x < area.x + area.w && y >= area.y && y < area.y + area.h;
+    const bands = Object.fromEntries(SIDES.map((s) => [s, area ? (inArea(tile.x + DIR[s][0], tile.y + DIR[s][1]) ? "none" : "lo") : band(tile, down, s)]));
 
     g("ground", `<rect width="${T}" height="${T}" fill="#1b1d23"/>`);
 
     // the half local streets along the sides, with their sidewalks and parked cars
     for (const s of SIDES) {
       const k = bands[s], w = bandW(k);
+      if (k === "none") continue;
       const r = s === "N" ? [0, 0, T, w] : s === "S" ? [0, T - w, T, w] : s === "W" ? [0, 0, w, T] : [T - w, 0, w, T];
       if (k === "ped") { g("walk", `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="url(#plaza)"/>`); continue; }
       const asp = s === "N" ? [0, 0, T, LO] : s === "S" ? [0, T - LO, T, LO] : s === "W" ? [0, 0, LO, T] : [T - LO, 0, LO, T];
@@ -86,6 +90,7 @@ export function renderBoard(svg, tiles) {
       }
     }
 
+    if (area) return;
     // the urban highway on a viaduct along its arms: dark ground and pillars under it, the deck raised above
     if (rs.length) {
       const pts = rs.map((s) => [M + DIR[s][0] * M, M + DIR[s][1] * M]);
@@ -249,6 +254,7 @@ export function renderBoard(svg, tiles) {
         if (ns === "S") y0 = Math.max(y0, M + 50); else y1 = Math.min(y1, M - 50);
       }
       const Rq = rng((tile.seed || 1) * 31 + q.charCodeAt(0) * 7 + q.charCodeAt(1));
+      if (tile.civic && tile.civic.q === q) { civicBlock(blds, g, add, ox, oy, x0, y0, x1, y1, tile.civic.kind, Rq); continue; }
       if (down.has(q)) downtownBlock(blds, g, add, ox, oy, x0, y0, x1, y1, Rq);
       else cityBlock(blds, g, add, ox, oy, x0, y0, x1, y1, Rq);
     }
@@ -260,6 +266,11 @@ export function renderBoard(svg, tiles) {
     }
   });
 
+  for (const ar of areas) {
+    const X = (ar.x - b0.x0) * T + LO + LOW, Y = (ar.y - b0.y0) * T + LO + LOW, AW = ar.w * T - 2 * (LO + LOW), AH = ar.h * T - 2 * (LO + LOW);
+    if (ar.kind === "stadium") stadium(add, X, Y, AW, AH, rng(ar.seed || 5));
+    else park(add, X, Y, AW, AH, rng(ar.seed || 9));
+  }
   drawBuildings(blds, add);
 
   let seams = "";
@@ -271,10 +282,12 @@ export function renderBoard(svg, tiles) {
     `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" filter="url(#fog)" opacity=".22"/>` +
     // light at street level sits under the buildings, so a building hides the lamps behind it
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glowLow || []).join("")}</g>` +
+    `<g>${(L.stad || []).join("")}</g><g>${(L.trees || []).join("")}</g>` +
     `<g>${(L.hwy || []).join("")}</g>` +
     `<g>${(L.bld || []).join("")}</g>` +
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glow || []).join("")}</g>` +
-    `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" filter="url(#fog)" opacity=".08" style="mix-blend-mode:screen"/>` +
+    `<g opacity=".55">${(L.haze || []).join("")}</g>` +
+    `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" filter="url(#fog)" opacity=".2"/>` +
     `<g>${(L.cores || []).join("")}</g><g>${seams}</g>` +
     `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" fill="url(#vig)" pointer-events="none"/>`;
 }
@@ -322,6 +335,126 @@ function ramp(g, add, q, ox, oy) {
   return 100 - 13;
 }
 
+// a fire station or a police station: one building for the whole block, its vehicles in front
+function civicBlock(blds, g, add, ox, oy, x0, y0, x1, y1, kind, R) {
+  const w = x1 - x0, h = y1 - y0;
+  g("court", `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#side)"/>`);
+  const bd = h * 0.58;
+  blds.push({ x: ox + x0 + 4, y: oy + y0 + 4, w: w - 8, d: bd - 4, h: kind === "fire" ? 16 : 20, civic: kind, front: "S", s: Math.floor(R() * 1e9) });
+  // the apron or the car park in front, toward the street
+  const ay = y0 + bd + 2, ah = h - bd - 4;
+  g("court", `<rect x="${x0 + 2}" y="${ay}" width="${w - 4}" height="${ah}" fill="#3a3c44"/>`);
+  if (kind === "fire") {
+    for (let i = 0; i < 3; i++) {
+      const cx = x0 + w * (0.2 + i * 0.3), cy = ay + ah / 2;
+      g("court", `<rect x="${f(cx - 6)}" y="${ay}" width="12" height="${ah}" fill="#d9a93a" opacity=".18"/>`);
+      if (i < 2) add("cars", `<g transform="translate(${f(ox + cx)},${f(oy + cy)}) rotate(90)"><rect x="-11" y="-4.2" width="22" height="8.4" rx="1.4" fill="#c4222a"/><rect x="-9" y="-3" width="13" height="6" fill="#e9e9ee" opacity=".85"/><rect x="5.5" y="-3.6" width="4.5" height="7.2" rx="1" fill="#8e1218"/></g>`);
+    }
+    add("cores", `<circle cx="${f(ox + x0 + w * 0.2)}" cy="${f(oy + ay + ah / 2 - 7)}" r="1.4" fill="#ff3030" class="blink"/>`);
+    add("glowLow", `<rect x="${f(ox + x0 + 2)}" y="${f(oy + ay)}" width="${f(w - 4)}" height="${f(ah)}" fill="#ffb35c" opacity=".16"/>`);
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const cx = x0 + 10 + i * (w - 20) / 3, cy = ay + ah / 2;
+      add("cars", `<g transform="translate(${f(ox + cx)},${f(oy + cy)}) rotate(90)"><rect x="-6.5" y="-3.2" width="13" height="6.4" rx="1.6" fill="#f0f2f6"/><rect x="-2.6" y="-3.2" width="5" height="6.4" fill="#1d3f8a"/><rect x="-1" y="-2.6" width="2" height="2.4" fill="#2e6bff"/><rect x="-1" y=".2" width="2" height="2.4" fill="#ff3030"/></g>`);
+      if (i % 2 === 0) add("glow", `<circle cx="${f(ox + cx)}" cy="${f(oy + cy)}" r="9" fill="#3b6dff" class="blink" opacity=".5" style="animation-delay:${i * 0.4}s"/>`);
+    }
+    add("glowLow", `<rect x="${f(ox + x0 + 2)}" y="${f(oy + ay)}" width="${f(w - 4)}" height="${f(ah)}" fill="#cfe4ff" opacity=".12"/>`);
+  }
+}
+
+// the stadium: a bowl of stands under a roof ring, the lit pitch, floodlight masts, car parks at the corners
+function stadium(add, X, Y, W, H, R) {
+  add("court", `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="url(#plaza)"/>`);
+  // car parks in the four corners
+  for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    const pw = 96, ph = 120, px = X + (cx ? W - pw - 6 : 6), py = Y + (cy ? H - ph - 6 : 6);
+    let s = `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="#2c2e36"/>`;
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) {
+      const x = px + 6 + c * 10, y = py + 8 + r * 28;
+      s += `<path d="M${x},${y} v10" stroke="#9aa0ad" stroke-width=".5" opacity=".5"/>`;
+      if (R() < 0.55) add("cars", parked(x + 5, y + 5, 90, R));
+    }
+    add("court", s);
+    add("glowLow", `<circle cx="${px + pw / 2}" cy="${py + ph / 2}" r="60" fill="url(#led)"/>`);
+  }
+  const cx = X + W / 2, cy = Y + H / 2, rx = W * 0.4, ry = H * 0.36, hgt = 36, ex = -hgt * 0.18, ey = -hgt * 0.52;
+  let s = `<ellipse cx="${cx + 9}" cy="${cy + 13}" rx="${rx}" ry="${ry}" fill="#000" opacity=".45"/>`;
+  // the outer wall, rising in steps, with lit openings halfway up
+  for (let k = 0; k <= 8; k++) s += `<ellipse cx="${f(cx + ex * k / 8)}" cy="${f(cy + ey * k / 8)}" rx="${rx}" ry="${ry}" fill="#2b2e38"/>`;
+  s += `<ellipse cx="${f(cx + ex * 0.45)}" cy="${f(cy + ey * 0.45)}" rx="${rx}" ry="${ry}" fill="none" stroke="#ffd79a" stroke-width="2" stroke-dasharray="3 6" opacity=".55"/>`;
+  const tx = cx + ex, ty = cy + ey;
+  // the roof ring, then the stands stepping down toward the pitch
+  s += `<ellipse cx="${f(tx)}" cy="${f(ty)}" rx="${rx}" ry="${ry}" fill="#c9ced8"/><ellipse cx="${f(tx)}" cy="${f(ty)}" rx="${rx - 3}" ry="${ry - 3}" fill="#dfe3ea"/>`;
+  const tiers = [["#6e1f2c", 0.86], ["#7d2433", 0.8], ["#2a3f6e", 0.74], ["#2f4780", 0.68]];
+  tiers.forEach(([c, k], i) => { const d = (i + 1) / 6; s += `<ellipse cx="${f(tx - ex * d)}" cy="${f(ty - ey * d)}" rx="${f(rx * k)}" ry="${f(ry * k)}" fill="${c}"/>`; });
+  // seats lit in rows
+  s += `<ellipse cx="${f(tx - ex * 0.5)}" cy="${f(ty - ey * 0.5)}" rx="${f(rx * 0.77)}" ry="${f(ry * 0.77)}" fill="none" stroke="#f3d7a0" stroke-width=".6" stroke-dasharray="1 2" opacity=".5"/>`;
+  // the pitch: stripes and lines
+  const pw = rx * 1.05, ph = ry * 1.2, px = tx - ex * 0.8 - pw / 2, py = ty - ey * 0.8 - ph / 2;
+  s += `<rect x="${f(px - 6)}" y="${f(py - 6)}" width="${f(pw + 12)}" height="${f(ph + 12)}" rx="4" fill="#2f7a3a"/>`;
+  for (let i = 0; i < 10; i++) s += `<rect x="${f(px)}" y="${f(py + i * ph / 10)}" width="${f(pw)}" height="${f(ph / 10)}" fill="${i % 2 ? "#337f3d" : "#3a8c45"}"/>`;
+  s += `<g stroke="#f2fff2" stroke-width="1.2" fill="none" opacity=".9"><rect x="${f(px)}" y="${f(py)}" width="${f(pw)}" height="${f(ph)}"/><line x1="${f(px)}" y1="${f(py + ph / 2)}" x2="${f(px + pw)}" y2="${f(py + ph / 2)}"/><circle cx="${f(px + pw / 2)}" cy="${f(py + ph / 2)}" r="${f(pw * 0.14)}"/>
+    <rect x="${f(px + pw * 0.2)}" y="${f(py)}" width="${f(pw * 0.6)}" height="${f(ph * 0.16)}"/><rect x="${f(px + pw * 0.2)}" y="${f(py + ph * 0.84)}" width="${f(pw * 0.6)}" height="${f(ph * 0.16)}"/>
+    <rect x="${f(px + pw * 0.4)}" y="${f(py - 3)}" width="${f(pw * 0.2)}" height="3"/><rect x="${f(px + pw * 0.4)}" y="${f(py + ph)}" width="${f(pw * 0.2)}" height="3"/></g>`;
+  add("stad", s);
+  add("glow", `<ellipse cx="${f(px + pw / 2)}" cy="${f(py + ph / 2)}" rx="${f(pw * 0.7)}" ry="${f(ph * 0.65)}" fill="#f4fff0" opacity=".28"/>`);
+  // floodlight masts at the four corners of the bowl
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const bx = cx + sx * rx * 0.78, by = cy + sy * ry * 0.78, mh = 90, top = [bx - mh * 0.18, by - mh * 0.52];
+    add("stad", `<line x1="${f(bx)}" y1="${f(by)}" x2="${f(top[0])}" y2="${f(top[1])}" stroke="#9aa0ad" stroke-width="2"/><rect x="${f(top[0] - 7)}" y="${f(top[1] - 4)}" width="14" height="8" fill="#e9edf4"/>`);
+    add("glow", `<circle cx="${f(top[0])}" cy="${f(top[1])}" r="34" fill="url(#flood)"/>`);
+  }
+}
+
+// a city park: stone paving, lawns kept inside low curbs, trees to scale, benches, warm lamps, a fountain
+function park(add, X, Y, W, H, R) {
+  add("court", `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="url(#stone)"/>`);
+  const cx = X + W / 2, cy = Y + H / 2, path = 26;
+  // four lawns between the cross paths, each with rounded corners and a curb
+  const lawns = [];
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const lw = W / 2 - path - 30, lh = H / 2 - path - 30;
+    const lx = sx < 0 ? X + 22 : cx + path, ly = sy < 0 ? Y + 22 : cy + path;
+    lawns.push([lx, ly, lw, lh]);
+    add("court", `<rect x="${f(lx)}" y="${f(ly)}" width="${f(lw)}" height="${f(lh)}" rx="14" fill="url(#grass)" stroke="#6b6e76" stroke-width="2"/>`);
+  }
+  // the fountain in the middle
+  add("court", `<circle cx="${cx}" cy="${cy}" r="44" fill="#4d4a45"/><circle cx="${cx}" cy="${cy}" r="34" fill="#7b7f88"/><circle cx="${cx}" cy="${cy}" r="30" fill="#1d6f98"/><circle cx="${cx}" cy="${cy}" r="8" fill="#c9f3ff" class="spray"/>`);
+  add("glowLow", `<circle cx="${cx}" cy="${cy}" r="46" fill="url(#cyanglow)"/>`);
+  // benches along the paths, facing them
+  for (let i = -3; i <= 3; i++) {
+    if (Math.abs(i) < 1) continue;
+    const d = i * (W / 2 - 40) / 3;
+    for (const sd of [-1, 1]) {
+      add("props", `<rect x="${f(cx + d - 5)}" y="${f(cy + sd * (path - 3) - 1.2)}" width="10" height="2.6" rx=".8" fill="#7a5a3a"/>`);
+      add("props", `<rect x="${f(cx + sd * (path - 3) - 1.2)}" y="${f(cy + d - 5)}" width="2.6" height="10" rx=".8" fill="#7a5a3a"/>`);
+    }
+  }
+  // lamps along the paths: short posts, warm pools of light
+  for (let i = -2; i <= 2; i++) {
+    if (!i) continue;
+    const d = i * (W / 2 - 20) / 2.2;
+    for (const [x, y] of [[cx + d, cy - path + 4], [cx + d, cy + path - 4], [cx - path + 4, cy + d], [cx + path - 4, cy + d]]) {
+      add("glowLow", `<circle cx="${f(x)}" cy="${f(y)}" r="20" fill="url(#sodium)"/>`);
+      add("props", `<circle cx="${f(x)}" cy="${f(y)}" r="1" fill="#ffd28a"/>`);
+    }
+  }
+  // trees: a crown of about 8 m across, raised above its shadow; some on the lawns, a row along the edge
+  const trees = [];
+  for (const [lx, ly, lw, lh] of lawns) for (let k = 0; k < 9; k++) trees.push([lx + 12 + R() * (lw - 24), ly + 12 + R() * (lh - 24), 7 + R() * 4]);
+  for (let t = 0.06; t < 1; t += 0.11) { trees.push([X + 10, Y + H * t, 7]); trees.push([X + W - 10, Y + H * t, 7]); trees.push([X + W * t, Y + 10, 7]); trees.push([X + W * t, Y + H - 10, 7]); }
+  trees.sort((a, b) => a[1] - b[1]);
+  let ts = "";
+  for (const [x, y, r] of trees) {
+    ts += `<ellipse cx="${f(x + 3)}" cy="${f(y + 4)}" rx="${f(r)}" ry="${f(r * 0.8)}" fill="#000" opacity=".4"/><line x1="${f(x)}" y1="${f(y)}" x2="${f(x - 1.6)}" y2="${f(y - 6)}" stroke="#3a2a1e" stroke-width="1.6"/>`;
+    ts += `<circle cx="${f(x - 2)}" cy="${f(y - 9)}" r="${f(r)}" fill="url(#tree)"/>`;
+  }
+  add("trees", ts);
+  // a small café pavilion by the fountain
+  add("props", `<rect x="${cx + 60}" y="${cy - 70}" width="26" height="18" fill="#3a3330"/><rect x="${cx + 58}" y="${cy - 76}" width="30" height="8" fill="#5d4a3e"/>`);
+  add("glowLow", `<rect x="${cx + 56}" y="${cy - 52}" width="34" height="10" rx="5" fill="#ffc977" opacity=".35"/>`);
+}
+
 // an ordinary block: buildings around its edge, each facing its street, a courtyard in the middle
 function cityBlock(blds, g, add, ox, oy, x0, y0, x1, y1, R) {
   const w = x1 - x0, h = y1 - y0, dep = Math.min(19, Math.floor(Math.min(w, h) / 2));
@@ -355,10 +488,12 @@ function cityBlock(blds, g, add, ox, oy, x0, y0, x1, y1, R) {
     row(x0, y0 + dep, h - 2 * dep, false, "W", dep);
     row(x1 - dep, y0 + dep, h - 2 * dep, false, "E", dep);
   }
-  for (const [x, y, lw, ld, front] of lots) {
+  const tall = open && R() < 0.22 ? 0 : -1;
+  lots.forEach(([x, y, lw, ld, front], i) => {
     const floors = front === "S" && open ? 2 + Math.floor(R() * 3) : 3 + Math.floor(R() * 6);
-    blds.push({ x: ox + x + 0.7, y: oy + y + 0.7, w: lw - 1.4, d: ld - 1.4, h: floors * 4.4, down: false, front, s: Math.floor(R() * 1e9) });
-  }
+    if (i === tall) blds.push({ x: ox + x + 0.7, y: oy + y + 0.7, w: Math.max(lw, 26) - 1.4, d: ld - 1.4, h: 60 + R() * 45, down: true, front, s: Math.floor(R() * 1e9) });
+    else blds.push({ x: ox + x + 0.7, y: oy + y + 0.7, w: lw - 1.4, d: ld - 1.4, h: floors * 4.4, down: false, front, s: Math.floor(R() * 1e9) });
+  });
 }
 
 // a downtown block: a podium of shops covering the block, towers on it, a plaza at its foot
@@ -411,6 +546,18 @@ function drawBuildings(blds, add) {
     const B = [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.d], [b.x, b.y + b.d]];
     const Rf = B.map(([x, y]) => pj(x, y, b.h));
     let s = "";
+ if (b.civic) {
+      const isF = b.civic === "fire";
+      const col = isF ? "#7a2a24" : "#2c3a52";
+      s = `<polygon points="${pt(B[1])} ${pt(B[2])} ${pt(Rf[2])} ${pt(Rf[1])}" fill="${col}" style="filter:brightness(.62)"/><polygon points="${pt(B[2])} ${pt(B[3])} ${pt(Rf[3])} ${pt(Rf[2])}" fill="${col}"/>`;
+      const at = (u, v) => lerp(lerp(B[3], B[2], u), lerp(Rf[3], Rf[2], u), v);
+      if (isF) for (let i = 0; i < 3; i++) { const u0 = 0.08 + i * 0.3, u1 = u0 + 0.24; s += `<polygon points="${pt(at(u0, 0))} ${pt(at(u1, 0))} ${pt(at(u1, 0.62))} ${pt(at(u0, 0.62))}" fill="#ffd08a" opacity=".85"/>`; }
+      else { s += `<polygon points="${pt(at(0.05, 0.1))} ${pt(at(0.95, 0.1))} ${pt(at(0.95, 0.45))} ${pt(at(0.05, 0.45))}" fill="#cfe2ff" opacity=".7"/><polygon points="${pt(at(0.3, 0.62))} ${pt(at(0.7, 0.62))} ${pt(at(0.7, 0.85))} ${pt(at(0.3, 0.85))}" fill="#2e6bff"/>`; add("glow", `<polygon points="${pt(at(0.28, 0.58))} ${pt(at(0.72, 0.58))} ${pt(at(0.72, 0.9))} ${pt(at(0.28, 0.9))}" fill="#3b6dff" opacity=".5"/>`); }
+      const cxr = (Rf[0][0] + Rf[2][0]) / 2, cyr = (Rf[0][1] + Rf[2][1]) / 2;
+      s += `<polygon points="${Rf.map(pt).join(" ")}" fill="${col}" style="filter:brightness(1.4)"/><text x="${f(cxr)}" y="${f(cyr + 2.5)}" font-size="7" font-weight="800" fill="#f2f2f2" opacity=".85" text-anchor="middle" font-family="Sora,sans-serif">${isF ? "BOMBEROS" : "POLICÍA"}</text>`;
+      add("bld", s);
+      continue;
+    }
     const style = b.tower ? "tower" : b.podium ? "podium" : b.down ? (R() < 0.45 ? "bands" : "grid") : "grid";
     const floorH = b.down ? 5 : 4.4;
     for (const [i, j, face, lum] of [[1, 2, "E", 0.62], [2, 3, "S", 1]]) {
@@ -454,8 +601,8 @@ function drawBuildings(blds, add) {
     s += `<polygon points="${Rf.map(pt).join(" ")}" fill="${base}" style="filter:brightness(1.5)"/><polygon points="${inner.map(pt).join(" ")}" fill="${base}" style="filter:brightness(1.18)"/>`;
     if (b.tower) {
       const tp = pj(b.x + b.w / 2, b.y + b.d / 2, b.h + 50);
-      s += `<polygon points="${Rf.map(pt).join(" ")}" fill="none" stroke="#3ff0ff" stroke-width="1.6"/><line x1="${f(c[0])}" y1="${f(c[1])}" x2="${f(tp[0])}" y2="${f(tp[1])}" stroke="#d7dbe6" stroke-width="2"/>`;
-      add("glow", `<polygon points="${Rf.map(pt).join(" ")}" fill="#3ff0ff" opacity=".3"/><circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="10" fill="#ff2d2d" class="blink" opacity=".7"/>`);
+      s += `<polyline points="${pt(Rf[3])} ${pt(Rf[2])} ${pt(Rf[1])}" fill="none" stroke="#3ff0ff" stroke-width="1.4"/><line x1="${f(c[0])}" y1="${f(c[1])}" x2="${f(tp[0])}" y2="${f(tp[1])}" stroke="#d7dbe6" stroke-width="2"/>`;
+      add("glow", `<polyline points="${pt(Rf[3])} ${pt(Rf[2])} ${pt(Rf[1])}" fill="none" stroke="#3ff0ff" stroke-width="2.4" opacity=".4"/><circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="10" fill="#ff2d2d" class="blink" opacity=".7"/>`);
       add("cores", `<circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="2.4" fill="#ff4040" class="blink"/>`);
     } else if (b.podium) {
       s += `<polygon points="${inner.map(pt).join(" ")}" fill="url(#plaza)" opacity=".8"/>`;
@@ -470,8 +617,8 @@ function drawBuildings(blds, add) {
       }
       if (R() < 0.2) {
         const cc = ["#3ff0ff", "#ff4fd8", "#ffd27a"][Math.floor(R() * 3)];
-        s += `<polygon points="${Rf.map(pt).join(" ")}" fill="none" stroke="${cc}" stroke-width="1.2"/>`;
-        add("glow", `<polygon points="${Rf.map(pt).join(" ")}" fill="none" stroke="${cc}" stroke-width="5" opacity=".5"/>`);
+        s += `<polyline points="${pt(Rf[3])} ${pt(Rf[2])} ${pt(Rf[1])}" fill="none" stroke="${cc}" stroke-width="1.1"/>`;
+        add("glow", `<polyline points="${pt(Rf[3])} ${pt(Rf[2])} ${pt(Rf[1])}" fill="none" stroke="${cc}" stroke-width="2.2" opacity=".4"/>`);
       }
     } else if (R() < 0.3) {
       const kind = R(), q = inner.map((p) => lerp(p, c, 0.18)), poly = q.map(pt).join(" ");
@@ -499,6 +646,11 @@ function drawBuildings(blds, add) {
         add("glow", `<line x1="${f(p0[0])}" y1="${f(p0[1])}" x2="${f(p1[0])}" y2="${f(p1[1])}" stroke="${cc}" stroke-width="8" stroke-linecap="round" opacity=".5"/>`);
       }
     }
+    // tall buildings stand into the mist: a haze that thickens toward the top of the walls
+    if (b.h > 45) {
+      const hz = `<polygon points="${pt(B[1])} ${pt(B[2])} ${pt(B[3])} ${pt(Rf[3])} ${pt(Rf[0])} ${pt(Rf[1])}" fill="url(#mist)"/>`;
+      s += `<g opacity="${Math.min(0.75, (b.h - 30) / 140).toFixed(2)}">${hz}</g>`;
+    }
     add("bld", s);
   }
 }
@@ -507,6 +659,12 @@ const DEFS = `<defs>
   <pattern id="asph" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#14161c"/><circle cx="2" cy="3" r=".5" fill="#1d2027"/><circle cx="6.5" cy="7" r=".45" fill="#1a1c22"/><circle cx="7" cy="1.5" r=".35" fill="#20232b"/></pattern>
   <radialGradient id="sodium"><stop offset="0" stop-color="#ffb24d" stop-opacity=".42"/><stop offset=".55" stop-color="#ff9a3c" stop-opacity=".12"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
   <radialGradient id="led"><stop offset="0" stop-color="#eef6ff" stop-opacity=".5"/><stop offset=".5" stop-color="#cfe4ff" stop-opacity=".14"/><stop offset="1" stop-color="#bcd8ff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="mist" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6f7f9c" stop-opacity="0"/><stop offset=".6" stop-color="#6f7f9c" stop-opacity=".25"/><stop offset="1" stop-color="#8a9ab6" stop-opacity=".5"/></linearGradient>
+  <pattern id="grass" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#1d3a25"/><circle cx="1.5" cy="2" r=".6" fill="#25472e"/><circle cx="4.5" cy="4.6" r=".5" fill="#18321f"/></pattern>
+  <pattern id="stone" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#5d5953"/><path d="M0,0 H12 M0,6 H12 M0,0 V6 M6,6 V12" stroke="#67635c" stroke-width=".7"/></pattern>
+  <radialGradient id="flood"><stop offset="0" stop-color="#ffffff" stop-opacity=".8"/><stop offset=".3" stop-color="#f2ffe0" stop-opacity=".25"/><stop offset="1" stop-color="#e0ffd0" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cyanglow"><stop offset="0" stop-color="#8ff0ff" stop-opacity=".55"/><stop offset="1" stop-color="#2bb8ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="tree" cx=".38" cy=".35"><stop offset="0" stop-color="#3d7a4d"/><stop offset=".7" stop-color="#1d4a2f"/><stop offset="1" stop-color="#11301e"/></radialGradient>
   <radialGradient id="lamp"><stop offset="0" stop-color="#ffd89a" stop-opacity=".75"/><stop offset=".35" stop-color="#ffb35c" stop-opacity=".25"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
   <radialGradient id="lampcool"><stop offset="0" stop-color="#dff2ff" stop-opacity=".7"/><stop offset="1" stop-color="#8fd0ff" stop-opacity="0"/></radialGradient>
   <radialGradient id="redglow"><stop offset="0" stop-color="#ff5050" stop-opacity=".6"/><stop offset="1" stop-color="#ff2020" stop-opacity="0"/></radialGradient>
