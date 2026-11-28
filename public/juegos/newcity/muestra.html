@@ -30,19 +30,19 @@ p{font-size:13px;color:#9aa3b8;margin:12px 6px;line-height:1.5}
 </style></head><body>
 <h1>NEW CITY · muestra</h1>
 <svg id="b" xmlns="http://www.w3.org/2000/svg"></svg>
-<p>Nueve losetas armadas como en una partida: el centro con rascacielos, barrios de edificios bajos, un cruce con semáforos, un Pare, la torre de la ciudad y el río con su puente.</p>
+<p>Nueve losetas armadas como en una partida. Las avenidas anchas son las calles del juego; las calles locales forman manzanas y siguen de una loseta a otra. Cada edificio da a una vereda, con su hall y vitrinas encendidas; el centro tiene torres sobre un zócalo comercial y plazas peatonales.</p>
 <script type="module">
-import { renderBoard } from "./art.js?v=1795887393";
+import { renderBoard } from "./art.js?v=1795888525";
 const tiles = [
   { x: 0, y: 0, block: ["E", "S"], seed: 11 },
-  { x: 1, y: 0, block: ["W"], streets: [["E", "S"]], seed: 12 },
-  { x: 2, y: 0, hito: "tower", streets: [["W", "C"]], seed: 13 },
-  { x: 0, y: 1, block: ["N"], streets: [["E", "S"]], seed: 21 },
-  { x: 1, y: 1, streets: [["N", "C"], ["E", "C"], ["S", "C"], ["W", "C"]], seed: 22 },
-  { x: 2, y: 1, streets: [["W", "C"], ["S", "C"], ["E", "C"]], stop: true, seed: 23 },
-  { x: 0, y: 2, streets: [["N", "S"]], river: ["W", "E"], bridge: true, seed: 31 },
-  { x: 1, y: 2, streets: [["N", "C"]], stopAt: 52, river: ["W", "E"], seed: 32 },
-  { x: 2, y: 2, streets: [["N", "E"]], river: ["W", "S"], seed: 33 },
+  { x: 1, y: 0, block: ["W"], avenues: ["E", "S"], seed: 12 },
+  { x: 2, y: 0, hito: "tower", avenues: ["W"], seed: 13 },
+  { x: 0, y: 1, block: ["N"], avenues: ["E", "S"], seed: 21 },
+  { x: 1, y: 1, avenues: ["N", "E", "S", "W"], seed: 22 },
+  { x: 2, y: 1, avenues: ["W", "S", "E"], stop: true, seed: 23 },
+  { x: 0, y: 2, avenues: ["N", "S"], river: ["W", "E"], seed: 31 },
+  { x: 1, y: 2, avenues: ["N"], endAt: 62, river: ["W", "E"], seed: 32 },
+  { x: 2, y: 2, avenues: ["N", "E"], river: ["W", "S"], seed: 33 },
 ];
 renderBoard(document.getElementById("b"), tiles);
 </script></body></html>

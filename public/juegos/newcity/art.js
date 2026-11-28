@@ -1,335 +1,404 @@
-/* New City art: a night city drawn tile by tile in one SVG, so lights, streets and blocks run on across tiles.
-   Every tile is 240 units. A street always meets the edge at its middle with the same width, a block always
-   covers its whole edge, a river always meets the edge at its middle: that is what makes tiles fit seamlessly.
-   tile spec: { x, y, streets: [[a, b]...] (a, b in N E S W C), block: [sides] (a whole side each), river: [a, b],
-                hito: "stadium" | "tower", park: { fountain }, seed } */
-const T = 240, M = 120, HW = 21, SW = 11, RW = 36;
-const NS = "http://www.w3.org/2000/svg";
-const P = { N: [M, 0], E: [T, M], S: [M, T], W: [0, M], C: [M, M] };
-const IN = { N: [0, 1], E: [-1, 0], S: [0, -1], W: [1, 0] };
+/* New City art: a night city drawn tile by tile in one SVG.
+   A tile is 240 units with four arms from its middle to the middle of each side. An arm is an avenue (the game's
+   street), a local street, a pedestrian walk (between downtown towers) or a river. The arms split the tile into
+   four city blocks; every building stands on the edge of its block, facing a sidewalk.
+   Each tile also has half a local street along every side, so two tiles side by side make one whole street,
+   except along a side where downtown continues: there it is a pedestrian plaza.
+   tile spec: { x, y, avenues: [sides], river: [sides], block: [sides] (downtown), hito: "tower",
+                stop: true (a T of avenues), endAt: units (an avenue that ends before the middle), seed } */
+const T = 240, M = 120;
+const AV = 21, AVW = 8;       // avenue: half asphalt (two lanes each way and a median), sidewalk
+const LO = 8, LOW = 6;        // local street: half asphalt (one lane each way), sidewalk
+const PED = 9;                // pedestrian walk between towers, half width
+const RV = 30, RVB = 6;       // river: half water, stone embankment
+const SIDES = ["N", "E", "S", "W"];
+const DIR = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
+const QUADS = { NW: ["N", "W"], NE: ["N", "E"], SE: ["S", "E"], SW: ["S", "W"] };
 
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const f = (n) => Math.round(n * 10) / 10;
 
-// the centre line of a street or river from side a to side b (or the middle C)
-function pathD(a, b, stop) {
-  const p = P[a], q = b === "C" && stop ? [M - IN[a][0] * (M - stop), M - IN[a][1] * (M - stop)] : P[b];
-  if (a === "C" || b === "C" || (IN[a][0] === -IN[b][0] && IN[a][1] === -IN[b][1])) return `M${p[0]},${p[1]} L${q[0]},${q[1]}`;
-  const k = 66, c1 = [p[0] + IN[a][0] * k, p[1] + IN[a][1] * k], c2 = [q[0] + IN[b][0] * k, q[1] + IN[b][1] * k];
-  return `M${p[0]},${p[1]} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${q[0]},${q[1]}`;
+// what each arm of a tile is, and which of its four blocks are downtown
+function arms(tile) {
+  const down = new Set();
+  for (const s of tile.block || []) for (const [q, v] of Object.entries(QUADS)) if (v.includes(s)) down.add(q);
+  const a = {};
+  for (const s of SIDES) {
+    if ((tile.avenues || []).includes(s)) a[s] = "av";
+    else if ((tile.river || []).includes(s)) a[s] = "river";
+    else {
+      const qs = Object.entries(QUADS).filter(([, v]) => v.includes(s)).map(([q]) => q);
+      a[s] = qs.every((q) => down.has(q)) ? "ped" : "lo";
+    }
+  }
+  return { a, down };
 }
-const pathLen = (a, b) => (a === "C" || b === "C" ? M : IN[a][0] === -IN[b][0] && IN[a][1] === -IN[b][1] ? T : 188.5);
-function pointAt(a, b, t) {
-  const p = P[a], q = P[b];
-  if (a === "C" || b === "C" || (IN[a][0] === -IN[b][0] && IN[a][1] === -IN[b][1])) return { x: p[0] + (q[0] - p[0]) * t, y: p[1] + (q[1] - p[1]) * t, dx: q[0] - p[0], dy: q[1] - p[1] };
-  const k = 66, c1 = [p[0] + IN[a][0] * k, p[1] + IN[a][1] * k], c2 = [q[0] + IN[b][0] * k, q[1] + IN[b][1] * k], u = 1 - t;
-  const x = u * u * u * p[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * q[0];
-  const y = u * u * u * p[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * q[1];
-  const dx = 3 * u * u * (c1[0] - p[0]) + 6 * u * t * (c2[0] - c1[0]) + 3 * t * t * (q[0] - c2[0]);
-  const dy = 3 * u * u * (c1[1] - p[1]) + 6 * u * t * (c2[1] - c1[1]) + 3 * t * t * (q[1] - c2[1]);
-  return { x, y, dx, dy };
+const half = (k) => (k === "av" ? AV + AVW : k === "lo" ? LO + LOW : k === "ped" ? PED : k === "river" ? RV + RVB : 0);
+// the band along each side of the tile: half a local street, or a plaza where downtown runs on
+function band(tile, down, s) {
+  const qs = Object.entries(QUADS).filter(([, v]) => v.includes(s)).map(([q]) => q);
+  return (tile.block || []).includes(s) && qs.every((q) => down.has(q)) ? "ped" : "lo";
 }
+const bandW = (k) => (k === "ped" ? 4 : LO + LOW);
 
-// the ground a block takes: one strip per side, and the corner square when two neighbouring sides meet
-const D = 92;
-function blockRects(sides) {
-  const r = [], has = (s) => sides.includes(s);
-  if (sides.length === 4) return [[0, 0, T, T]];
-  if (has("N")) r.push([0, 0, T, D]);
-  if (has("S")) r.push([0, T - D, T, D]);
-  if (has("W")) r.push([0, has("N") ? D : 0, D, T - (has("N") ? D : 0) - (has("S") ? D : 0)]);
-  if (has("E")) r.push([T - D, has("N") ? D : 0, D, T - (has("N") ? D : 0) - (has("S") ? D : 0)]);
-  // two neighbouring sides: fill the step between them so the block reads as one district
-  const st = [["N", "E", [T - 2 * D + 30, D, D - 30, D - 30]], ["N", "W", [D, D, D - 30, D - 30]], ["S", "E", [T - 2 * D + 30, T - 2 * D + 30, D - 30, D - 30]], ["S", "W", [D, T - 2 * D + 30, D - 30, D - 30]]];
-  for (const [a, b, q] of st) if (has(a) && has(b)) r.push(q);
-  return r;
-}
-
-export function renderBoard(svg, tiles, opts = {}) {
-  const t0 = tiles.reduce((m, t) => ({ x0: Math.min(m.x0, t.x), y0: Math.min(m.y0, t.y), x1: Math.max(m.x1, t.x), y1: Math.max(m.y1, t.y) }), { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
-  const W = (t0.x1 - t0.x0 + 1) * T, H = (t0.y1 - t0.y0 + 1) * T, pad = 24;
-  svg.setAttribute("viewBox", `${-pad} ${-pad - 40} ${W + 2 * pad} ${H + 2 * pad + 40}`);
-  const L = {}; const out = []; const add = (k, s) => (L[k] = L[k] || []).push(s);
-  const tiny = opts.tiny;
+export function renderBoard(svg, tiles) {
+  const b0 = tiles.reduce((m, t) => ({ x0: Math.min(m.x0, t.x), y0: Math.min(m.y0, t.y), x1: Math.max(m.x1, t.x), y1: Math.max(m.y1, t.y) }), { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+  const W = (b0.x1 - b0.x0 + 1) * T, H = (b0.y1 - b0.y0 + 1) * T, pad = 16, top = 70;
+  svg.setAttribute("viewBox", `${-pad} ${-pad - top} ${W + 2 * pad} ${H + 2 * pad + top}`);
+  const L = {}; const add = (k, s) => (L[k] = L[k] || []).push(s);
   const blds = [];
+
   tiles.forEach((tile) => {
-    const ox = (tile.x - t0.x0) * T, oy = (tile.y - t0.y0) * T, R = rng(tile.seed || (tile.x * 73856093) ^ (tile.y * 19349663));
+    const ox = (tile.x - b0.x0) * T, oy = (tile.y - b0.y0) * T;
+    const R = rng(tile.seed || (tile.x * 73856093) ^ (tile.y * 19349663));
     const g = (k, s) => add(k, `<g transform="translate(${ox},${oy})">${s}</g>`);
-    // ground: dark lawn with a faint texture
-    g("ground", `<rect width="${T}" height="${T}" fill="#1c1e24"/>`);
-    // river with stone embankment and moving reflections
-    if (tile.river) {
-      const [a, b] = tile.river, d = pathD(a, b);
-      g("water", `<path d="${d}" stroke="#2c2c35" stroke-width="${2 * RW + 14}" fill="none"/><path d="${d}" stroke="#454553" stroke-width="${2 * RW + 6}" fill="none" stroke-dasharray="3 5"/>
-        <path d="${d}" stroke="#0d3156" stroke-width="${2 * RW}" fill="none"/><path d="${d}" stroke="#12406e" stroke-width="${RW}" fill="none" opacity=".7"/>
-        <path d="${d}" stroke="#7fc6ff" stroke-opacity=".25" stroke-width="2" fill="none" stroke-dasharray="10 22" pathLength="240" class="ripple"/>
-        <path d="${d}" stroke="#ffd58a" stroke-opacity=".18" stroke-width="${RW}" fill="none" stroke-dasharray="2 30" pathLength="240" class="ripple slow"/>`);
-    }
-    // sidewalks under the streets, then asphalt, then the paint
-    const st = tile.streets || [];
-    for (const [a, b] of st) {
-      const d = pathD(a, b, tile.stopAt), bridge = tile.river && tile.bridge;
-      g("walk", `<path d="${d}" stroke="#4a4d58" stroke-width="${2 * (HW + SW)}" fill="none" stroke-linecap="${b === "C" && !tile.hito ? "round" : "butt"}"/><path d="${d}" stroke="#5c606c" stroke-width="${2 * (HW + SW) - 2}" fill="none" stroke-dasharray="1 7" stroke-linecap="butt"/>`);
-      g("road", `<path d="${d}" stroke="#16181f" stroke-width="${2 * HW}" fill="none" stroke-linecap="${b === "C" && !tile.hito ? "round" : "butt"}"/>`);
-      if (bridge) g("road", `<path d="${d}" stroke="#c9ccd6" stroke-width="${2 * HW + 4}" fill="none" stroke-dasharray="0" opacity=".0"/>`);
-    }
-    if (tile.stopAt) for (const [a, b] of st) if (b === "C") {
-      const ex = M - IN[a][0] * (M - tile.stopAt), ey = M - IN[a][1] * (M - tile.stopAt);
-      g("walk", `<circle cx="${ex}" cy="${ey}" r="${HW + SW + 4}" fill="#4a4d58"/><circle cx="${ex}" cy="${ey}" r="${HW + 2}" fill="#16181f"/><circle cx="${ex}" cy="${ey}" r="10" fill="url(#tree)" stroke="#5c606c" stroke-width="2"/>`);
-    }
-    const ends = st.flatMap((e) => e).filter((s) => s !== "C");
-    const hub = st.length >= 3 || (st.length >= 2 && st.every(([, b]) => b === "C"));
-    if (hub) g("road", `<rect x="${M - HW}" y="${M - HW}" width="${2 * HW}" height="${2 * HW}" fill="#16181f"/>`);
-    for (const [a, b] of st) {
-      const d = pathD(a, b, tile.stopAt), len = pathLen(a, b) - (b === "C" && tile.stopAt ? tile.stopAt : 0);
-      if (!hub) g("paint", `<path d="${d}" stroke="#f2c14e" stroke-width="1.6" fill="none" stroke-dasharray="12 12" pathLength="${len}" stroke-opacity=".85"/>`);
-      else g("paint", `<path d="${d}" stroke="#f2c14e" stroke-width="1.6" fill="none" stroke-dasharray="12 12" pathLength="${len}" stroke-opacity=".85" mask="url(#nohub)"/>`);
-      g("paint", `<path d="${d}" stroke="#e8e8ef" stroke-opacity=".25" stroke-width="${2 * HW - 4}" fill="none" stroke-dasharray="1 23" pathLength="${len}" mask="url(#lanesonly)"/>`);
-    }
-    // crosswalks where streets meet
-    if (hub) for (const s of ends) {
-      const [ix, iy] = IN[s], cx = M - ix * (HW + 9), cy = M - iy * (HW + 9);
-      let z = "";
-      for (let k = -HW + 4; k <= HW - 4; k += 6) z += ix ? `<rect x="${cx - 6}" y="${cy + k - 1.6}" width="12" height="3.2" fill="#e9e9ee"/>` : `<rect x="${cx + k - 1.6}" y="${cy - 6}" width="3.2" height="12" fill="#e9e9ee"/>`;
-      g("paint", `<g opacity=".8">${z}</g>`);
-    }
-    // street lights along the sidewalks, and cars in their lanes (they drive on the right)
-    for (const [a, b] of st) {
-      const len = pathLen(a, b), n = Math.max(1, Math.round(len / 70));
-      for (let i = 0; i < n; i++) {
-        const t = ((i + 0.5) / n) * (b === "C" && tile.stopAt ? 1 - tile.stopAt / M : 1), p = pointAt(a, b, t), l = Math.hypot(p.dx, p.dy) || 1, nx = -p.dy / l, ny = p.dx / l, side = i % 2 ? 1 : -1;
-        if (hub && Math.hypot(p.x - M, p.y - M) < HW + 22) continue;
-        const lx = ox + p.x + nx * side * (HW + SW - 4), ly = oy + p.y + ny * side * (HW + SW - 4);
-        add("glow", `<circle cx="${f(lx)}" cy="${f(ly)}" r="34" fill="url(#lamp)"/>`);
-        add("cores", `<circle cx="${f(lx)}" cy="${f(ly)}" r="2.6" fill="#fff4d6"/><circle cx="${f(lx)}" cy="${f(ly)}" r="4.5" fill="none" stroke="#2a2b33" stroke-width="1.2"/>`);
+    const { a, down } = arms(tile);
+    const avs = SIDES.filter((s) => a[s] === "av");
+    const rs = SIDES.filter((s) => a[s] === "river");
+    const bands = Object.fromEntries(SIDES.map((s) => [s, band(tile, down, s)]));
+
+    g("ground", `<rect width="${T}" height="${T}" fill="#1b1d23"/>`);
+
+    // the half local streets along the sides, with their sidewalks and parked cars
+    for (const s of SIDES) {
+      const k = bands[s], w = bandW(k);
+      const r = s === "N" ? [0, 0, T, w] : s === "S" ? [0, T - w, T, w] : s === "W" ? [0, 0, w, T] : [T - w, 0, w, T];
+      if (k === "ped") { g("walk", `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="url(#plaza)"/>`); continue; }
+      const asp = s === "N" ? [0, 0, T, LO] : s === "S" ? [0, T - LO, T, LO] : s === "W" ? [0, 0, LO, T] : [T - LO, 0, LO, T];
+      g("walk", `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" fill="url(#side)"/>`);
+      g("road", `<rect x="${asp[0]}" y="${asp[1]}" width="${asp[2]}" height="${asp[3]}" fill="#15171d"/>`);
+      const line = s === "N" ? `M0,0.6 H${T}` : s === "S" ? `M0,${T - 0.6} H${T}` : s === "W" ? `M0.6,0 V${T}` : `M${T - 0.6},0 V${T}`;
+      g("paint", `<path d="${line}" stroke="#d9a93a" stroke-width="1.1" stroke-dasharray="8 8" opacity=".7"/>`);
+      for (let k2 = 0; k2 < 3; k2++) if (R() < 0.45) {
+        const t = 0.15 + k2 * 0.3 + R() * 0.08, horiz = s === "N" || s === "S";
+        const x = horiz ? T * t : s === "W" ? 4.5 : T - 4.5, y = horiz ? (s === "N" ? 4.5 : T - 4.5) : T * t;
+        if (Math.abs((horiz ? x : y) - M) < 44) continue;
+        add("cars", parked(ox + x, oy + y, horiz ? 0 : 90, R));
       }
-      const cars = tiny ? 0 : (R() < 0.85 ? 1 : 0) + (len > 150 && R() < 0.6 ? 1 : 0);
-      for (let c = 0; c < cars; c++) {
-        const dir = c % 2 ? 1 : -1;
-        const pal = ["#d94f4f", "#3d7bd9", "#e6e6ea", "#2b2d36", "#f0b43c", "#3fa37a"][Math.floor(R() * 6)];
-        const anim = !tiny && R() < 0.7;
-        const dur = (len / 22).toFixed(1);
-        const car = `<g transform="scale(.78)"><path d="M11,-4.5 L52,-13 L52,13 L11,4.5 Z" fill="url(#beam)" style="mix-blend-mode:screen"/>
-            <rect x="-11" y="-5.5" width="22" height="11" rx="3.2" fill="${pal}"/><rect x="-4" y="-4.4" width="9" height="8.8" rx="2" fill="#0e1118" opacity=".75"/>
-            <circle cx="10.5" cy="-3.6" r="1.4" fill="#fffbe6"/><circle cx="10.5" cy="3.6" r="1.4" fill="#fffbe6"/>
-            <rect x="-11.5" y="-4.6" width="1.6" height="2.4" fill="#ff3b3b"/><rect x="-11.5" y="2.2" width="1.6" height="2.4" fill="#ff3b3b"/>
-            <circle cx="-13" cy="-3.4" r="5" fill="url(#tail)"/><circle cx="-13" cy="3.4" r="5" fill="url(#tail)"/></g>`;
-        // the lane: offset 12 to the right of the direction of travel
-        const from = dir > 0 ? a : b, to = dir > 0 ? b : a;
-        if ((to === "C" || from === "C") && (tile.hito || tile.stopAt)) continue;
-        const pd = pathD(from, to);
-        const lane = `<g transform="translate(${ox},${oy})"><g style="transform-box:fill-box">`;
-        if (anim) add("cars", `${lane}<g><animateMotion dur="${dur}s" repeatCount="indefinite" rotate="auto" path="${pd}" begin="-${(R() * +dur).toFixed(1)}s"/><g transform="translate(0,10)">${car}</g><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.92;1" dur="${dur}s" repeatCount="indefinite"/></g></g></g>`);
-        else {
-          const tt = 0.25 + R() * 0.5, p = pointAt(from, to, tt), ang = Math.atan2(p.dy, p.dx) * 180 / Math.PI;
-          add("cars", `<g transform="translate(${f(ox + p.x)},${f(oy + p.y)}) rotate(${f(ang)}) translate(0,10)">${car}</g>`);
+      // street lamps on the sidewalk
+      for (const t of [0.2, 0.8]) {
+        const horiz = s === "N" || s === "S", x = horiz ? T * t : s === "W" ? LO + 3 : T - LO - 3, y = horiz ? (s === "N" ? LO + 3 : T - LO - 3) : T * t;
+        add("glow", `<circle cx="${f(ox + x)}" cy="${f(oy + y)}" r="14" fill="url(#lamp)" opacity=".7"/>`);
+        add("cores", `<circle cx="${f(ox + x)}" cy="${f(oy + y)}" r="1.4" fill="#fff4d6"/>`);
+      }
+    }
+
+    // the river along its arms, with a stone embankment and moving reflections
+    if (rs.length) {
+      const pts = rs.map((s) => [M + DIR[s][0] * M, M + DIR[s][1] * M]);
+      const straight = rs.length === 2 && DIR[rs[0]][0] === -DIR[rs[1]][0] && DIR[rs[0]][1] === -DIR[rs[1]][1];
+      const d = straight ? `M${pts[0][0]},${pts[0][1]} L${pts[1][0]},${pts[1][1]}` : `M${pts[0][0]},${pts[0][1]} Q${M},${M} ${pts[1][0]},${pts[1][1]}`;
+      g("water", `<path d="${d}" stroke="#3a3c46" stroke-width="${2 * (RV + RVB)}" fill="none"/><path d="${d}" stroke="#2a2c34" stroke-width="${2 * RV + 3}" fill="none"/>
+        <path d="${d}" stroke="#0c2f53" stroke-width="${2 * RV}" fill="none"/><path d="${d}" stroke="#103c68" stroke-width="${RV}" fill="none" opacity=".7"/>
+        <path d="${d}" stroke="#7fc6ff" stroke-opacity=".25" stroke-width="1.6" fill="none" stroke-dasharray="10 22" pathLength="240" class="ripple"/>
+        <path d="${d}" stroke="#ffd58a" stroke-opacity=".14" stroke-width="${RV}" fill="none" stroke-dasharray="2 30" pathLength="240" class="ripple slow"/>`);
+      // where the side street crosses the river at the tile edge, a small bridge
+      for (const s of rs) {
+        const p = [M + DIR[s][0] * M, M + DIR[s][1] * M], horiz = s === "N" || s === "S";
+        const bw = horiz ? 2 * (RV + RVB) + 4 : 2 * bandW("lo"), bh = horiz ? 2 * bandW("lo") : 2 * (RV + RVB) + 4;
+        g("bridge", `<rect x="${p[0] - bw / 2}" y="${p[1] - bh / 2}" width="${bw}" height="${bh}" fill="#4a4d58"/><rect x="${p[0] - (horiz ? bw / 2 : LO)}" y="${p[1] - (horiz ? LO : bh / 2)}" width="${horiz ? bw : 2 * LO}" height="${horiz ? 2 * LO : bh}" fill="#15171d"/>`);
+      }
+    }
+
+    // the arms: avenues with a median and four lanes, local streets, pedestrian walks
+    for (const s of SIDES) {
+      const k = a[s]; if (k === "river") continue;
+      const [dx, dy] = DIR[s], end = k === "av" && tile.endAt ? tile.endAt : 0;
+      // the arm runs from the middle (or from where a short avenue ends) to the side
+      const rect = (hw) => {
+        const from = end || 0;
+        if (dx) { const x0 = dx < 0 ? 0 : M + from, w = M - from; return [dx < 0 ? x0 : x0, M - hw, w, 2 * hw].map((v, i) => (i === 0 && dx < 0 ? 0 : v)); }
+        const y0 = dy < 0 ? 0 : M + from, h = M - from; return [M - hw, y0, 2 * hw, h];
+      };
+      if (k === "ped") { const [x, y, w, h] = rect(PED); g("walk", `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#plaza)"/>`); continue; }
+      const hw = k === "av" ? AV : LO, sw = k === "av" ? AVW : LOW;
+      let [x, y, w, h] = rect(hw + sw);
+      if (dy < 0 && end) h = M - end; if (dx < 0 && end) w = M - end;
+      g("walk", `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#side)"/>`);
+      [x, y, w, h] = rect(hw);
+      if (dy < 0 && end) h = M - end; if (dx < 0 && end) w = M - end;
+      g("road", `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#15171d"/>`);
+      const horiz = !!dx;
+      if (k === "av") {
+        // median with lamps, white lane lines
+        g("paint", `<rect x="${horiz ? x : M - 2}" y="${horiz ? M - 2 : y}" width="${horiz ? w : 4}" height="${horiz ? 4 : h}" fill="#3b3e48"/>`);
+        for (const off of [-10.5, 10.5]) g("paint", `<path d="${horiz ? `M${x},${M + off} h${w}` : `M${M + off},${y} v${h}`}" stroke="#e8e8ee" stroke-width="1" stroke-dasharray="7 9" opacity=".55"/>`);
+        for (let i = 0; i < 3; i++) {
+          const t = (i + 0.5) / 3, p = horiz ? [x + w * t, M] : [M, y + h * t];
+          if (Math.abs((horiz ? p[0] : p[1]) - M) < AV + 14) continue;
+          add("glow", `<circle cx="${f(ox + p[0])}" cy="${f(oy + p[1])}" r="30" fill="url(#lamp)"/>`);
+          add("cores", `<circle cx="${f(ox + p[0])}" cy="${f(oy + p[1])}" r="2" fill="#fff4d6"/>`);
+        }
+        // cars in the lanes, driving on the right
+        for (let c = 0; c < 2; c++) if (R() < 0.85) {
+          const sign = c === 0 ? 1 : -1, lane = (R() < 0.5 ? 6.5 : 16) * sign, t = 0.3 + R() * 0.45;
+          if (horiz) add("cars", car(ox + x + w * t, oy + M + lane, lane > 0 ? 0 : 180, R));
+          else add("cars", car(ox + M - lane, oy + y + h * t, lane > 0 ? 270 : 90, R));
+        }
+      } else {
+        g("paint", `<path d="${horiz ? `M${x},${M} h${w}` : `M${M},${y} v${h}`}" stroke="#d9a93a" stroke-width="1.1" stroke-dasharray="8 8" opacity=".7"/>`);
+        for (let i = 0; i < 2; i++) if (R() < 0.5) {
+          const t = 0.35 + i * 0.4, p = horiz ? [x + w * t, M + (i ? 4.5 : -4.5)] : [M + (i ? 4.5 : -4.5), y + h * t];
+          add("cars", parked(ox + p[0], oy + p[1], horiz ? 0 : 90, R));
         }
       }
+      if (end) {
+        // where a short avenue ends: a turning circle with a lookout
+        const ex = M + dx * end, ey = M + dy * end;
+        g("road", `<circle cx="${ex}" cy="${ey}" r="${AV + AVW}" fill="url(#side)"/><circle cx="${ex}" cy="${ey}" r="${AV}" fill="#15171d"/><circle cx="${ex}" cy="${ey}" r="8" fill="#3b3e48"/>`);
+        add("glow", `<circle cx="${ox + ex}" cy="${oy + ey}" r="24" fill="url(#lamp)"/>`);
+      }
     }
-    // traffic lights at a crossing of four, a stop sign on the side street of a T
-    if (st.length === 4) {
-      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-      corners.forEach(([sx, sy], i) => {
-        const x = ox + M + sx * (HW + 6), y = oy + M + sy * (HW + 6), ns = i % 2 === 0;
-        add("props", `<rect x="${x - 3.5}" y="${y - 7}" width="7" height="14" rx="2" fill="#111" stroke="#333" stroke-width=".8"/>`);
-        add("cores", `<circle cx="${x}" cy="${y - 3.5}" r="2.2" class="${ns ? "tl-r" : "tl-r2"}"/><circle cx="${x}" cy="${y + 3.5}" r="2.2" class="${ns ? "tl-g" : "tl-g2"}"/>`);
-        add("glow", `<circle cx="${x}" cy="${y - 3.5}" r="14" class="${ns ? "tlg-r" : "tlg-r2"}"/><circle cx="${x}" cy="${y + 3.5}" r="14" class="${ns ? "tlg-g" : "tlg-g2"}"/>`);
+    // the crossing in the middle, with zebra crossings on the arms
+    const live = SIDES.filter((s) => a[s] !== "river" && a[s] !== "ped" && !(a[s] === "av" && tile.endAt));
+    const cw = live.length ? Math.max(...live.map((s) => (a[s] === "av" ? AV : LO))) : 0;
+    const cs = avs.length && !tile.endAt ? AVW : LOW;
+    if (!tile.hito && cw && live.length >= 2) {
+      g("road", `<rect x="${M - cw - cs}" y="${M - cw - cs}" width="${2 * (cw + cs)}" height="${2 * (cw + cs)}" fill="url(#side)"/><rect x="${M - cw}" y="${M - cw}" width="${2 * cw}" height="${2 * cw}" fill="#15171d"/>`);
+      if (avs.length) for (const s of live) {
+        const hw = a[s] === "av" ? AV : LO, [dx, dy] = DIR[s], cx = M + dx * (cw + 6), cy = M + dy * (cw + 6);
+        let z = "";
+        for (let k = -hw + 2.5; k <= hw - 2.5; k += 4.5) z += dx ? `<rect x="${cx - 4.5}" y="${cy + k - 1.2}" width="9" height="2.4" fill="#e9e9ee"/>` : `<rect x="${cx + k - 1.2}" y="${cy - 4.5}" width="2.4" height="9" fill="#e9e9ee"/>`;
+        g("paint", `<g opacity=".8">${z}</g>`);
+      }
+    }
+    // a bridge carries the avenue over the river
+    if (rs.length && avs.length && !tile.endAt) {
+      const horiz = rs.includes("W") || rs.includes("E");
+      const L2 = 2 * (RV + RVB) + 8, Wd = 2 * (AV + AVW) + 6;
+      const [x, y, w, h] = horiz ? [M - Wd / 2, M - L2 / 2, Wd, L2] : [M - L2 / 2, M - Wd / 2, L2, Wd];
+      g("bridge", `<rect x="${x + 3}" y="${y + 5}" width="${w}" height="${h}" fill="#000" opacity=".5"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#5a5e6a"/>
+        <rect x="${horiz ? M - AV : x}" y="${horiz ? y : M - AV}" width="${horiz ? 2 * AV : w}" height="${horiz ? h : 2 * AV}" fill="#15171d"/>
+        <rect x="${horiz ? M - 2 : x}" y="${horiz ? y : M - 2}" width="${horiz ? 4 : w}" height="${horiz ? h : 4}" fill="#3b3e48"/>
+        ${[-10.5, 10.5].map((o) => `<path d="${horiz ? `M${M + o},${y} v${h}` : `M${x},${M + o} h${w}`}" stroke="#e8e8ee" stroke-width="1" stroke-dasharray="7 9" opacity=".55"/>`).join("")}`);
+      for (let k = 0; k < 3; k++) for (const sgn of [-1, 1]) {
+        const t = (k + 0.5) / 3, px = horiz ? M + sgn * (AV + AVW - 1) : x + w * t, py = horiz ? y + h * t : M + sgn * (AV + AVW - 1);
+        add("glow", `<circle cx="${f(ox + px)}" cy="${f(oy + py)}" r="18" fill="url(#lampcool)"/>`);
+        add("cores", `<circle cx="${f(ox + px)}" cy="${f(oy + py)}" r="1.6" fill="#eaf6ff"/>`);
+      }
+      add("cars", car(ox + M + (horiz ? -6.5 : 0), oy + M + (horiz ? 0 : 6.5), horiz ? 270 : 0, R));
+    }
+    // traffic lights where four avenues cross; a stop sign on the side avenue of a T
+    if (avs.length === 4) {
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy], i) => {
+        const x = ox + M + sx * (AV + 3), y = oy + M + sy * (AV + 3), ns = i % 2 === 0;
+        add("props", `<rect x="${x - 3}" y="${y - 6}" width="6" height="12" rx="1.6" fill="#111" stroke="#333" stroke-width=".7"/>`);
+        add("cores", `<circle cx="${x}" cy="${y - 3}" r="1.9" class="${ns ? "tl-r" : "tl-r2"}"/><circle cx="${x}" cy="${y + 3}" r="1.9" class="${ns ? "tl-g" : "tl-g2"}"/>`);
+        add("glow", `<circle cx="${x}" cy="${y - 3}" r="12" class="${ns ? "tlg-r" : "tlg-r2"}"/><circle cx="${x}" cy="${y + 3}" r="12" class="${ns ? "tlg-g" : "tlg-g2"}"/>`);
       });
     }
-    if (st.length === 3 && tile.stop) {
-      const all = ["N", "E", "S", "W"], miss = all.find((s) => !ends.includes(s));
-      const stem = { N: "S", S: "N", E: "W", W: "E" }[miss];
-      const [ix, iy] = IN[stem], x = ox + M - ix * (HW + 22) + iy * (HW + SW - 3) * -1, y = oy + M - iy * (HW + 22) + ix * (HW + SW - 3);
-      add("props", `<g transform="translate(${f(x)},${f(y)})"><polygon points="-3,-7 3,-7 7,-3 7,3 3,7 -3,7 -7,3 -7,-3" fill="#d42a2a" stroke="#fff" stroke-width="1.2"/><text y="2" font-size="4.3" font-weight="800" fill="#fff" text-anchor="middle" font-family="Sora,sans-serif">PARE</text></g>`);
-      add("glow", `<circle cx="${f(x)}" cy="${f(y)}" r="14" fill="url(#redglow)"/>`);
-      // a stop line across the side street
-      const lx = M - ix * (HW + 4), ly = M - iy * (HW + 4);
-      add("paint", `<g transform="translate(${ox},${oy})">${ix ? `<rect x="${lx - 1.5}" y="${M}" width="3" height="${HW - 2}" fill="#eee" opacity=".8" transform="translate(0,${-ix * 0})"/>` : `<rect x="${M - (HW - 2)}" y="${ly - 1.5}" width="${HW - 2}" height="3" fill="#eee" opacity=".8"/>`}</g>`);
+    if (avs.length === 3 && tile.stop) {
+      const miss = SIDES.find((s) => !avs.includes(s)), stem = { N: "S", S: "N", E: "W", W: "E" }[miss];
+      const [dx, dy] = DIR[stem];
+      // on the sidewalk to the right of a car coming up the stem toward the crossing
+      const x = ox + M + dx * (AV + 14) + (dy ? -dy * (AV + 4) : 0), y = oy + M + dy * (AV + 14) + (dx ? dx * (AV + 4) : 0);
+      add("props", `<g transform="translate(${f(x)},${f(y)})"><polygon points="-2.6,-6.2 2.6,-6.2 6.2,-2.6 6.2,2.6 2.6,6.2 -2.6,6.2 -6.2,2.6 -6.2,-2.6" fill="#d42a2a" stroke="#fff" stroke-width="1"/><text y="1.7" font-size="3.8" font-weight="800" fill="#fff" text-anchor="middle" font-family="Sora,sans-serif">PARE</text></g>`);
+      add("glow", `<circle cx="${f(x)}" cy="${f(y)}" r="12" fill="url(#redglow)"/>`);
+      const lx = M + dx * (AV + 2), ly = M + dy * (AV + 2);
+      g("paint", dx ? `<rect x="${lx - 1.2}" y="${dx > 0 ? M - AV : M}" width="2.4" height="${AV}" fill="#eee" opacity=".8"/>` : `<rect x="${dy > 0 ? M : M - AV}" y="${ly - 1.2}" width="${AV}" height="2.4" fill="#eee" opacity=".8"/>`);
     }
-    // a bridge where the street crosses the river: deck, railings and lamps
-    if (tile.river && tile.bridge && st.length) {
-      const [a, b] = st[0], horiz = (a === "E" || a === "W");
-      const bx = horiz ? 54 : M - HW - 8, by = horiz ? M - HW - 8 : 54, bw = horiz ? 132 : 2 * HW + 16, bh = horiz ? 2 * HW + 16 : 132;
-      g("bridge", `<rect x="${bx + 4}" y="${by + 6}" width="${bw}" height="${bh}" fill="#000" opacity=".45" rx="3"/><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#585c68" rx="3"/>
-        <rect x="${bx + (horiz ? 0 : 6)}" y="${by + (horiz ? 6 : 0)}" width="${horiz ? bw : bw - 12}" height="${horiz ? bh - 12 : bh}" fill="#16181f"/>
-        <path d="${horiz ? `M${bx},${M} L${bx + bw},${M}` : `M${M},${by} L${M},${by + bh}`}" stroke="#f2c14e" stroke-width="1.6" stroke-dasharray="12 12" opacity=".85"/>`);
-      for (let k = 0; k < 4; k++) {
-        const t = 0.12 + k * 0.25, x = horiz ? bx + bw * t : (k % 2 ? bx + 2 : bx + bw - 2), y = horiz ? (k % 2 ? by + 2 : by + bh - 2) : by + bh * t;
-        add("glow", `<circle cx="${ox + x}" cy="${oy + y}" r="18" fill="url(#lampcool)"/>`);
-        add("cores", `<circle cx="${ox + x}" cy="${oy + y}" r="2.4" fill="#eaf6ff"/>`);
+
+    // the blocks: four quadrants between the arms and the side bands
+    for (const [q, [ns, ew]] of Object.entries(QUADS)) {
+      // the N/S arm bounds the block in x, the E/W arm in y
+      let x0 = ew === "W" ? bandW(bands.W) : M + half(a[ns]), x1 = ew === "W" ? M - half(a[ns]) : T - bandW(bands.E);
+      let y0 = ns === "N" ? bandW(bands.N) : M + half(a[ew]), y1 = ns === "N" ? M - half(a[ew]) : T - bandW(bands.S);
+      if (tile.hito) { const pz = 48; if (ew === "W") x1 = Math.min(x1, M - pz); else x0 = Math.max(x0, M + pz); if (ns === "N") y1 = Math.min(y1, M - pz); else y0 = Math.max(y0, M + pz); }
+      if (tile.endAt) {
+        // keep the blocks clear of the turning circle at the end of a short avenue
+        const s = avs[0], ex = M + DIR[s][0] * tile.endAt, ey = M + DIR[s][1] * tile.endAt, r = AV + AVW + 3;
+        if (DIR[s][1] && Math.sign(ey - M) === (ns === "N" ? -1 : 1)) { if (ew === "W") x1 = Math.min(x1, ex - r); else x0 = Math.max(x0, ex + r); }
       }
+      if (x1 - x0 < 18 || y1 - y0 < 18) continue;
+      if (rs.length === 2 && rs.includes(ns) && rs.includes(ew)) {
+        g("court", `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="url(#plaza)"/>`);
+        continue;
+      }
+      const Rq = rng((tile.seed || 1) * 31 + q.charCodeAt(0) * 7 + q.charCodeAt(1));
+      if (down.has(q)) downtownBlock(blds, g, add, ox, oy, x0, y0, x1, y1, Rq);
+      else cityBlock(blds, g, add, ox, oy, x0, y0, x1, y1, Rq);
     }
-    // every bit of ground that is not street, river or landmark is built on: a grid of lots, joined into bigger footprints
-    {
-      const CELL = 40, N8 = T / CELL, down = new Set();
-      for (const [x, y, w, h] of blockRects(tile.block || [])) for (let i = 0; i < N8; i++) for (let j = 0; j < N8; j++) {
-        const cx = (i + 0.5) * CELL, cy = (j + 0.5) * CELL; if (cx > x && cx < x + w && cy > y && cy < y + h) down.add(i + "," + j);
-      }
-      const samples = [];
-      for (const [a, b] of st) { const k = b === "C" && tile.stopAt ? 1 - tile.stopAt / M : 1; for (let i = 0; i <= 30; i++) samples.push([pointAt(a, b, (i / 30) * k), HW + SW + 2]); }
-      if (tile.stopAt) for (const [a, b] of st) if (b === "C") samples.push([{ x: M - IN[a][0] * (M - tile.stopAt), y: M - IN[a][1] * (M - tile.stopAt) }, HW + SW + 6]);
-      if (hub) samples.push([{ x: M, y: M }, HW + SW + 8]);
-      if (tile.river) for (let i = 0; i <= 30; i++) samples.push([pointAt(tile.river[0], tile.river[1], i / 30), RW + 9]);
-      const blocked = (x, y) => {
-        if (tile.hito && Math.hypot(x - M, y - M) < 60) return true;
-        for (const [p, r] of samples) if (Math.hypot(p.x - x, p.y - y) < r) return true;
-        return false;
-      };
-      const free = [];
-      for (let i = 0; i < N8; i++) { free[i] = []; for (let j = 0; j < N8; j++) {
-        const x0 = i * CELL + 3, y0 = j * CELL + 3, x1 = x0 + CELL - 6, y1 = y0 + CELL - 6;
-        free[i][j] = ![[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2], [(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1], [x0, (y0 + y1) / 2], [x1, (y0 + y1) / 2]].some(([x, y]) => blocked(x, y));
-      } }
-      const used = new Set();
-      const ok = (i, j, w, h, dt) => { for (let a = i; a < i + w; a++) for (let b = j; b < j + h; b++) if (a >= N8 || b >= N8 || !free[a][b] || used.has(a + "," + b) || down.has(a + "," + b) !== dt) return false; return true; };
-      for (let j = 0; j < N8; j++) for (let i = 0; i < N8; i++) {
-        if (!free[i][j] || used.has(i + "," + j)) continue;
-        const dt = down.has(i + "," + j);
-        const sizes = dt ? [[3, 2], [2, 3], [2, 2], [2, 1], [1, 2], [1, 1]] : [[2, 2], [2, 1], [1, 2], [1, 1]];
-        let pick = [1, 1];
-        for (const [w, h] of sizes) if ((w * h === 1 || R() < (dt ? 0.6 : 0.45)) && ok(i, j, w, h, dt)) { pick = [w, h]; break; }
-        for (let a = i; a < i + pick[0]; a++) for (let b = j; b < j + pick[1]; b++) used.add(a + "," + b);
-        const gap = 3, area = pick[0] * pick[1];
-        const h = dt ? 48 + R() * (38 + area * 14) : 12 + R() * 26 + (area > 1 ? R() * 14 : 0);
-        blds.push({ x: ox + i * CELL + gap, y: oy + j * CELL + gap, w: pick[0] * CELL - 2 * gap, d: pick[1] * CELL - 2 * gap, h, down: dt, s: Math.floor(R() * 1e9) });
-      }
-      // leftover corners along curves get small buildings too, so no lot stays empty
-      const H2 = CELL / 2;
-      for (let i = 0; i < N8 * 2; i++) for (let j = 0; j < N8 * 2; j++) {
-        const I = Math.floor(i / 2), J = Math.floor(j / 2);
-        if (free[I][J]) continue;
-        const x0 = i * H2 + 2, y0 = j * H2 + 2, x1 = x0 + H2 - 4, y1 = y0 + H2 - 4;
-        if ([[x0, y0], [x1, y0], [x0, y1], [x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2]].some(([x, y]) => blocked(x, y))) continue;
-        blds.push({ x: ox + x0, y: oy + y0, w: H2 - 4, d: H2 - 4, h: 8 + R() * 16, down: false, small: true, s: Math.floor(R() * 1e9) });
-      }
-      g("plaza", `<rect width="${T}" height="${T}" fill="url(#lot)"/>`);
-    }
-    // landmark in the middle: a lit stadium with four floodlights
+    // the landmark: the city's tallest tower on its own lit plaza
     if (tile.hito) {
-      // the landmark: the city's tallest tower on its own lit plaza
-      g("hito", `<circle cx="${M}" cy="${M}" r="56" fill="url(#pave)"/><circle cx="${M}" cy="${M}" r="56" fill="none" stroke="#5c606c" stroke-width="2"/><circle cx="${M}" cy="${M}" r="44" fill="none" stroke="#3a3d47" stroke-width="1" stroke-dasharray="3 4"/>`);
-      for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2, x = ox + M + Math.cos(an) * 50, y = oy + M + Math.sin(an) * 50; add("glow", `<circle cx="${f(x)}" cy="${f(y)}" r="16" fill="url(#lampcool)"/>`); add("cores", `<circle cx="${f(x)}" cy="${f(y)}" r="1.8" fill="#eaf6ff"/>`); }
-      blds.push({ x: ox + M - 28, y: oy + M - 28, w: 56, d: 56, h: 170, down: true, tower: true, s: 7 });
+      g("walk", `<rect x="${M - 46}" y="${M - 46}" width="92" height="92" fill="url(#plaza)"/><rect x="${M - 46}" y="${M - 46}" width="92" height="92" fill="none" stroke="#6a6e7a" stroke-width="1.5"/>`);
+      for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2, x = ox + M + Math.cos(an) * 40, y = oy + M + Math.sin(an) * 40; add("glow", `<circle cx="${f(x)}" cy="${f(y)}" r="14" fill="url(#lampcool)"/>`); add("cores", `<circle cx="${f(x)}" cy="${f(y)}" r="1.6" fill="#eaf6ff"/>`); }
+      blds.push({ x: ox + M - 24, y: oy + M - 24, w: 48, d: 48, h: 150, down: true, tower: true, s: 7 });
     }
   });
 
-  // buildings in perspective from a camera above the middle of the board: walls that face the camera show,
-  // with their floors of windows, and roofs grow with height; drawn from the farthest to the nearest
-  // seen from the south and a little to the east: the roof sits up and to the left of the footprint
-  const OX = 0.2, OY = 0.6;
+  drawBuildings(blds, add);
+
+  let seams = "";
+  tiles.forEach((tile) => { const ox = (tile.x - b0.x0) * T, oy = (tile.y - b0.y0) * T; seams += `<rect x="${ox}" y="${oy}" width="${T}" height="${T}" fill="none" stroke="#fff" stroke-opacity=".04"/>`; });
+  const order = ["ground", "court", "water", "walk", "road", "paint", "bridge", "props", "cars", "bld"];
+  svg.innerHTML = DEFS + `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" fill="#070a12"/>` +
+    order.map((k) => `<g>${(L[k] || []).join("")}</g>`).join("") +
+    `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glow || []).join("")}</g>` +
+    `<g>${(L.cores || []).join("")}</g><g>${seams}</g>` +
+    `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" fill="url(#vig)" pointer-events="none"/>`;
+}
+
+// an ordinary block: buildings around its edge, each facing its street, a courtyard in the middle
+function cityBlock(blds, g, add, ox, oy, x0, y0, x1, y1, R) {
+  const w = x1 - x0, h = y1 - y0, dep = Math.min(24, Math.floor(Math.min(w, h) / 2));
+  g("court", `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#20222a"/>`);
+  const open = w > 2 * dep + 10 && h > 2 * dep + 10;
+  if (open) {
+    const cx = x0 + dep + 2, cy = y0 + dep + 2, cw = w - 2 * dep - 4, chh = h - 2 * dep - 4;
+    g("court", `<rect x="${cx}" y="${cy}" width="${cw}" height="${chh}" fill="url(#patio)"/>`);
+    add("glow", `<circle cx="${f(ox + cx + cw / 2)}" cy="${f(oy + cy + chh / 2)}" r="${f(Math.min(cw, chh) * 0.6)}" fill="#ffcf8a" opacity=".14"/>`);
+    let lines = "";
+    for (let px = cx + 4; px < cx + cw - 4; px += 8) lines += `<path d="M${f(px)},${cy + 2} v8 M${f(px)},${cy + chh - 10} v8" stroke="#9aa0ad" stroke-width=".6" opacity=".6"/>`;
+    g("court", lines);
+    for (let px = cx + 8; px < cx + cw - 4; px += 8) { if (R() < 0.45) add("cars", parked(ox + px, oy + cy + 6, 90, R)); if (chh > 24 && R() < 0.45) add("cars", parked(ox + px, oy + cy + chh - 6, 90, R)); }
+  }
+  const lots = [];
+  const row = (ax, ay, len, horiz, front, depth) => {
+    let p = 0;
+    while (p < len - 4) {
+      let lw = 15 + R() * 15;
+      if (len - p - lw < 12) lw = len - p;
+      lots.push(horiz ? [ax + p, ay, lw, depth, front] : [ax, ay + p, depth, lw, front]);
+      p += lw;
+    }
+  };
+  if (!open) {
+    // a narrow block is built through, each building facing the longer street
+    if (w >= h) { row(x0, y0, w, true, "S", h); } else row(x0, y0, h, false, "E", w);
+  } else {
+    row(x0, y0, w, true, "N", dep);
+    row(x0, y1 - dep, w, true, "S", dep);
+    row(x0, y0 + dep, h - 2 * dep, false, "W", dep);
+    row(x1 - dep, y0 + dep, h - 2 * dep, false, "E", dep);
+  }
+  for (const [x, y, lw, ld, front] of lots) {
+    const floors = 3 + Math.floor(R() * 6);
+    blds.push({ x: ox + x + 0.7, y: oy + y + 0.7, w: lw - 1.4, d: ld - 1.4, h: floors * 4.4, down: false, front, s: Math.floor(R() * 1e9) });
+  }
+}
+
+// a downtown block: a podium of shops covering the block, towers on it, a plaza at its foot
+function downtownBlock(blds, g, add, ox, oy, x0, y0, x1, y1, R) {
+  const w = x1 - x0, h = y1 - y0;
+  g("court", `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#plaza)"/>`);
+  const m = 5;
+  const pod = { x: ox + x0 + m, y: oy + y0 + m, w: w - 2 * m, d: h - 2 * m, h: 9, down: true, podium: true, s: Math.floor(R() * 1e9) };
+  blds.push(pod);
+  const n = pod.w > 64 && R() < 0.6 ? 2 : 1;
+  for (let i = 0; i < n; i++) {
+    const tw = Math.min(46, (pod.w - 10 - (n - 1) * 8) / n), td = Math.min(44, pod.d * (0.5 + R() * 0.25));
+    const tx = pod.x + 5 + i * (tw + 8), ty = pod.y + 3 + R() * Math.max(0, pod.d - td - 10);
+    blds.push({ x: tx, y: ty, w: tw, d: td, h: 70 + R() * 55, down: true, key: pod.y + pod.d + 0.01 + i * 0.001, s: Math.floor(R() * 1e9) });
+  }
+  for (let k = 0; k < 6; k++) add("cores", `<circle cx="${f(ox + x0 + 2 + R() * (w - 4))}" cy="${f(oy + y1 - 2 - R() * 3)}" r=".8" fill="#ffe9a8" class="twinkle" style="animation-delay:${(R() * 3).toFixed(2)}s"/>`);
+}
+
+function car(x, y, ang, R) {
+  const pal = ["#d94f4f", "#3d7bd9", "#e6e6ea", "#2b2d36", "#f0b43c", "#3fa37a"][Math.floor(R() * 6)];
+  return `<g transform="translate(${f(x)},${f(y)}) rotate(${ang})"><path d="M6,-2.6 L34,-8 L34,8 L6,2.6 Z" fill="url(#beam)" style="mix-blend-mode:screen"/>
+    <rect x="-6.5" y="-3.2" width="13" height="6.4" rx="1.8" fill="${pal}"/><rect x="-2.4" y="-2.6" width="5.4" height="5.2" rx="1.2" fill="#0e1118" opacity=".75"/>
+    <circle cx="6.2" cy="-2.1" r=".9" fill="#fffbe6"/><circle cx="6.2" cy="2.1" r=".9" fill="#fffbe6"/>
+    <rect x="-6.9" y="-2.7" width="1" height="1.5" fill="#ff3b3b"/><rect x="-6.9" y="1.2" width="1" height="1.5" fill="#ff3b3b"/>
+    <circle cx="-8" cy="0" r="4" fill="url(#tail)"/></g>`;
+}
+function parked(x, y, ang, R) {
+  const pal = ["#7d3b3b", "#2f4f80", "#9a9aa3", "#26282f", "#8a6a2a", "#2f6a52"][Math.floor(R() * 6)];
+  return `<g transform="translate(${f(x)},${f(y)}) rotate(${ang})"><rect x="-6" y="-3" width="12" height="6" rx="1.6" fill="${pal}"/><rect x="-2.2" y="-2.4" width="5" height="4.8" rx="1" fill="#0e1118" opacity=".7"/></g>`;
+}
+
+// buildings seen from the south and a little to the east: the roof sits up and to the left of the footprint,
+// the south and east walls show their floors of windows, with shops and the lobby lit at street level
+function drawBuildings(blds, add) {
+  const OX = 0.18, OY = 0.52;
   const pj = (x, y, h) => [x - h * OX, y - h * OY];
   const pt = (p) => `${f(p[0])},${f(p[1])}`;
   const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  blds.sort((a, b) => a.y + a.d - (b.y + b.d) || a.x - b.x);
-  const PAL = { down: ["#1f2a3d", "#22303f", "#262a3a", "#1d2b36", "#2b2738"], low: ["#3a3436", "#38363c", "#40383a", "#33373d", "#3b3a35"] };
+  blds.sort((a, b) => (a.key || a.y + a.d) - (b.key || b.y + b.d) || a.x - b.x);
+  const PAL = { down: ["#1f2a3d", "#22303f", "#262a3a", "#1d2b36", "#2b2738"], low: ["#4a3e3a", "#3e3f46", "#4b4038", "#383d45", "#45413a", "#503a36"] };
   for (const b of blds) {
-    const R = rng(b.s), base = (b.down ? PAL.down : PAL.low)[Math.floor(R() * 5)];
+    const R = rng(b.s), base = b.tower ? "#1c3346" : (b.down ? PAL.down : PAL.low)[Math.floor(R() * (b.down ? 5 : 6))];
     const B = [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.d], [b.x, b.y + b.d]];
     const Rf = B.map(([x, y]) => pj(x, y, b.h));
-    const faces = [[1, 2, [1, 0], 0.62], [2, 3, [0, 1], 1]];
     let s = "";
-    const style = b.tower ? "tower" : b.down ? (R() < 0.45 ? "bands" : "grid") : "grid";
-    const warmC = "#ffcf7a", coolC = "#9fdcff", tvC = "#7f9cff";
-    const floorH = b.down ? 6 : 6.5;
-    for (const [i, j, n, lum] of faces) {
-      const mid = [(B[i][0] + B[j][0]) / 2, (B[i][1] + B[j][1]) / 2];
-      if (n[0] * OX + n[1] * OY <= 0) continue;
+    const style = b.tower ? "tower" : b.podium ? "podium" : b.down ? (R() < 0.45 ? "bands" : "grid") : "grid";
+    const floorH = b.down ? 5 : 4.4;
+    for (const [i, j, face, lum] of [[1, 2, "E", 0.62], [2, 3, "S", 1]]) {
       s += `<polygon points="${pt(B[i])} ${pt(B[j])} ${pt(Rf[j])} ${pt(Rf[i])}" fill="${base}" style="filter:brightness(${lum})"/>`;
-      // floors of windows on the wall, placed between the bottom edge and the roof edge
       const len = Math.hypot(B[j][0] - B[i][0], B[j][1] - B[i][1]);
-      const floors = Math.max(1, Math.floor(b.h / floorH)), cols = Math.max(1, Math.floor(len / (b.down ? 5 : 6)));
+      const floors = Math.max(1, Math.floor(b.h / floorH)), cols = Math.max(1, Math.floor(len / (b.down ? 4.5 : 5)));
       const at = (u, v) => lerp(lerp(B[i], B[j], u), lerp(Rf[i], Rf[j], u), v);
       const quad = (u0, u1, v0, v1) => `M${pt(at(u0, v0))}L${pt(at(u1, v0))}L${pt(at(u1, v1))}L${pt(at(u0, v1))}Z`;
-      let warm = "", cool = "", dark = "";
+      let warm = "", cool = "", dark = "", shop = "";
       for (let r = 0; r < floors; r++) {
-        const v0 = (r + 0.28) / floors, v1 = (r + 0.72) / floors;
-        if (style === "tower") {
-          for (let c = 0; c < 6; c++) { const q = quad((c + 0.4) / 6, (c + 0.6) / 6, v0, v1); if ((r + c) % 3) cool += q; else warm += q; }
-          continue;
-        }
-        if (style === "bands") {
-          const q = quad(0.04, 0.96, v0, v1);
-          if (R() < 0.35) cool += q; else dark += q;
-          continue;
-        }
+        const v0 = (r + 0.26) / floors, v1 = (r + 0.74) / floors;
+        // the ground floor on the street side: shop windows and the lobby
+        if (r === 0 && !b.tower && (b.podium || face === b.front)) { shop += quad(0.06, 0.94, 0.1, 0.85 / floors); continue; }
+        if (style === "tower") { for (let c = 0; c < 7; c++) { const q = quad((c + 0.35) / 7, (c + 0.65) / 7, v0, v1); if ((r + c) % 3) cool += q; else warm += q; } continue; }
+        if (style === "bands") { const q = quad(0.04, 0.96, v0, v1); if (R() < 0.35) cool += q; else dark += q; continue; }
+        if (style === "podium") continue;
         for (let c = 0; c < cols; c++) {
-          const u0 = (c + 0.22) / cols, u1 = (c + 0.78) / cols, q = quad(u0, u1, v0, v1), x = R();
-          if (x < (b.down ? 0.34 : 0.3)) warm += q; else if (x < (b.down ? 0.46 : 0.36)) cool += q; else if (x < 0.39 && !b.down) cool += q; else dark += q;
+          const q = quad((c + 0.22) / cols, (c + 0.78) / cols, v0, v1), x = R();
+          if (x < (b.down ? 0.34 : 0.32)) warm += q; else if (x < (b.down ? 0.46 : 0.38)) cool += q; else dark += q;
         }
       }
       if (dark) s += `<path d="${dark}" fill="#0b0e16" opacity=".75"/>`;
-      if (warm) s += `<path d="${warm}" fill="${warmC}"/>`;
-      if (cool) s += `<path d="${cool}" fill="${b.down ? coolC : tvC}" opacity=".9"/>`;
-      // a soft wash of light at the foot of the wall from the street
-      s += `<polygon points="${pt(B[i])} ${pt(B[j])} ${pt(lerp(B[j], Rf[j], 0.18))} ${pt(lerp(B[i], Rf[i], 0.18))}" fill="#ffb86b" opacity=".12"/>`;
+      if (warm) s += `<path d="${warm}" fill="#ffcf7a"/>`;
+      if (cool) s += `<path d="${cool}" fill="${b.down ? "#9fdcff" : "#8fa6ff"}" opacity=".9"/>`;
+      if (shop) s += `<path d="${shop}" fill="${["#ffd99a", "#ffe9c4", "#bfe9ff", "#ffb3d9"][Math.floor(R() * 4)]}" opacity=".85"/>`;
     }
-    // the roof: parapet, then what sits on it
-    const c = [(Rf[0][0] + Rf[2][0]) / 2, (Rf[0][1] + Rf[2][1]) / 2], inner = Rf.map((p) => lerp(p, c, 0.1));
-    s += `<polygon points="${Rf.map(pt).join(" ")}" fill="${base}" style="filter:brightness(1.55)"/><polygon points="${inner.map(pt).join(" ")}" fill="${base}" style="filter:brightness(1.2)"/>`;
-    const rw = Math.hypot(Rf[1][0] - Rf[0][0], Rf[1][1] - Rf[0][1]), rd = Math.hypot(Rf[3][0] - Rf[0][0], Rf[3][1] - Rf[0][1]);
+    // the lobby light spilling onto the sidewalk in front of the entrance
+    if (!b.podium && !b.tower && b.front) {
+      const cx = b.x + b.w / 2, cy = b.y + b.d / 2, [dx, dy] = DIR[b.front];
+      add("glow", `<ellipse cx="${f(cx + dx * (b.w / 2 + 2.5))}" cy="${f(cy + dy * (b.d / 2 + 2.5))}" rx="${dx ? 2 : 4}" ry="${dx ? 4 : 2}" fill="#ffcf8a" opacity=".45"/>`);
+    }
+    // the roof
+    const c = [(Rf[0][0] + Rf[2][0]) / 2, (Rf[0][1] + Rf[2][1]) / 2], inner = Rf.map((p) => lerp(p, c, 0.12));
+    s += `<polygon points="${Rf.map(pt).join(" ")}" fill="${base}" style="filter:brightness(1.5)"/><polygon points="${inner.map(pt).join(" ")}" fill="${base}" style="filter:brightness(1.18)"/>`;
     if (b.tower) {
-      const top = pj(b.x + b.w / 2, b.y + b.d / 2, b.h + 60);
-      s += `<polygon points="${Rf.map(pt).join(" ")}" fill="none" stroke="#3ff0ff" stroke-width="2"/><line x1="${f(c[0])}" y1="${f(c[1])}" x2="${f(top[0])}" y2="${f(top[1])}" stroke="#d7dbe6" stroke-width="2.4"/>`;
-      add("glow", `<polygon points="${Rf.map(pt).join(" ")}" fill="#3ff0ff" opacity=".35"/><circle cx="${f(top[0])}" cy="${f(top[1])}" r="12" fill="#ff2d2d" class="blink" opacity=".7"/>`);
-      add("cores", `<circle cx="${f(top[0])}" cy="${f(top[1])}" r="3" fill="#ff4040" class="blink"/>`);
-    } else if (b.down && b.h > 110 && rw > 34 && rd > 34 && R() < 0.55) {
-      s += `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="10" fill="#2e3444" stroke="#e9e9ef" stroke-width="1.3"/><text x="${f(c[0])}" y="${f(c[1] + 3.6)}" font-size="10" font-weight="800" fill="#e9e9ef" text-anchor="middle" font-family="Sora,sans-serif">H</text>`;
-      for (const k of [0, 1, 2, 3]) { const p = lerp(inner[k], c, 0.15); add("cores", `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="1.1" fill="#7cff9a" class="blink" style="animation-delay:${k * 0.3}s"/>`); }
-    } else if (b.down && R() < 0.7) {
-      // an antenna with a red light, seen leaning like the building
-      const a0 = lerp(c, inner[1], 0.3), top = pj(b.x + b.w * 0.6, b.y + b.d * 0.4, b.h + 28);
-      s += `<line x1="${f(a0[0])}" y1="${f(a0[1])}" x2="${f(top[0])}" y2="${f(top[1])}" stroke="#b9bcc6" stroke-width="1.2"/>`;
-      add("cores", `<circle cx="${f(top[0])}" cy="${f(top[1])}" r="2" fill="#ff2d2d" class="blink" style="animation-delay:${(R() * 1.6).toFixed(2)}s"/>`);
-      add("glow", `<circle cx="${f(top[0])}" cy="${f(top[1])}" r="5" fill="#ff2d2d" class="blink" opacity=".6" style="animation-delay:${(R() * 1.6).toFixed(2)}s"/>`);
-    }
-    if (b.down && R() < 0.15) {
-      // a lit crown along the top edge
-      const cc = ["#3ff0ff", "#ff4fd8", "#ffd27a", "#7dff6b"][Math.floor(R() * 4)];
-      s += `<polygon points="${Rf.map(pt).join(" ")}" fill="none" stroke="${cc}" stroke-width="1.4"/>`;
-      add("glow", `<polygon points="${Rf.map(pt).join(" ")}" fill="none" stroke="${cc}" stroke-width="6" opacity=".55"/>`);
-    }
-    if (!b.down) {
-      for (let k = 0; k < 1 + Math.floor(R() * 3); k++) {
-        const p = lerp(lerp(inner[0], inner[1], 0.15 + R() * 0.6), lerp(inner[3], inner[2], 0.15 + R() * 0.6), 0.15 + R() * 0.6);
-        s += R() < 0.4 ? `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="3.2" fill="#6d5f55" stroke="#2a2422"/>` : `<rect x="${f(p[0] - 3)}" y="${f(p[1] - 2.5)}" width="6" height="5" fill="#5f6570" stroke="#2a2d33" stroke-width=".6"/>`;
+      const tp = pj(b.x + b.w / 2, b.y + b.d / 2, b.h + 50);
+      s += `<polygon points="${Rf.map(pt).join(" ")}" fill="none" stroke="#3ff0ff" stroke-width="1.6"/><line x1="${f(c[0])}" y1="${f(c[1])}" x2="${f(tp[0])}" y2="${f(tp[1])}" stroke="#d7dbe6" stroke-width="2"/>`;
+      add("glow", `<polygon points="${Rf.map(pt).join(" ")}" fill="#3ff0ff" opacity=".3"/><circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="10" fill="#ff2d2d" class="blink" opacity=".7"/>`);
+      add("cores", `<circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="2.4" fill="#ff4040" class="blink"/>`);
+    } else if (b.podium) {
+      s += `<polygon points="${inner.map(pt).join(" ")}" fill="url(#plaza)" opacity=".8"/>`;
+    } else if (b.down) {
+      const rw = Math.hypot(Rf[1][0] - Rf[0][0], Rf[1][1] - Rf[0][1]), rd = Math.hypot(Rf[3][0] - Rf[0][0], Rf[3][1] - Rf[0][1]);
+      if (b.h > 100 && rw > 30 && rd > 30 && R() < 0.6) {
+        s += `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="8" fill="#2e3444" stroke="#e9e9ef" stroke-width="1.1"/><text x="${f(c[0])}" y="${f(c[1] + 3)}" font-size="8" font-weight="800" fill="#e9e9ef" text-anchor="middle" font-family="Sora,sans-serif">H</text>`;
+      } else {
+        const a0 = lerp(c, inner[1], 0.3), tp = pj(b.x + b.w * 0.6, b.y + b.d * 0.4, b.h + 22);
+        s += `<line x1="${f(a0[0])}" y1="${f(a0[1])}" x2="${f(tp[0])}" y2="${f(tp[1])}" stroke="#b9bcc6" stroke-width="1"/>`;
+        add("cores", `<circle cx="${f(tp[0])}" cy="${f(tp[1])}" r="1.7" fill="#ff2d2d" class="blink" style="animation-delay:${(R() * 1.6).toFixed(2)}s"/>`);
       }
-      if (R() < 0.18) { // a neon sign on the roof edge facing the street
+      if (R() < 0.2) {
+        const cc = ["#3ff0ff", "#ff4fd8", "#ffd27a"][Math.floor(R() * 3)];
+        s += `<polygon points="${Rf.map(pt).join(" ")}" fill="none" stroke="${cc}" stroke-width="1.2"/>`;
+        add("glow", `<polygon points="${Rf.map(pt).join(" ")}" fill="none" stroke="${cc}" stroke-width="5" opacity=".5"/>`);
+      }
+    } else {
+      for (let k = 0; k < 1 + Math.floor(R() * 2); k++) {
+        const p = lerp(lerp(inner[0], inner[1], 0.2 + R() * 0.6), lerp(inner[3], inner[2], 0.2 + R() * 0.6), 0.2 + R() * 0.6);
+        s += R() < 0.4 ? `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="2.4" fill="#6d5f55" stroke="#2a2422" stroke-width=".6"/>` : `<rect x="${f(p[0] - 2.2)}" y="${f(p[1] - 1.8)}" width="4.4" height="3.6" fill="#5f6570" stroke="#2a2d33" stroke-width=".5"/>`;
+      }
+      if (R() < 0.12) {
         const cc = ["#ff4fd8", "#3ff0ff", "#ffcc33"][Math.floor(R() * 3)], p0 = lerp(Rf[3], Rf[2], 0.2), p1 = lerp(Rf[3], Rf[2], 0.8);
-        s += `<line x1="${pt(p0).split(",")[0]}" y1="${pt(p0).split(",")[1]}" x2="${pt(p1).split(",")[0]}" y2="${pt(p1).split(",")[1]}" stroke="${cc}" stroke-width="2.4" stroke-linecap="round"/>`;
-        add("glow", `<line x1="${f(p0[0])}" y1="${f(p0[1])}" x2="${f(p1[0])}" y2="${f(p1[1])}" stroke="${cc}" stroke-width="10" stroke-linecap="round" opacity=".5"/>`);
+        s += `<line x1="${f(p0[0])}" y1="${f(p0[1])}" x2="${f(p1[0])}" y2="${f(p1[1])}" stroke="${cc}" stroke-width="2" stroke-linecap="round"/>`;
+        add("glow", `<line x1="${f(p0[0])}" y1="${f(p0[1])}" x2="${f(p1[0])}" y2="${f(p1[1])}" stroke="${cc}" stroke-width="8" stroke-linecap="round" opacity=".5"/>`);
       }
     }
     add("bld", s);
   }
-  // seams between tiles, very faint
-  let seams = "";
-  tiles.forEach((tile) => { const ox = (tile.x - t0.x0) * T, oy = (tile.y - t0.y0) * T; seams += `<rect x="${ox}" y="${oy}" width="${T}" height="${T}" fill="none" stroke="#fff" stroke-opacity=".05"/>`; });
-
-  const defs = `<defs>
-    <radialGradient id="lamp"><stop offset="0" stop-color="#ffd89a" stop-opacity=".75"/><stop offset=".35" stop-color="#ffb35c" stop-opacity=".25"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
-    <radialGradient id="lampcool"><stop offset="0" stop-color="#dff2ff" stop-opacity=".7"/><stop offset="1" stop-color="#8fd0ff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="flood"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".3" stop-color="#f2ffe0" stop-opacity=".3"/><stop offset="1" stop-color="#e0ffd0" stop-opacity="0"/></radialGradient>
-    <radialGradient id="cyanglow"><stop offset="0" stop-color="#8ff0ff" stop-opacity=".7"/><stop offset="1" stop-color="#2bb8ff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="redglow"><stop offset="0" stop-color="#ff5050" stop-opacity=".6"/><stop offset="1" stop-color="#ff2020" stop-opacity="0"/></radialGradient>
-    <radialGradient id="tail"><stop offset="0" stop-color="#ff3030" stop-opacity=".8"/><stop offset="1" stop-color="#ff0000" stop-opacity="0"/></radialGradient>
-    <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#fff1c2" stop-opacity=".32"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></linearGradient>
-    <radialGradient id="tree" cx=".38" cy=".35"><stop offset="0" stop-color="#2f6b45"/><stop offset=".7" stop-color="#16402a"/><stop offset="1" stop-color="#0c2a1b"/></radialGradient>
-    <radialGradient id="pool"><stop offset="0" stop-color="#9ff3ff"/><stop offset="1" stop-color="#1b7fb8"/></radialGradient>
-    <radialGradient id="stands" cx=".5" cy=".5"><stop offset=".7" stop-color="#3b3f4d"/><stop offset="1" stop-color="#262934"/></radialGradient>
-    <linearGradient id="pitch" x1="0" x2="1"><stop offset="0" stop-color="#3fae4f"/><stop offset=".5" stop-color="#4fc25e"/><stop offset="1" stop-color="#3fae4f"/></linearGradient>
-    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2747"/><stop offset=".5" stop-color="#0f3a63"/><stop offset="1" stop-color="#0b2747"/></linearGradient>
-    <pattern id="lawn" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#0f241b"/><circle cx="5" cy="7" r="1" fill="#183527"/><circle cx="17" cy="15" r="1" fill="#183527"/><circle cx="11" cy="21" r=".8" fill="#14301f"/></pattern>
-    <pattern id="lot" width="15" height="15" patternUnits="userSpaceOnUse"><rect width="15" height="15" fill="#1a1c22"/><path d="M0,0 H15 M0,0 V15" stroke="#22252c" stroke-width=".8"/></pattern>
-    <pattern id="pave" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#2a2a33"/><path d="M0,0 H10 M0,0 V10" stroke="#33333d" stroke-width="1"/></pattern>
-    <mask id="nohub"><rect x="-9999" y="-9999" width="99999" height="99999" fill="#fff"/><rect x="${M - HW - 18}" y="${M - HW - 18}" width="${2 * HW + 36}" height="${2 * HW + 36}" fill="#000"/></mask>
-    <mask id="lanesonly"><rect x="-9999" y="-9999" width="99999" height="99999" fill="#000"/></mask>
-    <filter id="bloom" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter>
-    <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
-  </defs>`;
-  const order = ["ground", "plaza", "water", "walk", "road", "paint", "bridge", "hito", "props", "cars", "bld"];
-  svg.innerHTML = defs + `<rect x="${-pad}" y="${-pad - 40}" width="${W + 2 * pad}" height="${H + 2 * pad + 40}" fill="#070a12"/>` +
-    order.map((k) => `<g class="L-${k}">${(L[k] || []).join("")}</g>`).join("") +
-    `<g class="L-glow" style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glow || []).join("")}</g>` +
-    `<g class="L-cores">${(L.cores || []).join("")}</g>` + `<g>${seams}</g>` +
-    `<rect x="${-pad}" y="${-pad - 40}" width="${W + 2 * pad}" height="${H + 2 * pad + 40}" fill="url(#vig)" pointer-events="none"/>`;
 }
+
+const DEFS = `<defs>
+  <radialGradient id="lamp"><stop offset="0" stop-color="#ffd89a" stop-opacity=".75"/><stop offset=".35" stop-color="#ffb35c" stop-opacity=".25"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lampcool"><stop offset="0" stop-color="#dff2ff" stop-opacity=".7"/><stop offset="1" stop-color="#8fd0ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="redglow"><stop offset="0" stop-color="#ff5050" stop-opacity=".6"/><stop offset="1" stop-color="#ff2020" stop-opacity="0"/></radialGradient>
+  <radialGradient id="tail"><stop offset="0" stop-color="#ff3030" stop-opacity=".7"/><stop offset="1" stop-color="#ff0000" stop-opacity="0"/></radialGradient>
+  <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#fff1c2" stop-opacity=".35"/><stop offset="1" stop-color="#fff1c2" stop-opacity="0"/></linearGradient>
+  <pattern id="side" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#4b4e59"/><path d="M0,0 H6 M0,0 V6" stroke="#555864" stroke-width=".6"/></pattern>
+  <pattern id="plaza" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#565a66"/><path d="M0,0 H10 M0,0 V10" stroke="#62666f" stroke-width=".7"/><circle cx="5" cy="5" r=".7" fill="#6c707b"/></pattern>
+  <pattern id="patio" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#33353e"/></pattern>
+  <filter id="bloom" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+</defs>`;
