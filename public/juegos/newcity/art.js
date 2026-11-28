@@ -376,7 +376,7 @@ function splitBlock(b, R, g) {
 // an ordinary block of any shape: buildings along every edge, each facing its street; a courtyard inside
 function cityBlock(blds, g, add, ox, oy, b, R, old, hf = 1, ind = false) {
   g("court", `<polygon points="${poly(b)}" fill="#20222a"/>`);
-  const A = area(b), dep = old ? 42 : 25;
+  const A = area(b), dep = old ? 20 : 25;
   const court = offset(b, -dep).filter((p) => Math.abs(area(p)) > 120);
   for (const c of court) {
     g("court", `<polygon points="${poly(c)}" fill="#33353e"/>`);
@@ -645,7 +645,7 @@ function drawBuildings(blds, add) {
     const R = rng(b.s), pi = Math.floor(R() * (b.down ? 5 : 6));
     const civ = b.civic, base = civ ? (civ === "fire" ? "#7a2a24" : "#2c3a52") : b.tower ? b.glass || "#1c3346" : (b.down ? PAL.down : PAL.low)[pi];
 
-    const OLD = ["#6f4a3a", "#7d5c40", "#634434", "#866a4c", "#6e4e3e"];
+    const OLD = ["#5e4434", "#6b5440", "#56402f", "#73604a", "#604838"];
     const mat = b.down || civ || b.old || b.ind ? "" : MAT[pi];
     const baseOld = b.old ? OLD[Math.floor(R() * OLD.length)] : null;
     const wall = b.ind ? ["#4a4d55", "#55585f", "#3f454c"][pi % 3] : baseOld || base;
@@ -716,9 +716,9 @@ function drawBuildings(blds, add) {
     }
     if (b.old) {
       // a tiled roof in terracotta; one roof in many carries a dome
-      const rc = ["#5a281c", "#6b3322", "#4e2a20", "#55463d", "#62301f"][Math.floor(R() * 5)];
-      s += `<polygon points="${poly(Rf)}" fill="${rc}"/><polygon points="${poly(inner)}" fill="url(#tiles)" opacity="${(0.35 + R() * 0.5).toFixed(2)}"/>`;
-      if (R() < 0.06 && Math.abs(A) > 300) { const r = Math.sqrt(Math.abs(A)) * 0.32; s += `<ellipse cx="${f(c[0])}" cy="${f(c[1] - r * 0.35)}" rx="${f(r)}" ry="${f(r * 0.9)}" fill="#6d6a63"/><ellipse cx="${f(c[0] - r * 0.25)}" cy="${f(c[1] - r * 0.6)}" rx="${f(r * 0.45)}" ry="${f(r * 0.35)}" fill="#8f8b82"/><circle cx="${f(c[0])}" cy="${f(c[1] - r * 1.2)}" r="${f(r * 0.18)}" fill="#c9bfa8"/>`; add("glow", `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="${f(r * 1.4)}" ry="${f(r * 1.2)}" fill="#ffcf8a" opacity=".2"/>`); }
+      const rc = ["#4a2a20", "#55332a", "#3f2a24", "#4d4038", "#5a3a2c", "#463830"][Math.floor(R() * 6)];
+      s += `<polygon points="${poly(Rf)}" fill="${rc}"/><polygon points="${poly(inner)}" fill="url(#tiles)" opacity="${(0.15 + R() * 0.3).toFixed(2)}"/>`;
+      if (R() < 0.07 && Math.abs(A) > 250) { const r = Math.max(9, Math.sqrt(Math.abs(A)) * 0.42); s += `<ellipse cx="${f(c[0])}" cy="${f(c[1] - r * 0.35)}" rx="${f(r)}" ry="${f(r * 0.9)}" fill="#6d6a63"/><ellipse cx="${f(c[0] - r * 0.25)}" cy="${f(c[1] - r * 0.6)}" rx="${f(r * 0.45)}" ry="${f(r * 0.35)}" fill="#8f8b82"/><circle cx="${f(c[0])}" cy="${f(c[1] - r * 1.2)}" r="${f(r * 0.18)}" fill="#c9bfa8"/>`; add("glow", `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="${f(r * 1.4)}" ry="${f(r * 1.2)}" fill="#ffcf8a" opacity=".2"/>`); }
       add("bld", s);
       continue;
     }
