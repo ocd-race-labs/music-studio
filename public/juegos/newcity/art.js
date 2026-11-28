@@ -178,7 +178,7 @@ export function renderBoard(svg, tiles) {
         const hw = a[s] === "av" ? AV : LO, [dx, dy] = DIR[s], cx = M + dx * (cw + 6), cy = M + dy * (cw + 6);
         let z = "";
         for (let k = -hw + 2.5; k <= hw - 2.5; k += 4.5) z += dx ? `<rect x="${cx - 4.5}" y="${cy + k - 1.2}" width="9" height="2.4" fill="#e9e9ee"/>` : `<rect x="${cx + k - 1.2}" y="${cy - 4.5}" width="2.4" height="9" fill="#e9e9ee"/>`;
-        g("paint", `<g opacity=".8">${z}</g>`);
+        g("paint", `<g opacity=".34" filter="url(#worn)">${z}</g>`);
       }
     }
     // a bridge carries the avenue over the river
@@ -201,9 +201,9 @@ export function renderBoard(svg, tiles) {
     if (avs.length === 4) {
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy], i) => {
         const x = ox + M + sx * (AV + 3), y = oy + M + sy * (AV + 3), ns = i % 2 === 0;
-        add("props", `<rect x="${x - 3}" y="${y - 6}" width="6" height="12" rx="1.6" fill="#111" stroke="#333" stroke-width=".7"/>`);
-        add("cores", `<circle cx="${x}" cy="${y - 3}" r="1.9" class="${ns ? "tl-r" : "tl-r2"}"/><circle cx="${x}" cy="${y + 3}" r="1.9" class="${ns ? "tl-g" : "tl-g2"}"/>`);
-        add("glow", `<circle cx="${x}" cy="${y - 3}" r="10" class="${ns ? "tlg-r" : "tlg-r2"}"/><circle cx="${x}" cy="${y + 3}" r="10" class="${ns ? "tlg-g" : "tlg-g2"}"/>`);
+        add("props", `<rect x="${x - 1.8}" y="${y - 3.6}" width="3.6" height="7.2" rx="1" fill="#0d0e12"/>`);
+        add("cores", `<circle cx="${x}" cy="${y - 1.8}" r="1.1" class="${ns ? "tl-r" : "tl-r2"}"/><circle cx="${x}" cy="${y + 1.8}" r="1.1" class="${ns ? "tl-g" : "tl-g2"}"/>`);
+        add("glow", `<circle cx="${x}" cy="${y - 1.8}" r="8" class="${ns ? "tlg-r" : "tlg-r2"}"/><circle cx="${x}" cy="${y + 1.8}" r="8" class="${ns ? "tlg-g" : "tlg-g2"}"/>`);
         add("glow", `<ellipse cx="${x - sx * 8}" cy="${y + 10}" rx="3" ry="9" class="${ns ? "tlg-r" : "tlg-r2"}" style="opacity:.25"/><ellipse cx="${x - sx * 8 + 3}" cy="${y + 12}" rx="3" ry="9" class="${ns ? "tlg-g" : "tlg-g2"}" style="opacity:.25"/>`);
       });
     }
@@ -252,8 +252,12 @@ export function renderBoard(svg, tiles) {
   tiles.forEach((tile) => { const ox = (tile.x - b0.x0) * T, oy = (tile.y - b0.y0) * T; seams += `<rect x="${ox}" y="${oy}" width="${T}" height="${T}" fill="none" stroke="#fff" stroke-opacity=".04"/>`; });
   const order = ["ground", "court", "water", "walk", "road", "paint", "bridge", "props", "cars", "bld"];
   svg.innerHTML = DEFS + `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" fill="#070a12"/>` +
-    order.map((k) => `<g>${(L[k] || []).join("")}</g>`).join("") +
+    // the street level a touch soft, a low mist over it, then the buildings, then a thinner mist over all
+    `<g filter="url(#soft)">${order.slice(0, -1).map((k) => `<g>${(L[k] || []).join("")}</g>`).join("")}</g>` +
+    `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" filter="url(#fog)" opacity=".22"/>` +
+    `<g>${(L.bld || []).join("")}</g>` +
     `<g style="mix-blend-mode:screen" filter="url(#bloom)">${(L.glow || []).join("")}</g>` +
+    `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" filter="url(#fog)" opacity=".08" style="mix-blend-mode:screen"/>` +
     `<g>${(L.cores || []).join("")}</g><g>${seams}</g>` +
     `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" fill="url(#vig)" pointer-events="none"/>`;
 }
@@ -448,6 +452,9 @@ const DEFS = `<defs>
   <pattern id="side" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#4b4e59"/><path d="M0,0 H6 M0,0 V6" stroke="#555864" stroke-width=".6"/></pattern>
   <pattern id="plaza" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#565a66"/><path d="M0,0 H10 M0,0 V10" stroke="#62666f" stroke-width=".7"/><circle cx="5" cy="5" r=".7" fill="#6c707b"/></pattern>
   <pattern id="patio" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#33353e"/></pattern>
-  <filter id="bloom" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  <filter id="bloom" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4"/></filter>
+  <filter id="soft"><feGaussianBlur stdDeviation=".55"/></filter>
+  <filter id="worn"><feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.2 -.7" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/><feGaussianBlur stdDeviation=".35"/></filter>
+  <filter id="fog" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="3" seed="8"/><feColorMatrix type="matrix" values="0 0 0 0 .3  0 0 0 0 .37  0 0 0 0 .52  0 0 0 1.2 -.45"/></filter>
   <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
 </defs>`;
