@@ -242,7 +242,12 @@ export function renderBoard(svg, tiles) {
         g("court", `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="url(#plaza)"/>`);
         continue;
       }
-      if (tile.ramp === q) { ramp(g, add, q, ox, oy); continue; }
+      if (tile.ramp === q) {
+        // the ramp runs down the outer side of this block; the block keeps the rest
+        const reach = ramp(g, add, q, ox, oy);
+        if (ew === "E") x1 = Math.min(x1, M + reach); else x0 = Math.max(x0, M - reach);
+        if (ns === "S") y0 = Math.max(y0, M + 50); else y1 = Math.min(y1, M - 50);
+      }
       const Rq = rng((tile.seed || 1) * 31 + q.charCodeAt(0) * 7 + q.charCodeAt(1));
       if (down.has(q)) downtownBlock(blds, g, add, ox, oy, x0, y0, x1, y1, Rq);
       else cityBlock(blds, g, add, ox, oy, x0, y0, x1, y1, Rq);
@@ -274,18 +279,46 @@ export function renderBoard(svg, tiles) {
     `<rect x="${-pad}" y="${-pad - top}" width="${W + 2 * pad}" height="${H + 2 * pad + top}" fill="url(#vig)" pointer-events="none"/>`;
 }
 
-// a looping ramp from the highway down to the avenue, in one block of the tile, with an exit sign
+// an exit ramp: it leaves the highway's outer lane, runs alongside it while it comes down, then turns and becomes
+// an ordinary street running to the side street at the tile edge. Returns how far it reaches into the block.
 function ramp(g, add, q, ox, oy) {
   const fx = q.includes("E") ? 1 : -1, fy = q.includes("S") ? 1 : -1;
-  const P = (x, y) => `${f(M + fx * x)},${f(M + fy * y)}`;
-  const d = `M${P(40, 30)} C${P(105, 36)} ${P(112, 100)} ${P(80, 104)} C${P(52, 108)} ${P(36, 88)} ${P(30, 60)}`;
-  g("court", `<rect x="${Math.min(M, M + fx * 106)}" y="${Math.min(M, M + fy * 106)}" width="106" height="106" fill="#16171c"/>`);
-  g("shade", `<path d="${d}" transform="translate(4,6)" stroke="#000" stroke-width="16" fill="none" opacity=".4"/>`);
-  g("hwy", `<path d="${d}" transform="translate(-1,-3)" stroke="#2a2c33" stroke-width="16" fill="none"/><path d="${d}" transform="translate(-1.6,-4.6)" stroke="#7a7d86" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${d}" transform="translate(-1.6,-4.6)" stroke="#17191f" stroke-width="12" fill="none"/>`);
-  const sx = M + fx * 62, sy = M + fy * 40;
-  g("hwy", `<g transform="translate(${f(sx - 9)},${f(sy - 16)})"><rect width="22" height="9" rx="1.2" fill="#1f7a3c" stroke="#e8f2ea" stroke-width=".6"/><text x="11" y="6.3" font-size="5" font-weight="800" fill="#fff" text-anchor="middle" font-family="Sora,sans-serif">SALIDA</text></g>`);
-  add("glow", `<rect x="${f(ox + sx - 10)}" y="${f(oy + sy - 17)}" width="24" height="11" rx="3" fill="#3fdc7a" opacity=".25"/>`);
-  for (const t of [0.25, 0.6]) { const x = M + fx * (40 + 60 * t), y = M + fy * (40 + 60 * t); add("glowLow", `<circle cx="${f(ox + x)}" cy="${f(oy + y)}" r="16" fill="url(#led)"/>`); }
+  const P = (x, y) => [M + fx * x, M + fy * y];
+  const c = [P(30, 26), P(78, 26), P(100, 32), P(100, 66)];
+  const pts = [];
+  for (let k = 0; k <= 40; k++) {
+    const t = k / 40, u = 1 - t;
+    pts.push([u * u * u * c[0][0] + 3 * u * u * t * c[1][0] + 3 * u * t * t * c[2][0] + t * t * t * c[3][0], u * u * u * c[0][1] + 3 * u * u * t * c[1][1] + 3 * u * t * t * c[2][1] + t * t * t * c[3][1]]);
+  }
+  const ground = [P(100, 66), P(100, 120)];
+  const segs = [];
+  for (let k = 0; k < 40; k++) segs.push([pts[k], pts[k + 1], 14 * Math.max(0, 1 - (k + 0.5) / 40)]);
+  const line = (a, b, ex = 0) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    return `M${f(a[0] - dx / l * ex)},${f(a[1] - dy / l * ex)} L${f(b[0] + dx / l * ex)},${f(b[1] + dy / l * ex)}`;
+  };
+  // the street at ground level, with its sidewalks, where the ramp has come down
+  const gd = `M${f(ground[0][0])},${f(ground[0][1] - fy * 6)} L${f(ground[1][0])},${f(ground[1][1])}`;
+  g("walk", `<path d="${gd}" stroke="url(#side)" stroke-width="22" fill="none"/>`);
+  g("road", `<path d="${gd}" stroke="url(#asph)" stroke-width="12" fill="none"/>`);
+  g("paint", `<path transform="translate(${f(ground[0][0])},${f(M + fy * 92)}) rotate(${fy > 0 ? 90 : 270})" d="M-6,0 H3 M3,-2.4 L6.5,0 L3,2.4 Z" stroke="#e8e8ee" stroke-width="1" fill="#e8e8ee" opacity=".5"/>`);
+  // the ramp coming down: its side walls and shadow, then the deck at each step's height
+  let walls = "", deck = "", shade = "";
+  for (const [a, b, e] of segs) {
+    const d = line(a, b, 0.6);
+    if (e > 0.5) shade += `<path d="${d}" transform="translate(${f(e * 0.35)},${f(e * 0.55)})" stroke="#000" stroke-width="14" fill="none" opacity=".35"/>`;
+    for (let k = 1; k <= 3; k++) walls += `<path d="${d}" transform="translate(${f(-e * 0.18 * k / 4)},${f(-e * 0.52 * k / 4)})" stroke="#2a2c33" stroke-width="14" fill="none"/>`;
+    deck += `<g transform="translate(${f(-e * 0.18)},${f(-e * 0.52)})"><path d="${d}" stroke="#7a7d86" stroke-width="14" fill="none"/><path d="${d}" stroke="#17191f" stroke-width="10" fill="none"/></g>`;
+  }
+  g("shade", shade);
+  g("hwy", walls + deck);
+  // lamps along the ramp
+  for (const k of [10, 28]) { const [x, y] = pts[k]; add("glowLow", `<circle cx="${f(ox + x)}" cy="${f(oy + y)}" r="16" fill="url(#led)"/>`); }
+  // the green exit sign over the outer lane, before the ramp splits
+  const [sx, sy] = P(4, 24);
+  g("hwy", `<g transform="translate(${f(sx - 11 - 2.5)},${f(sy - 7.3 - 5)})"><rect width="22" height="9" rx="1.2" fill="#1f7a3c" stroke="#e8f2ea" stroke-width=".6"/><text x="11" y="6.3" font-size="5" font-weight="800" fill="#fff" text-anchor="middle" font-family="Sora,sans-serif">SALIDA</text></g>`);
+  add("glow", `<rect x="${f(ox + sx - 14.5)}" y="${f(oy + sy - 13.3)}" width="24" height="11" rx="3" fill="#3fdc7a" opacity=".22"/>`);
+  return 100 - 13;
 }
 
 // an ordinary block: buildings around its edge, each facing its street, a courtyard in the middle
