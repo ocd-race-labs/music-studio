@@ -30,19 +30,19 @@ p{font-size:13px;color:#9aa3b8;margin:12px 6px;line-height:1.5}
 </style></head><body>
 <h1>NEW CITY · muestra</h1>
 <svg id="b" xmlns="http://www.w3.org/2000/svg"></svg>
-<p>Nueve losetas armadas como quedarían en una partida: un barrio con rascacielos, un cruce con semáforos, un Pare, un estadio, un parque con pileta y el río con su puente. Las calles, veredas y barrios siguen de una loseta a otra.</p>
+<p>Nueve losetas armadas como en una partida: el centro con rascacielos, barrios de edificios bajos, un cruce con semáforos, un Pare, la torre de la ciudad y el río con su puente.</p>
 <script type="module">
-import { renderBoard } from "./art.js?v=1795886565";
+import { renderBoard } from "./art.js?v=1795887393";
 const tiles = [
-  { x: 0, y: 0, block: ["E", "S"], park: {}, seed: 11 },
-  { x: 1, y: 0, block: ["W"], streets: [["E", "S"]], park: {}, seed: 12 },
-  { x: 2, y: 0, hito: "stadium", streets: [["W", "C"]], park: {}, seed: 13 },
-  { x: 0, y: 1, block: ["N"], streets: [["E", "S"]], park: {}, seed: 21 },
-  { x: 1, y: 1, streets: [["N", "C"], ["E", "C"], ["S", "C"], ["W", "C"]], park: {}, seed: 22 },
-  { x: 2, y: 1, streets: [["W", "C"], ["S", "C"], ["E", "C"]], stop: true, park: {}, seed: 23 },
-  { x: 0, y: 2, streets: [["N", "S"]], river: ["W", "E"], bridge: true, park: {}, seed: 31 },
-  { x: 1, y: 2, streets: [["N", "C"]], stopAt: 52, river: ["W", "E"], park: { fountain: true, fx: 190, fy: 48 }, seed: 32 },
-  { x: 2, y: 2, streets: [["N", "E"]], river: ["W", "S"], park: {}, seed: 33 },
+  { x: 0, y: 0, block: ["E", "S"], seed: 11 },
+  { x: 1, y: 0, block: ["W"], streets: [["E", "S"]], seed: 12 },
+  { x: 2, y: 0, hito: "tower", streets: [["W", "C"]], seed: 13 },
+  { x: 0, y: 1, block: ["N"], streets: [["E", "S"]], seed: 21 },
+  { x: 1, y: 1, streets: [["N", "C"], ["E", "C"], ["S", "C"], ["W", "C"]], seed: 22 },
+  { x: 2, y: 1, streets: [["W", "C"], ["S", "C"], ["E", "C"]], stop: true, seed: 23 },
+  { x: 0, y: 2, streets: [["N", "S"]], river: ["W", "E"], bridge: true, seed: 31 },
+  { x: 1, y: 2, streets: [["N", "C"]], stopAt: 52, river: ["W", "E"], seed: 32 },
+  { x: 2, y: 2, streets: [["N", "E"]], river: ["W", "S"], seed: 33 },
 ];
 renderBoard(document.getElementById("b"), tiles);
 </script></body></html>
