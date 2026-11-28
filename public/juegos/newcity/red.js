@@ -4,7 +4,7 @@
    on every arm, traffic lights where main roads meet, and turns the small left-over triangles into plazas.
    kinds: hwy (elevated urban highway), blvd (boulevard with a planted median), av (avenue), diag (diagonal
    avenue), st (local street), old (old-town lane), ramp (highway ramp), ring (roundabout) */
-import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795903882";
+import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795904562";
 
 const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 4.5, ramp: 7, ring: 15 };
 const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 6, old: 1.5, ramp: 3, ring: 7 };
@@ -89,11 +89,12 @@ export function renderNetwork(svg, plan) {
   // sidewalks around it, each road with its own width
   const walks = bool("or", ground.flatMap((r) => grow([r.pts], HALF[r.kind] + WALK[r.kind], true)), []);
   const walksR = grow(grow(walks, 4, false), -4, false);
-  add("ground", `<rect x="0" y="0" width="${W}" height="${H}" fill="#1b1d23"/>`);
+  const landU = plan.land ? bool("or", plan.land, []) : null;
+  add("ground", landU ? `<path d="${landU.map((p) => "M" + p.map(pt).join("L") + "Z").join("")}" fill="#1b1d23"/>` : `<rect x="0" y="0" width="${W}" height="${H}" fill="#1b1d23"/>`);
   // the blocks: what is left; the small and narrow ones become paved plazas, with a few trees
   const hwyBand = roads.filter((r) => r.kind === "hwy").flatMap((r) => grow([r.pts], 36, true));
   const sqHoles = (plan.squares || []).map((q) => circlePts(q.p, (q.rx || q.r) + 3, 28).map(([x, y]) => [x, q.p[1] + (y - q.p[1]) * ((q.ry || q.r) + 3) / ((q.rx || q.r) + 3)]));
-  const blocks = bool("diff", [[[0, 0], [W, 0], [W, H], [0, H]]], walksR.concat(hwyBand, sqHoles)).filter((b) => Math.abs(area(b)) > 120);
+  const blocks = bool("diff", landU || [[[0, 0], [W, 0], [W, H], [0, H]]], walksR.concat(hwyBand, sqHoles)).filter((b) => Math.abs(area(b)) > 120);
   const plazas = [];
   // what gets built on each block follows the streets: glass towers where main roads meet in the business
   // districts, heights falling away from them, warehouses along the highway, the old town low and tiled
@@ -118,7 +119,8 @@ export function renderNetwork(svg, plan) {
     if ((plan.areas || []).some((a) => c[0] > a.r[0] && c[0] < a.r[2] && c[1] > a.r[1] && c[1] < a.r[3])) continue;
     const cv = (plan.civic || []).find((v) => hit(v.p));
     if (cv) { civicBlock(blds, g, add, 0, 0, bb[0] + 1, bb[1] + 1, bb[2] - 1, bb[3] - 1, cv.kind, Rb); continue; }
-    if (plan.hito && hit(plan.hito)) {
+    const hitos = Array.isArray(plan.hito && plan.hito[0]) ? plan.hito : plan.hito ? [plan.hito] : [];
+    if (hitos.some(hit)) {
       const m = centroid(b), sz = Math.min(bb[2] - bb[0], bb[3] - bb[1]);
       add("block", `<polygon points="${poly(b)}" fill="url(#plaza)"/>`);
       for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2; add("glowLow", `<circle cx="${f(m[0] + Math.cos(an) * sz * 0.4)}" cy="${f(m[1] + Math.sin(an) * sz * 0.4)}" r="12" fill="url(#lampcool)"/>`); }
@@ -128,7 +130,10 @@ export function renderNetwork(svg, plan) {
     }
     const node = Math.min(...(plan.business || []).map((n) => Math.hypot(n.p[0] - c[0], n.p[1] - c[1]) / n.r));
     const nearHwy = Math.min(...hwyLines.map((l) => distTo(c, l)));
-    if (old) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, true);
+    const use = plan.useAt ? plan.useAt(c) : null;
+    if (use === "biz") { if (nearHwy < 60) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, 1.7); else for (const part of splitBlock(b, Rb, g)) { if (Rb() < 0.72) downtownBlock(blds, g, add, 0, 0, part, Rb); else cityBlock(blds, g, add, 0, 0, part, Rb, false, 2.2); } }
+    else if (use === "res") { if (nearHwy < 70) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, 1, true); else for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, 0.8 + Rb() * 0.5); }
+    else if (old) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, true);
     else if (node < 1 && Rb() < 1.15 - node) downtownBlock(blds, g, add, 0, 0, b, Rb);
     else if (nearHwy < 110) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, 1, true);
     else for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, node < 2 ? 1.6 - node * 0.3 : 0.85);
@@ -169,7 +174,9 @@ export function renderNetwork(svg, plan) {
   for (const r of ground) {
     const k = r.kind;
     if (k === "old" || k === "ramp") continue;
-    const paint = (lines, attrs) => { for (const l of cutLines("diff", lines, zones)) add("paint", `<path d="${pathOf(l)}" fill="none" ${attrs}/>`); };
+    const xsr = r.pts.map((p) => p[0]), ysr = r.pts.map((p) => p[1]), bx = [Math.min(...xsr) - 40, Math.min(...ysr) - 40, Math.max(...xsr) + 40, Math.max(...ysr) + 40];
+    const near = zones.filter((z, i) => xs[i].p[0] > bx[0] && xs[i].p[0] < bx[2] && xs[i].p[1] > bx[1] && xs[i].p[1] < bx[3]);
+    const paint = (lines, attrs) => { for (const l of near.length ? cutLines("diff", lines, near) : lines) add("paint", `<path d="${pathOf(l)}" fill="none" ${attrs}/>`); };
     if (k === "av" || k === "blvd") {
       const med = k === "blvd" ? 5 : 2;
       paint([r.pts], `stroke="${k === "blvd" ? "#22382a" : "#3b3e48"}" stroke-width="${2 * med}"`);
