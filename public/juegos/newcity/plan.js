@@ -4,7 +4,7 @@
    across, or turning around a corner); the river becomes the elevated highway; every tile side is a local street,
    so the city has a grid; cities become business districts (glass towers), fields become residential blocks,
    hermitages become parks, stars (Comarca's shields) a landmark tower. */
-import { TILES } from "../comarca/rules.js?v=1795907420";
+import { TILES } from "../comarca/rules.js?v=1795908770";
 
 export const TU = 240;          // city units per tile
 export const M = 40;            // margin around the board, in city units
@@ -192,24 +192,25 @@ function crosses(p, q, lines) {
 /* ---------- the zoning map: the game's parts drawn the same way on the city and on the tile in your hand ---------- */
 // districts in cyan (their outline only where they meet the rest of the tile, so districts across tiles read as one),
 // avenues as a warm line, parks in green. strong: the tile you are placing
-export const ZONE = { city: "#5fd0ff", road: "#ffc46b", park: "#6fe39a" };
+// neutral white, never a player's color: what nobody holds is dashed white; what someone holds is drawn in their color
+export const ZONE = { city: "#eef2fb", road: "#eef2fb", park: "#eef2fb" };
 export function zoneMap(k, r = 0, strong = false) {
   const def = TILES[k], T = (p) => rot(p, r), P = (p) => T(p).map((v) => v.toFixed(1)).join(",");
   const onEdge = (a, b) => (a[0] === b[0] && (a[0] === 0 || a[0] === 100)) || (a[1] === b[1] && (a[1] === 0 || a[1] === 100));
   let s = "";
   for (const f of def.f) if (f.t === "city") {
     const pts = cityShape(f.s);
-    s += `<polygon points="${pts.map(P).join(" ")}" fill="${ZONE.city}" fill-opacity="${strong ? 0.28 : 0.1}"/>`;
+    s += `<polygon points="${pts.map(P).join(" ")}" fill="${ZONE.city}" fill-opacity="${strong ? 0.22 : 0.05}"/>`;
     let d = "";
     for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (!onEdge(a, b)) d += `M${P(a)}L${P(b)}`; }
-    s += `<path d="${d}" stroke="${ZONE.city}" stroke-width="${strong ? 2.6 : 1.6}" stroke-opacity="${strong ? 1 : 0.75}" fill="none" stroke-linecap="round"/>`;
+    s += `<path d="${d}" stroke="${ZONE.city}" stroke-width="${strong ? 2.6 : 1.4}" stroke-opacity="${strong ? 1 : 0.6}" stroke-dasharray="${strong ? "none" : "4 3"}" fill="none" stroke-linecap="round"/>`;
     if (f.shield) s += `<g transform="translate(${T(f.a).join(" ")})"><path d="M0,-7 L2,-2 L7,-2 L3,1.5 L4.5,7 L0,3.8 L-4.5,7 L-3,1.5 L-7,-2 L-2,-2Z" fill="#ffd27a" stroke="#3a2a10" stroke-width=".8"/></g>`;
   }
-  if (PARK[k]) { const a = T(PARK[k].slice(0, 2)), b = T(PARK[k].slice(2)); s += `<rect x="${Math.min(a[0], b[0]) + 3}" y="${Math.min(a[1], b[1]) + 3}" width="${Math.abs(b[0] - a[0]) - 6}" height="${Math.abs(b[1] - a[1]) - 6}" rx="6" fill="${ZONE.park}" fill-opacity="${strong ? 0.25 : 0.08}" stroke="${ZONE.park}" stroke-width="${strong ? 2.6 : 1.6}" stroke-opacity="${strong ? 1 : 0.75}"/>`; }
+  if (PARK[k]) { const a = T(PARK[k].slice(0, 2)), b = T(PARK[k].slice(2)); s += `<rect x="${Math.min(a[0], b[0]) + 3}" y="${Math.min(a[1], b[1]) + 3}" width="${Math.abs(b[0] - a[0]) - 6}" height="${Math.abs(b[1] - a[1]) - 6}" rx="6" fill="${ZONE.park}" fill-opacity="${strong ? 0.2 : 0.04}" stroke="${ZONE.park}" stroke-width="${strong ? 2.6 : 1.4}" stroke-opacity="${strong ? 1 : 0.6}" stroke-dasharray="${strong ? "none" : "4 3"}"/>`; const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; s += [[-9, 3], [0, -5], [9, 3]].map(([dx, dy]) => `<circle cx="${c[0] + dx}" cy="${c[1] + dy}" r="${strong ? 6 : 4}" fill="none" stroke="${ZONE.park}" stroke-width="1.4" stroke-opacity="${strong ? 1 : 0.6}"/>`).join(""); }
   for (const rt of routes(def)) {
     if (rt.kind === "hwy") continue;
     const d = "M" + rt.pts.map(P).join(" L");
-    s += `<path d="${d}" stroke="${ZONE.road}" stroke-width="${strong ? 4 : 2.2}" stroke-opacity="${strong ? 1 : 0.7}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<path d="${d}" stroke="${ZONE.road}" stroke-width="${strong ? 3.6 : 1.6}" stroke-opacity="${strong ? 1 : 0.55}" stroke-dasharray="${strong ? "none" : "3 4"}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
   return s;
 }
