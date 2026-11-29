@@ -268,7 +268,17 @@ function zoomAt(f, px, py) { const [wx, wy] = toWorld(px, py); cam.z *= f; clamp
 let sel = null;
 let toastT;
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); };
-const unitAt = (x, y) => { let best = null, bd = 1e9; for (const u of units) { const r = u.type === "arca" ? 40 * KS : u.type === "astillero" ? 26 * KS : TYPES[u.type].struct ? (TYPES[u.type].r * KS) + 4 : 13, d = Math.hypot(u.x - x, u.y - y); if (d < r && d < bd) { bd = d; best = u; } } return best; };
+// what was tapped: a generous ring round every machine, never smaller than a fingertip on screen,
+// and when two are near, the one the tap is relatively closest to
+const unitAt = (x, y) => {
+  const finger = 30 / cam.z; let best = null, bs = 1e9;
+  for (const u of units) {
+    const body = u.type === "arca" ? 40 * KS : u.type === "astillero" ? 30 * KS : TYPES[u.type].struct ? TYPES[u.type].r * KS + 4 : 16 * KS;
+    const r = Math.max(body + 8, finger), d = Math.hypot(u.x - x, u.y - y), s = d / r;
+    if (s < 1 && s < bs) { bs = s; best = u; }
+  }
+  return best;
+};
 const depoAt = (x, y) => DEPOS.find((d) => d.found && (d.mat === "alimentos" ? Math.hypot((d.x - x) / d.r, (d.y - y) / (d.r * 0.85)) < 1.1 : false) || d.found && Math.hypot(d.x - x, d.y - y) < d.r + 6 || (d.mat !== "alimentos" && Math.hypot(d.x - 8 - x, d.y - 20 - y) < d.r + 10));
 // can a building stand here? explored, flat, dry, reachable, and not on top of anything
 function canPlace(type, x, y) {
@@ -298,7 +308,7 @@ function tap(x, y) {
   { const s = unitAt(x, y); if (s && sel && TYPES[sel.type].builder && TYPES[s.type].struct && !s.done) { sendBuilder(sel, s); toast("Autómata → ayudar en la obra"); return; } }
   const u = unitAt(x, y);
   // a tap on a machine selects it, unless a machine is already selected and the tap is meant for a deposit under it
-  if (u && u !== sel && (!sel || !TYPES[sel.type].speed || !depoAt(x, y) || Math.hypot(u.x - x, u.y - y) < 8)) { sel = u; panel(); return; }
+  if (u && u !== sel && (!sel || !TYPES[sel.type].speed || !depoAt(x, y) || Math.hypot(u.x - x, u.y - y) < Math.max(18 * KS, 22 / cam.z))) { sel = u; panel(); return; }
   if (!sel) { const d = depoAt(x, y); if (d) toast(`${MAT[d.mat].n}${d.deep ? " · veta profunda" : ""}: toca una máquina y luego aquí`); return; }
   const t = TYPES[sel.type];
   if (!t.speed) { sel = null; buildMode = null; panel(); return; }
