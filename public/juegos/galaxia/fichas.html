@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080c">
+<title>Galaxia · Fichas de unidades</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07080c;color:#f1e9dc;font-family:'Chakra Petch',system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 10px 40px;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 0%,#1a1610,#07080c 60%) fixed}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:3px;font-size:19px;margin:4px 2px 2px;color:#ff9f2e}
+.sub{color:#9a8f80;font-size:13px;margin:0 2px 10px;line-height:1.5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:#b9ae9e;margin:0 2px 8px}
+.legend b{color:#ff9f2e;font-family:Orbitron,sans-serif;font-size:10px;letter-spacing:1px}
+.lbl{font-family:Orbitron,sans-serif;font-size:11px;letter-spacing:3px;color:#ff9f2e;text-transform:uppercase;font-weight:800;margin:24px 2px 8px}
+.p{background:linear-gradient(160deg,rgba(32,28,22,.95),rgba(12,13,17,.95));clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 0 0 1px rgba(255,159,46,.35)}
+.unit{padding:10px 10px 12px;margin-bottom:10px}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 2px 4px}
+.n{font-family:Orbitron,sans-serif;font-weight:800;letter-spacing:2px;font-size:15px;text-transform:uppercase}
+.r{font-size:10px;letter-spacing:2px;color:#59d8ff;text-transform:uppercase;font-weight:700}
+.st{font-size:11.5px;color:#9a8f80;margin:0 2px 8px;line-height:1.45}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lv.one{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.mk{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mk svg{width:100%;height:150px;display:block;background:radial-gradient(circle at 50% 45%,#2b2620,#121214 75%)}
+.mk .t{font-family:Orbitron,sans-serif;font-size:10px;letter-spacing:2px;font-weight:800;color:#ff9f2e}
+.mk .t.m3{color:#59d8ff}
+.mk .d{font-size:12px;color:#b9ae9e;line-height:1.38}
+.bombs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bomb{padding:10px}
+.bomb svg{width:100%;height:110px;display:block;background:radial-gradient(circle at 50% 45%,#2b2620,#121214 75%)}
+.bomb .n{font-size:13px;margin-top:6px}
+.bomb .d{font-size:12px;color:#b9ae9e;line-height:1.38;margin-top:2px}
+.bomb .c{font-size:11px;color:#9a8f80;margin-top:4px}
+@media (max-width:560px){.mk svg{height:110px}.mk .d{font-size:11.5px}}
+</style>
+</head>
+<body><div class="wrap">
+<h1>GALAXIA · FICHAS</h1>
+<p class="sub">Humanos, versión militar. Cada unidad en sus tres niveles de R&amp;D: Mk I al fabricarla, Mk II y Mk III tras investigar en el Laboratorio. Vistas desde arriba, como en el juego; las tres de cada fila están a la misma escala.</p>
+<div class="legend"><span><b>MK II</b> un galón ámbar</span><span><b>MK III</b> dos galones y una estrella celeste</span><span>Celeste: energía y escudos · Violeta: plasma e iridio · Verde: reparación</span></div>
+<div id="list"></div>
+<div class="lbl">Bombas</div>
+<p class="sub">Se fabrican en el Astillero y se cargan en el Halcón de combate (1) o en el Carguero (3).</p>
+<div class="bombs" id="bombs"></div>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+<script type="module">
+import { UNIT_DEFS } from "./units.js?v=14";
+import { WAR_DEFS, CATALOG, BOMBS, bombs, drawLevel } from "./war.js?v=1";
+document.getElementById("defs").innerHTML = UNIT_DEFS + WAR_DEFS;
+const list = document.getElementById("list");
+const NS = "http://www.w3.org/2000/svg";
+for (const grp of CATALOG) {
+  list.insertAdjacentHTML("beforeend", `<div class="lbl">${grp.group}</div>`);
+  for (const u of grp.units) {
+    const lv = u.lv.map((d, i) => d && { d, i: i + 1 }).filter(Boolean);
+    const el = document.createElement("div"); el.className = "p unit";
+    el.innerHTML = `<div class="head"><span class="r">${u.role}</span><span class="n">${u.name}</span></div><div class="st">${u.stats}</div>
+      <div class="lv${lv.length === 1 ? " one" : ""}">${lv.map(({ d, i }) => `<div class="mk"><svg xmlns="${NS}"><g class="u">${drawLevel(u, i)}</g></svg><div class="t${i === 3 ? " m3" : ""}">MK ${"I".repeat(i)}</div><div class="d">${d}</div></div>`).join("")}</div>`;
+    list.appendChild(el);
+    // the same frame for the three levels, so the upgrades read at the same scale
+    const svgs = [...el.querySelectorAll("svg")];
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const s of svgs) { const b = s.querySelector(".u").getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+    const m = Math.max(x1 - x0, y1 - y0) * 0.08;
+    for (const s of svgs) s.setAttribute("viewBox", `${x0 - m} ${y0 - m} ${x1 - x0 + 2 * m} ${y1 - y0 + 2 * m}`);
+  }
+}
+const bl = document.getElementById("bombs");
+for (const b of BOMBS) {
+  const el = document.createElement("div"); el.className = "p bomb";
+  el.innerHTML = `<svg xmlns="${NS}" viewBox="-12 -12 24 24">${bombs[b.id]()}</svg><div class="n">${b.name}</div><div class="d">${b.job}</div><div class="c">${b.cost}</div>`;
+  bl.appendChild(el);
+}
+</script>
+</body></html>

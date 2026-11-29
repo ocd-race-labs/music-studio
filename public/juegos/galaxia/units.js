@@ -392,3 +392,4 @@ export const automataM = automata;
 
 const JOB_MIL = { segadora: "Seis ruedas todo terreno: cosecha los suelos fértiles.", mula: "Camión 6x6 con carga bajo red: lleva lo extraído a la bodega." };
 export const HUMANS_MIL = HUMANS.map((u) => ({ ...u, job: JOB_MIL[u.id] || u.job, draw: { arca: arcaM, halcon: halconM, perforadora: perforadoraM, taladro: taladroM, segadora: segadoraM, automata: automataM, mula: mulaM, astillero: astilleroM }[u.id] }));
+export { f, shadow, blink, dot, track, wheel, vents, bolts, scuffs, stencil, jerry, redPulse, rollbar, net, sandbags, military };
