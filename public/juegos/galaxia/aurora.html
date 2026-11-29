@@ -312,7 +312,7 @@ function startSite() {
 function sendBuilder(u, s) {
   u.job = null; u.site = s; const a = Math.random() * 6.283, rr = (TYPES[s.type].r * KS) + 8;
   if (!go(u, s.x + Math.cos(a) * rr, s.y + Math.sin(a) * rr * 0.8, "toBuild")) { toast("No hay camino hasta la obra"); u.site = null; }
-  panel();
+  release();
 }
 function tap(x, y) {
   if (buildMode) { buildMode.x = x; buildMode.y = y; buildMode.ok = canPlace(buildMode.type, x, y); panel(); return; }
@@ -329,7 +329,7 @@ function tap(x, y) {
     const spot = spotNear(d);
     order(sel, { x: spot[0], y: spot[1] }, d); toast(`${t.n} → ${MAT[d.mat].n}`); return;
   }
-  if (d && sel.type === "mula") { sel.auto = false; sel.route = d; sel.pickup = d; if (!sel.load) { const sp = pickSpot(d); go(sel, sp.x, sp.y, "fetch"); } toast(`Tolva en ruta fija: ${d.name} ⇄ base`); panel(); return; }
+  if (d && sel.type === "mula") { sel.auto = false; sel.route = d; sel.pickup = d; if (!sel.load) { const sp = pickSpot(d); go(sel, sp.x, sp.y, "fetch"); } toast(`Tolva en ruta fija: ${d.name} ⇄ base`); release(); return; }
   if (sel.type === "mula") { sel.auto = false; sel.route = null; sel.pickup = null; toast("Tolva detenida. Toca Automático para que recoja sola."); }
   order(sel, { x, y }, null);
 }
@@ -342,7 +342,8 @@ function go(u, x, y, state) {
   if (!p || !p.length) { u.state = "idle"; return false; }
   u.path = p.map(([a, b]) => ({ x: a, y: b })); u.target = u.path.shift(); u.state = state; return true;
 }
-function order(u, to, job) { u.job = job; if (!go(u, to.x, to.y, "moving")) { toast("No hay camino hasta ahí"); u.job = null; return; } marker(to.x, to.y); panel(); }
+function order(u, to, job) { u.job = job; if (!go(u, to.x, to.y, "moving")) { toast("No hay camino hasta ahí"); u.job = null; return; } marker(to.x, to.y); release(); }
+function release() { sel = null; buildMode = null; panel(); }
 let markers = [];
 const marker = (x, y) => markers.push({ x, y, t: 0 });
 
