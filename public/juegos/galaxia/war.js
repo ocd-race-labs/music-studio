@@ -372,7 +372,7 @@ export const CATALOG = [
     { id: "halconC", name: "Sable", role: "Ataque aire contra tierra", draw: sable1, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
       lv: M("Bombardero ancho: una losa pesada llevada de través entre dos motores cilíndricos, bahía con 1 bomba y cohetes en el borde de ataque.", "Más ancho, con cuatro motores cilíndricos, dos bahías con 4 bombas y más cohetes: daño 30.", "Anillo de salto dorsal, cuna con 2 bombas pesadas, bahías llenas y escudo de 60.") },
     { id: "avispa", name: "Estoque", role: "Caza aire contra aire", draw: avispaF1, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
-      lv: M("Caza cuchillo: una hoja larga y delgada de gris concreto con dos alas rectas, costura de luz ámbar en el lomo y láseres en las puntas. Caza Vigías y Cargueros.", "Monolito en cuña, armado en terrazas brutalistas como una manta vista desde arriba: la hoja corre como espina, ranuras de cañón en los bordes, escape en rendija y una herradura del anillo de salto abrazando la cola. Velocidad 80.", "La hoja atraviesa un anillo de salto doble que gira en sentidos opuestos; alas plegadas sobre el lomo y, al acelerar, desgarra el espacio dejando una singularidad oscura con estela de humo. Cadencia 0,5 s.") },
+      lv: M("Cuña triangular pequeña en dos terrazas, costura de luz en el lomo, ranuras de cañón y dos propulsores. Caza Vigías y Cargueros.", "Cuña mayor en tres terrazas brutalistas, la hoja como espina, ranuras de cañón y la herradura del anillo de salto abrazando la cola. Velocidad 80.", "Cuña alargada y afilada con la cola en dos puntas, sobre un anillo de salto doble contrarrotante; lanza al frente y, al acelerar, desgarra el espacio. Cadencia 0,5 s.") },
   ]},
   { group: "Transporte de tropas", units: [
     { id: "carguero", name: "Carguero", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
@@ -660,17 +660,14 @@ const engines = (y, w, n, len = 7) => { let s = `<rect x="${-w / 2}" y="${y}" wi
 const shoulders = (y0, y1, x, wd) => [-1, 1].map((k) => `<path d="M${k * x},${y0} L${k * (x + wd)},${y0 + 2} L${k * (x + wd)},${y1 - 1} L${k * x},${y1} Z" fill="url(#${k < 0 ? "gx-con" : "gx-con2"})" stroke="#1d1c1a" stroke-width=".3"/>` + bolts([[k * (x + wd * .5), y0 + 2], [k * (x + wd * .5), y1 - 1.6]])).join("");
 
 function avispaF1() {
-  let s = shadow("M0,-26 L7,6 L15,7 L15,12 L5,20 L-5,20 L-15,12 L-15,7 L-7,6 Z", 5, 7, 0.32);
-  s += engines(15, 7, 2, 7);
-  // thick straight wings with root fairings
-  s += `<path d="M-3.4,3 L-15,6.4 L-15.4,11.6 L-3.4,12.4 Z" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".35"/><path d="M3.4,3 L15,6.4 L15.4,11.6 L3.4,12.4 Z" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35"/>`;
-  s += `<path d="M-15,6.4 L-15.4,11.6 L-13.6,11.7 L-13.4,6.8 Z M15,6.4 L15.4,11.6 L13.6,11.7 L13.4,6.8 Z" fill="#262624"/>`;
-  s += blade(26, 13, 4.4, 3) + shoulders(-6, 9, 3.2, 1.6);
-  s += seam("M0,-22 L0,13") + seam("M-13.2,8.6 L-4.4,6.4 M13.2,8.6 L4.4,6.4", .28, 3);
-  s += `<path d="M-1,-15.6 L1,-15.6 L1.5,-8.4 L-1.5,-8.4 Z" fill="#0b0b0a"/><path d="M-.6,-15 L.6,-15 L.9,-9.2 L-.9,-9.2 Z" fill="url(#gx-visor)"/>`;
-  for (const k of [-1, 1]) s += `<rect x="${k * 14.4 - .6}" y="2.4" width="1.2" height="4.4" fill="#1d1c1a"/>` + glow(k * 14.4, 2.2, .9, "gx-orange", .6);
-  s += stencil(-1.6, 10, "E-1", 1, -90) + blink(-15.2, 12, .9, "gx-red", 1.2) + blink(15.2, 12, .9, "gx-green", 1.2);
-  return g(s);
+  // the Mk II wedge, smaller and plainer: two terraces, a spine seam, two small engines, no ring yet
+  let s = shadow("M0,-24 L13,9 L9,14 L-9,14 L-13,9 Z", 5, 7, .34);
+  for (const x of [-3.4, 3.4]) s += `<rect x="${x - 1.3}" y="11.6" width="2.6" height="2" rx=".4" fill="#0b0b0a"/>` + plume(x, 13.4, 1.1, 6, .22);
+  s += terr([[0, -24], [12.6, 8.6], [9.2, 13.4]], TONES.slice(0, 2));
+  s += seam("M0,-21 L0,11", .3) + seam("M-10.6,8.4 L-1,-17 M10.6,8.4 L1,-17", .25, 2.8);
+  for (const k of [-1, 1]) s += `<path d="M${k * 6.2},-6 L${k * 8},-1.6 L${k * 7.2},-1.4 L${k * 5.6},-5.6 Z" fill="#0b0b0a"/>` + glow(k * 6.8, -4, .8, "gx-orange", .8);
+  s += `<path d="M-.8,-15 L.8,-15 L1.1,-10 L-1.1,-10 Z" fill="#0b0b0a"/><path d="M-.45,-14.4 L.45,-14.4 L.7,-10.6 L-.7,-10.6 Z" fill="url(#gx-visor)"/>`;
+  return g(s + stencil(0, 7.4, "E-1", .9) + blink(-12.6, 9.4, .8, "gx-red", 1.2) + blink(12.6, 9.4, .8, "gx-green", 1.2));
 }
 
 function avispaF2() {
@@ -708,27 +705,25 @@ function avispaF2() {
 // ways, so their spin cancels and the hull is not twisted; spinning them up is what charges the jump.
 const ringS = (r, w, dash) => `<circle cx="0" cy="0" r="${r}" fill="none" stroke="url(#gx-con2)" stroke-width="${w}"/><circle cx="0" cy="0" r="${r}" fill="none" stroke="#d6d2ca" stroke-width="${w * .35}" stroke-dasharray="${dash}" opacity=".8"/><circle cx="0" cy="0" r="${r}" fill="none" stroke="#ffb347" stroke-width=".22" stroke-dasharray="1 ${dash.split(" ")[0] * 2}" opacity=".9"/>`;
 export const F3 = {
-  RING_Y: 6,
-  wake: () => `<circle cx="0" cy="38" r="4.8" fill="url(#gx-sing)"><animate attributeName="r" values="4;5.8;4" dur="1.6s" repeatCount="indefinite"/></circle>` +
-    Array.from({ length: 5 }, (_, i) => `<circle cx="${(i % 2 ? 1 : -1) * (.6 + i * .3)}" cy="${33 + i * 3.4}" r="${1.8 + i * .5}" fill="#8a8578" opacity=".3" filter="url(#gx-blur)"><animate attributeName="opacity" values=".35;.05;.35" dur="${1.6 + i * .3}s" repeatCount="indefinite"/></circle>`).join(""),
+  RING_Y: 4,
+  wake: () => `<circle cx="0" cy="34" r="4.8" fill="url(#gx-sing)"><animate attributeName="r" values="4;5.8;4" dur="1.6s" repeatCount="indefinite"/></circle>` +
+    Array.from({ length: 5 }, (_, i) => `<circle cx="${(i % 2 ? 1 : -1) * (.6 + i * .3)}" cy="${29 + i * 3.4}" r="${1.8 + i * .5}" fill="#8a8578" opacity=".3" filter="url(#gx-blur)"><animate attributeName="opacity" values=".35;.05;.35" dur="${1.6 + i * .3}s" repeatCount="indefinite"/></circle>`).join(""),
   outer: () => ringS(22, 5, "6 1.6"),
   inner: () => ringS(15.6, 3.6, "4 1.2"),
   stator: () => `<circle cx="0" cy="0" r="25" fill="url(#gx-ion)" opacity=".12"/>` + [45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 21).toFixed(2)}" y2="${(sn * 21).toFixed(2)}" stroke="#262624" stroke-width="2.2"/><rect x="${(c * 15.6 - 1.8).toFixed(2)}" y="${(sn * 15.6 - 1.8).toFixed(2)}" width="3.6" height="3.6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3" transform="rotate(${a} ${(c * 15.6).toFixed(2)} ${(sn * 15.6).toFixed(2)})"/><rect x="${(c * 22 - 2.4).toFixed(2)}" y="${(sn * 22 - 2.4).toFixed(2)}" width="4.8" height="4.8" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35" transform="rotate(${a} ${(c * 22).toFixed(2)} ${(sn * 22).toFixed(2)})"/>`; }).join(""),
   body: () => {
-    let s = blade(34, 22, 5.8, 3.6);
-    for (const k of [-1, 1]) {
-      s += `<path d="M${k * .8},-13 L${k * 5.2},-9 L${k * 5.6},18 L${k * .8},20 Z" fill="url(#${k < 0 ? "gx-con" : "gx-con2"})" stroke="#1d1c1a" stroke-width=".35"/>`;
-      s += `<path d="M${k * .9},-12 L${k * .9},19" stroke="#1d1c1a" stroke-width=".3" stroke-dasharray=".8 .5"/>` + seam(`M${k * 3.4},-8 L${k * 3.6},16`, .28, 2.2 + k * .4) + bolts([[k * 3.2, -10], [k * 4.4, 18]]);
-    }
-    s += seam("M0,-31 L0,-14", .35);
-    s += `<path d="M-1.1,-25 L1.1,-25 L1.6,-17 L-1.6,-17 Z" fill="#0b0b0a"/><path d="M-.65,-24.3 L.65,-24.3 L1,-17.8 L-1,-17.8 Z" fill="url(#gx-visor)"/>`;
-    s += `<rect x="-.6" y="-42" width="1.2" height="8" fill="#1d1c1a"/><rect x="-.35" y="-42" width=".7" height="8" fill="#ffb347" opacity=".85"><animate attributeName="height" values="0;8;8;0" keyTimes="0;.6;.9;1" dur="1.4s" repeatCount="indefinite"/></rect>` + glow(0, -42.4, 1.5, "gx-orange", .4);
-    return s + stencil(-3, 21, "E-3", 1, -90) + badge(0, 6, 3, .7);
+    // the wedge drawn out long and sharp, its trailing edge notched into two swept tips
+    let s = terr([[0, -40], [7.6, -14], [20, 11], [14, 15], [5, 10.6]], TONES);
+    s += seam("M0,-37 L0,8", .35) + seam("M-16.6,10.6 L-1.4,-33 M16.6,10.6 L1.4,-33", .28, 2.6) + seam("M-12,12.6 L-5,9.4 M12,12.6 L5,9.4", .25, 3.2);
+    for (const k of [-1, 1]) s += `<path d="M${k * 9},-10 L${k * 12.4},-2.4 L${k * 11.4},-2 L${k * 8.2},-9.4 Z" fill="#0b0b0a"/>` + glow(k * 10, -6.6, 1, "gx-orange", .7);
+    s += `<path d="M-1,-29 L1,-29 L1.4,-21 L-1.4,-21 Z" fill="#0b0b0a"/><path d="M-.6,-28.3 L.6,-28.3 L.9,-21.8 L-.9,-21.8 Z" fill="url(#gx-visor)"/>`;
+    s += `<rect x="-.6" y="-48" width="1.2" height="8" fill="#1d1c1a"/><rect x="-.35" y="-48" width=".7" height="8" fill="#ffb347" opacity=".85"><animate attributeName="height" values="0;8;8;0" keyTimes="0;.6;.9;1" dur="1.4s" repeatCount="indefinite"/></rect>` + glow(0, -48.4, 1.5, "gx-orange", .4);
+    return s + stencil(0, 6, "E-3", 1) + badge(0, -4, 3, .7);
   },
-  engines: () => engines(25, 10, 3, 6),
+  engines: () => [-3.6, 3.6].map((x) => `<rect x="${x - 1.4}" y="9.6" width="2.8" height="2.2" rx=".4" fill="#0b0b0a"/>` + plume(x, 11.6, 1.3, 7, .2)).join(""),
 };
 function avispaF3() {
-  let s = shadow("M-24,-18 h48 v48 h-48z M-5,-34 h10 v66 h-10z", 6, 8, 0.32) + F3.wake() + F3.engines();
+  let s = shadow("M0,-40 L20,11 L14,16 L-14,16 L-20,11 Z M-24,-20 h48 v48 h-48z", 6, 8, 0.3) + F3.wake() + F3.engines();
   s += `<g transform="translate(0 ${F3.RING_Y})">${spin(0, 0, F3.outer(), 10)}${spin(0, 0, F3.inner(), 7).replace('to="360 0 0"', 'to="-360 0 0"')}${F3.stator()}</g>`;
   return g(s + F3.body());
 }
