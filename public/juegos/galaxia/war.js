@@ -17,7 +17,7 @@ export const WAR_DEFS = `
 <linearGradient id="gx-con" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6d2ca"/><stop offset=".45" stop-color="#8f8b83"/><stop offset="1" stop-color="#3b3a37"/></linearGradient>
 <linearGradient id="gx-con2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a7770"/><stop offset="1" stop-color="#262624"/></linearGradient>
 <radialGradient id="gx-sing" r=".5"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000"/><stop offset=".7" stop-color="#ffb347"/><stop offset=".85" stop-color="#ff9f2e" stop-opacity=".35"/><stop offset="1" stop-color="#ff9f2e" stop-opacity="0"/></radialGradient>
-<radialGradient id="gx-ion" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#bff3ff"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".35"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>`;
+<radialGradient id="gx-bfire" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#9fe6ff"/><stop offset=".7" stop-color="#2f8cff" stop-opacity=".45"/><stop offset="1" stop-color="#1f5cff" stop-opacity="0"/></radialGradient><radialGradient id="gx-ion" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#bff3ff"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".35"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>`;
 
 const g = (s) => `<g>${s}</g>`;
 const hull = (d, fill = "url(#gx-sand)") => `<path d="${d}" fill="${fill}" stroke="#2b2418" stroke-width=".4" stroke-linejoin="round"/>`;
@@ -704,28 +704,45 @@ function avispaF2() {
 // bolted to the hull hold an outer race; the rings ride in it on magnetic bearings). The two rings turn opposite
 // ways, so their spin cancels and the hull is not twisted; spinning them up is what charges the jump.
 const ringS = (r, w, dash) => `<circle cx="0" cy="0" r="${r}" fill="none" stroke="url(#gx-con2)" stroke-width="${w}"/><circle cx="0" cy="0" r="${r}" fill="none" stroke="#d6d2ca" stroke-width="${w * .35}" stroke-dasharray="${dash}" opacity=".8"/><circle cx="0" cy="0" r="${r}" fill="none" stroke="#ffb347" stroke-width=".22" stroke-dasharray="1 ${dash.split(" ")[0] * 2}" opacity=".9"/>`;
+// Mk III is the flagship: bigger, in a deep blue hull with cyan light lines, pushed by a heavy engine block
+const TONES_B = [["#3d5c82", "#18273b"], ["#55799f", "#22364f"], ["#7d9fc4", "#30496a"]];
+const seamB = (d, w = .3, dur = 2.4) => seam(d, w, dur).replace('stroke="#ffb347"', 'stroke="#7fd8ff"');
+const plumeB = (x, y, w, len, dur = .22) => plume(x, y, w, len, dur).replace("gx-fire", "gx-bfire");
+const ringSB = (r, w, dash) => ringS(r, w, dash).replace('stroke="#ffb347"', 'stroke="#7fd8ff"').replace('stroke="#d6d2ca"', 'stroke="#b9d3ea"');
 export const F3 = {
   RING_Y: 4,
-  wake: () => `<circle cx="0" cy="34" r="4.8" fill="url(#gx-sing)"><animate attributeName="r" values="4;5.8;4" dur="1.6s" repeatCount="indefinite"/></circle>` +
-    Array.from({ length: 5 }, (_, i) => `<circle cx="${(i % 2 ? 1 : -1) * (.6 + i * .3)}" cy="${29 + i * 3.4}" r="${1.8 + i * .5}" fill="#8a8578" opacity=".3" filter="url(#gx-blur)"><animate attributeName="opacity" values=".35;.05;.35" dur="${1.6 + i * .3}s" repeatCount="indefinite"/></circle>`).join(""),
-  outer: () => ringS(22, 5, "6 1.6"),
-  inner: () => ringS(15.6, 3.6, "4 1.2"),
-  stator: () => `<circle cx="0" cy="0" r="25" fill="url(#gx-ion)" opacity=".12"/>` + [45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 21).toFixed(2)}" y2="${(sn * 21).toFixed(2)}" stroke="#262624" stroke-width="2.2"/><rect x="${(c * 15.6 - 1.8).toFixed(2)}" y="${(sn * 15.6 - 1.8).toFixed(2)}" width="3.6" height="3.6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3" transform="rotate(${a} ${(c * 15.6).toFixed(2)} ${(sn * 15.6).toFixed(2)})"/><rect x="${(c * 22 - 2.4).toFixed(2)}" y="${(sn * 22 - 2.4).toFixed(2)}" width="4.8" height="4.8" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35" transform="rotate(${a} ${(c * 22).toFixed(2)} ${(sn * 22).toFixed(2)})"/>`; }).join(""),
+  wake: () => `<circle cx="0" cy="60" r="5.4" fill="url(#gx-sing)"><animate attributeName="r" values="4.4;6.4;4.4" dur="1.6s" repeatCount="indefinite"/></circle>` +
+    Array.from({ length: 5 }, (_, i) => `<circle cx="${(i % 2 ? 1 : -1) * (.6 + i * .3)}" cy="${54 + i * 3.4}" r="${2 + i * .6}" fill="#7a8796" opacity=".3" filter="url(#gx-blur)"><animate attributeName="opacity" values=".35;.05;.35" dur="${1.6 + i * .3}s" repeatCount="indefinite"/></circle>`).join(""),
+  outer: () => ringSB(22, 5, "6 1.6"),
+  inner: () => ringSB(15.6, 3.6, "4 1.2"),
+  stator: () => `<circle cx="0" cy="0" r="25" fill="url(#gx-ion)" opacity=".16"/>` + [45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 21).toFixed(2)}" y2="${(sn * 21).toFixed(2)}" stroke="#1a2230" stroke-width="2.2"/><rect x="${(c * 15.6 - 1.8).toFixed(2)}" y="${(sn * 15.6 - 1.8).toFixed(2)}" width="3.6" height="3.6" fill="#22364f" stroke="#0e1520" stroke-width=".3" transform="rotate(${a} ${(c * 15.6).toFixed(2)} ${(sn * 15.6).toFixed(2)})"/><rect x="${(c * 22 - 2.4).toFixed(2)}" y="${(sn * 22 - 2.4).toFixed(2)}" width="4.8" height="4.8" fill="#30496a" stroke="#0e1520" stroke-width=".35" transform="rotate(${a} ${(c * 22).toFixed(2)} ${(sn * 22).toFixed(2)})"/>`; }).join(""),
   body: () => {
     // the wedge drawn out long and sharp, its trailing edge notched into two swept tips
-    let s = terr([[0, -40], [7.6, -14], [20, 11], [14, 15], [5, 10.6]], TONES);
-    s += seam("M0,-37 L0,8", .35) + seam("M-16.6,10.6 L-1.4,-33 M16.6,10.6 L1.4,-33", .28, 2.6) + seam("M-12,12.6 L-5,9.4 M12,12.6 L5,9.4", .25, 3.2);
-    for (const k of [-1, 1]) s += `<path d="M${k * 9},-10 L${k * 12.4},-2.4 L${k * 11.4},-2 L${k * 8.2},-9.4 Z" fill="#0b0b0a"/>` + glow(k * 10, -6.6, 1, "gx-orange", .7);
+    let s = terr([[0, -40], [7.6, -14], [20, 11], [14, 15], [5, 10.6]], TONES_B);
+    s += seamB("M0,-37 L0,8", .35) + seamB("M-16.6,10.6 L-1.4,-33 M16.6,10.6 L1.4,-33", .28, 2.6) + seamB("M-12,12.6 L-5,9.4 M12,12.6 L5,9.4", .25, 3.2);
+    for (const k of [-1, 1]) s += `<path d="M${k * 9},-10 L${k * 12.4},-2.4 L${k * 11.4},-2 L${k * 8.2},-9.4 Z" fill="#0b0b0a"/>` + glow(k * 10, -6.6, 1, "gx-ion", .7);
     s += `<path d="M-1,-29 L1,-29 L1.4,-21 L-1.4,-21 Z" fill="#0b0b0a"/><path d="M-.6,-28.3 L.6,-28.3 L.9,-21.8 L-.9,-21.8 Z" fill="url(#gx-visor)"/>`;
-    s += `<rect x="-.6" y="-48" width="1.2" height="8" fill="#1d1c1a"/><rect x="-.35" y="-48" width=".7" height="8" fill="#ffb347" opacity=".85"><animate attributeName="height" values="0;8;8;0" keyTimes="0;.6;.9;1" dur="1.4s" repeatCount="indefinite"/></rect>` + glow(0, -48.4, 1.5, "gx-orange", .4);
+    s += `<rect x="-.6" y="-48" width="1.2" height="8" fill="#131b26"/><rect x="-.35" y="-48" width=".7" height="8" fill="#7fd8ff" opacity=".9"><animate attributeName="height" values="0;8;8;0" keyTimes="0;.6;.9;1" dur="1.4s" repeatCount="indefinite"/></rect>` + glow(0, -48.4, 1.5, "gx-ion", .5);
     return s + stencil(0, 6, "E-3", 1) + badge(0, -4, 3, .7);
   },
-  engines: () => [-3.6, 3.6].map((x) => `<rect x="${x - 1.4}" y="9.6" width="2.8" height="2.2" rx=".4" fill="#0b0b0a"/>` + plume(x, 11.6, 1.3, 7, .2)).join(""),
+  engines: () => {
+    // a heavy stern block with three big nozzles, flanked by two nacelles; it reaches past the rings, with long
+    // blue-white ion plumes
+    let s = "";
+    for (const k of [-1, 1]) {
+      const x = k * 11.4;
+      s += `<path d="M${x - 2.6},6 L${x + 2.6},6 L${x + 3},24 L${x - 3},24 Z" fill="${k < 0 ? "#55799f" : "#22364f"}" stroke="#0e1520" stroke-width=".4"/><rect x="${x - 3}" y="19" width="6" height="1.2" fill="#0e1520"/>` + seamB(`M${x},8 L${x},17`, .28, 2.2) + bolts([[x, 21.8]]);
+      s += `<rect x="${x - 2.4}" y="23.4" width="4.8" height="2.2" rx=".5" fill="#05070a"/>` + plumeB(x, 25.4, 2.6, 20, .2);
+    }
+    s += `<path d="M-7,10 L7,10 L10.4,26 L-10.4,26 Z" fill="#22364f" stroke="#0e1520" stroke-width=".45"/><path d="M-7,10 L0,10 L0,26 L-10.4,26 Z" fill="#3d5c82"/>` + seamB("M-8.4,17 L8.4,17 M-9.6,22.4 L9.6,22.4", .3, 3) + bolts([[-6, 19.6], [6, 19.6]]);
+    for (const x of [-5.8, 0, 5.8]) s += `<rect x="${x - 2.5}" y="25.4" width="5" height="2.6" rx=".6" fill="#05070a" stroke="#0e1520" stroke-width=".3"/>` + plumeB(x, 28, 2.9, x ? 24 : 30, .18);
+    return s;
+  },
 };
 function avispaF3() {
-  let s = shadow("M0,-40 L20,11 L14,16 L-14,16 L-20,11 Z M-24,-20 h48 v48 h-48z", 6, 8, 0.3) + F3.wake() + F3.engines();
-  s += `<g transform="translate(0 ${F3.RING_Y})">${spin(0, 0, F3.outer(), 10)}${spin(0, 0, F3.inner(), 7).replace('to="360 0 0"', 'to="-360 0 0"')}${F3.stator()}</g>`;
-  return g(s + F3.body());
+  let s = shadow("M0,-40 L20,11 L11,26 L-11,26 L-20,11 Z M-24,-20 h48 v48 h-48z", 6, 8, 0.3) + F3.wake();
+  s += `<g transform="translate(0 ${F3.RING_Y})">${spin(0, 0, F3.outer(), 10)}${spin(0, 0, F3.inner(), 7).replace('to="360 0 0"', 'to="-360 0 0"')}${F3.stator()}</g>` + F3.engines();
+  return g(`<g transform="scale(1.3)">${s + F3.body()}</g>`);
 }
 
 /* ================= the rest of the human spacecraft, same Foundation-inspired language ================= */

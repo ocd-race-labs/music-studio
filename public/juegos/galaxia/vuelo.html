@@ -25,8 +25,8 @@ svg{position:fixed;inset:0;width:100%;height:100%;display:block}
   <g id="world">
     <g id="ship">
       <g id="shadowS"></g>
-      <g id="eng"></g>
       <g id="rings"><g id="ro"></g><g id="ri"></g><g id="blur" opacity="0"></g><g id="stator"></g><circle id="core" r="10" fill="url(#gx-ion)" opacity="0"/></g>
+      <g id="eng"></g>
       <g id="body"></g>
     </g>
   </g>
@@ -37,7 +37,7 @@ svg{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="meters"><div>GIRO ANILLOS<div class="bar"><i id="m1"></i></div></div><div>CARGA DE SALTO<div class="bar"><i id="m2"></i></div></div></div>
 <script type="module">
 import { UNIT_DEFS } from "./units.js?v=14";
-import { WAR_DEFS, F3 } from "./war.js?v=19";
+import { WAR_DEFS, F3 } from "./war.js?v=20";
 const $ = (id) => document.getElementById(id);
 $("defs").innerHTML = UNIT_DEFS + WAR_DEFS + `<filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>`;
 $("eng").innerHTML = F3.engines();

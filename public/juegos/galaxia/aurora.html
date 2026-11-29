@@ -101,7 +101,7 @@ import { W, H, C, GW, GH, T, makePlanet, findPath, renderTile, miniImage } from 
 import { COLMENA_DEFS, criadero } from "./colmena.js?v=4";
 const P = makePlanet(11);
 import { UNIT_DEFS } from "./units.js?v=14";
-import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=19";
+import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=20";
 // every machine is drawn from its R&D sheet, at level Mk I
 const SHEET = Object.fromEntries(CATALOG.flatMap((g) => g.units).map((u) => [u.id, u]));
 const mk1 = (id) => () => drawLevel(SHEET[id], 1);
