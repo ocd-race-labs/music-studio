@@ -53,13 +53,16 @@ html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Cha
 .builds button b{font-size:12px}.builds button small{font-size:11px}
 #toast{font-size:14.5px}
 @media (min-width:700px){
-  .hud .t{font-size:20px}.hud a{font-size:26px}
-  .res b{font-size:17px}.res small{font-size:11.5px}.res i{width:12px;height:12px}
-  .panel{max-width:640px}.panel .n{font-size:18px}.panel .r{font-size:12.5px}.panel .s{font-size:17px}.panel .h{font-size:15px}
-  .builds button b{font-size:14px}.builds button small{font-size:12.5px}
-  #toast{font-size:17px;top:calc(120px + env(safe-area-inset-top))}
-  #mini{width:160px;height:200px;top:calc(110px + env(safe-area-inset-top))}
-  .zoom{top:calc(120px + env(safe-area-inset-top))}.zoom button{width:48px;height:48px;font-size:22px}
+  .hud{padding:10px 16px}
+  .hud .t{font-size:26px}.hud a{font-size:32px}.hud .row span[style]{font-size:16px!important}
+  .res{max-width:980px;gap:6px}.res div{padding:7px 4px}
+  .res b{font-size:24px}.res small{font-size:15px;letter-spacing:.5px}.res i{width:15px;height:15px;margin-bottom:4px}
+  .panel{max-width:760px;padding:16px 20px}.panel .n{font-size:24px}.panel .r{font-size:15px}.panel .s{font-size:21px;line-height:1.4}.panel .h{font-size:18px}
+  .bar{height:8px}
+  .builds{gap:10px}.builds button{padding:10px 8px}.builds button b{font-size:17px}.builds button small{font-size:15px}
+  #toast{font-size:21px;padding:12px 20px;top:calc(150px + env(safe-area-inset-top))}
+  #mini{width:200px;height:250px;top:calc(140px + env(safe-area-inset-top))}
+  .zoom{top:calc(150px + env(safe-area-inset-top))}.zoom button{width:58px;height:58px;font-size:28px}
 }
 </style>
 </head>
