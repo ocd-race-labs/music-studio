@@ -170,9 +170,10 @@ export function automata() {
   // feet, stepping in turn
   for (const [x, d] of [[-4.4, 0], [4.4, 0.4]]) s += `<g><rect x="${x - 1.4}" y="1" width="2.8" height="4.6" rx=".9" fill="#2a2e35" stroke="#000" stroke-width=".3"/><rect x="${x - 1}" y="4" width="2" height="1" fill="url(#gx-haz)"/>
     <animateTransform attributeName="transform" type="translate" values="0 1.4;0 -1.4;0 1.4" dur=".8s" begin="${d}s" repeatCount="indefinite"/></g>`;
-  // right arm: a pick that swings down on the rock
-  s += `<g><path d="M5.6,-1 L7.2,-6.4" stroke="#3f454f" stroke-width="1.5" stroke-linecap="round"/><path d="M5.4,-7.4 L9.4,-6.4 L8.6,-5.6" fill="none" stroke="#c9cdd4" stroke-width=".9" stroke-linejoin="round"/>
-    <animateTransform attributeName="transform" type="rotate" values="0 5.6 -1;-28 5.6 -1;0 5.6 -1" dur=".7s" repeatCount="indefinite"/></g>`;
+  // right arm: a stepped conical drill bit, turning
+  s += `<path d="M5.6,-1 L6.6,-5.4" stroke="#3f454f" stroke-width="1.5" stroke-linecap="round"/><rect x="5.5" y="-6.4" width="2.2" height="1.4" rx=".3" fill="url(#gx-dark)"/>`;
+  s += `<path d="M5.4,-6.4 L7.8,-6.4 L7.4,-7.6 L7.1,-7.6 L6.85,-8.7 L6.6,-10 L6.35,-8.7 L6.1,-7.6 L5.8,-7.6 Z" fill="url(#gx-hull2)" stroke="#1c1f25" stroke-width=".25" stroke-linejoin="round"/>`;
+  s += [-7.1, -8.2, -9.2].map((y, i) => `<line x1="${6.6 - (1.1 - i * 0.3)}" y1="${y}" x2="${6.6 + (1.1 - i * 0.3)}" y2="${y + 0.25}" stroke="#1c1f25" stroke-width=".3"><animate attributeName="opacity" values="1;.15;1" dur=".25s" begin="${i * 0.06}s" repeatCount="indefinite"/></line>`).join("");
   // left arm: a plasma cutter, sparking
   s += `<path d="M-5.6,-1 L-6.6,-6.6" stroke="#3f454f" stroke-width="1.5" stroke-linecap="round"/><rect x="-7.6" y="-8.4" width="2" height="2.4" rx=".4" fill="url(#gx-dark)"/>`;
   s += `<circle cx="-6.6" cy="-9" r="1.6" fill="url(#gx-fire)"><animate attributeName="r" values=".6;2;.6" dur=".25s" repeatCount="indefinite"/></circle>`;
