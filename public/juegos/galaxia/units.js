@@ -9,6 +9,8 @@ const f = (n) => Math.round(n * 100) / 100;
 export const UNIT_DEFS = `
 <linearGradient id="gx-hull" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef0f3"/><stop offset=".45" stop-color="#b4bac4"/><stop offset="1" stop-color="#5d6470"/></linearGradient>
 <linearGradient id="gx-hull2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9b0bb"/><stop offset="1" stop-color="#3f454f"/></linearGradient>
+<linearGradient id="gx-sand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3d2a8"/><stop offset=".5" stop-color="#b59a68"/><stop offset="1" stop-color="#6b5634"/></linearGradient>
+<linearGradient id="gx-olive" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a8a5c"/><stop offset="1" stop-color="#3f4128"/></linearGradient>
 <linearGradient id="gx-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a505b"/><stop offset="1" stop-color="#1c1f25"/></linearGradient>
 <linearGradient id="gx-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset=".5" stop-color="#ff9f2e"/><stop offset="1" stop-color="#b35a00"/></linearGradient>
 <radialGradient id="gx-glass" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d9fbff"/><stop offset=".35" stop-color="#59d8ff"/><stop offset="1" stop-color="#0b3550"/></radialGradient>
@@ -165,28 +167,43 @@ export function segadora() {
 
 /* ---------- 6. Autómata: works with no crew; radiation doesn't touch it ---------- */
 export function automata() {
-  // a small walking mech: two feet, broad armoured shoulders, a head with a visor, a cutter and a pick for arms
-  let s = shadow("M-6.5,-4 h13 v9 h-13z", 1.4, 2, 0.45);
-  // feet, stepping in turn
-  for (const [x, d] of [[-4.4, 0], [4.4, 0.4]]) s += `<g><rect x="${x - 1.4}" y="1" width="2.8" height="4.6" rx=".9" fill="#2a2e35" stroke="#000" stroke-width=".3"/><rect x="${x - 1}" y="4" width="2" height="1" fill="url(#gx-haz)"/>
-    <animateTransform attributeName="transform" type="translate" values="0 1.4;0 -1.4;0 1.4" dur=".8s" begin="${d}s" repeatCount="indefinite"/></g>`;
+  // a rugged little worker on tank tracks: desert-sand armour, bolted plates, a roll bar, a cutter and a drill bit
+  let s = shadow("M-8,-5 h16 v12 h-16z", 1.6, 2.2, 0.5);
+  // the running gear: two wide tracks with chunky grousers, running
+  for (const x of [-8, 5]) {
+    s += `<rect x="${x}" y="-5.4" width="3.4" height="12" rx="1.2" fill="#1a1712"/>`;
+    s += `<line x1="${x + 1.7}" y1="-5" x2="${x + 1.7}" y2="6.2" stroke="#5a5040" stroke-width="2.8" stroke-dasharray=".55 .65"><animate attributeName="stroke-dashoffset" from="0" to="-1.2" dur=".45s" repeatCount="indefinite"/></line>`;
+    s += `<rect x="${x}" y="-5.4" width="3.4" height="12" rx="1.2" fill="none" stroke="#000" stroke-opacity=".7" stroke-width=".3"/>`;
+    // the sprocket and idler, front and back
+    s += `<circle cx="${x + 1.7}" cy="-4.4" r=".9" fill="#3a3428" stroke="#000" stroke-width=".2"/><circle cx="${x + 1.7}" cy="5.2" r=".9" fill="#3a3428" stroke="#000" stroke-width=".2"/>`;
+  }
+  // dust kicked up behind the tracks
+  for (const x of [-6.3, 6.7]) s += `<circle cx="${x}" cy="8" r="1.6" fill="#c9b48a" opacity=".35" filter="url(#gx-blur)"><animate attributeName="r" values="1;2.6;1" dur=".9s" begin="${x * 0.02 + 0.2}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".45;0;.45" dur=".9s" begin="${x * 0.02 + 0.2}s" repeatCount="indefinite"/></circle>`;
   // right arm: a stepped conical drill bit, turning
-  s += `<path d="M5.6,-1 L6.6,-5.4" stroke="#3f454f" stroke-width="1.5" stroke-linecap="round"/><rect x="5.5" y="-6.4" width="2.2" height="1.4" rx=".3" fill="url(#gx-dark)"/>`;
-  s += `<path d="M5.4,-6.4 L7.8,-6.4 L7.4,-7.6 L7.1,-7.6 L6.85,-8.7 L6.6,-10 L6.35,-8.7 L6.1,-7.6 L5.8,-7.6 Z" fill="url(#gx-hull2)" stroke="#1c1f25" stroke-width=".25" stroke-linejoin="round"/>`;
-  s += [-7.1, -8.2, -9.2].map((y, i) => `<line x1="${6.6 - (1.1 - i * 0.3)}" y1="${y}" x2="${6.6 + (1.1 - i * 0.3)}" y2="${y + 0.25}" stroke="#1c1f25" stroke-width=".3"><animate attributeName="opacity" values="1;.15;1" dur=".25s" begin="${i * 0.06}s" repeatCount="indefinite"/></line>`).join("");
+  s += `<path d="M4.6,-2.4 L6.2,-6" stroke="url(#gx-olive)" stroke-width="1.6" stroke-linecap="round"/><rect x="5.1" y="-7" width="2.2" height="1.4" rx=".3" fill="url(#gx-dark)"/>`;
+  s += `<path d="M5,-7 L7.4,-7 L7,-8.2 L6.7,-8.2 L6.45,-9.3 L6.2,-10.6 L5.95,-9.3 L5.7,-8.2 L5.4,-8.2 Z" fill="url(#gx-hull2)" stroke="#1c1f25" stroke-width=".25" stroke-linejoin="round"/>`;
+  s += [-7.7, -8.8, -9.8].map((y, i) => `<line x1="${6.2 - (1.1 - i * 0.3)}" y1="${y}" x2="${6.2 + (1.1 - i * 0.3)}" y2="${y + 0.25}" stroke="#1c1f25" stroke-width=".3"><animate attributeName="opacity" values="1;.15;1" dur=".25s" begin="${i * 0.06}s" repeatCount="indefinite"/></line>`).join("");
   // left arm: a plasma cutter, sparking
-  s += `<path d="M-5.6,-1 L-6.6,-6.6" stroke="#3f454f" stroke-width="1.5" stroke-linecap="round"/><rect x="-7.6" y="-8.4" width="2" height="2.4" rx=".4" fill="url(#gx-dark)"/>`;
-  s += `<circle cx="-6.6" cy="-9" r="1.6" fill="url(#gx-fire)"><animate attributeName="r" values=".6;2;.6" dur=".25s" repeatCount="indefinite"/></circle>`;
-  for (const [dx, dy] of [[-1.6, -1.4], [1.2, -1.8], [-.4, -2.4]]) s += `<line x1="-6.6" y1="-9" x2="${-6.6 + dx}" y2="${-9 + dy}" stroke="#ffd27a" stroke-width=".25"><animate attributeName="opacity" values="1;0;1" dur=".3s" begin="${dx * 0.05 + 0.1}s" repeatCount="indefinite"/></line>`;
-  // back: the power pack with its vents and a short antenna
-  s += `<rect x="-3.4" y="1.6" width="6.8" height="3.6" rx=".8" fill="url(#gx-dark)" stroke="#000" stroke-width=".3"/>${vents(-2.6, 2.2, 5.2, 3, 0.9)}<line x1="2.6" y1="2" x2="3.6" y2="5.6" stroke="#9aa1ad" stroke-width=".3"/>`;
-  // shoulders: a broad armoured yoke, amber pads
-  s += `<path d="M-6.4,-2.6 L-4.4,-4 L4.4,-4 L6.4,-2.6 L6,1.4 L-6,1.4 Z" fill="url(#gx-hull)" stroke="#2a2e35" stroke-width=".4"/>`;
-  s += `<path d="M-6.4,-2.6 L-4.6,-3.8 L-4.2,1.4 L-6,1.4 Z" fill="url(#gx-amber)"/><path d="M6.4,-2.6 L4.6,-3.8 L4.2,1.4 L6,1.4 Z" fill="url(#gx-amber)"/>`;
-  // head: a small dome forward, its visor sweeping
-  s += `<circle cx="0" cy="-2.6" r="2.2" fill="url(#gx-hull2)" stroke="#1c1f25" stroke-width=".35"/><rect x="-1.6" y="-3.9" width="3.2" height=".9" rx=".45" fill="#0b0d11"/>`;
-  s += `<rect x="-1.5" y="-3.8" width="1" height=".7" rx=".35" fill="#59d8ff"><animate attributeName="x" values="-1.5;.5;-1.5" dur="2s" repeatCount="indefinite"/></rect>`;
-  s += `<rect x="-.6" y="0" width="1.2" height="1.2" fill="url(#gx-amber)"/>`;
+  s += `<path d="M-4.6,-2.4 L-6,-6.6" stroke="url(#gx-olive)" stroke-width="1.6" stroke-linecap="round"/><rect x="-7" y="-8.4" width="2" height="2.4" rx=".4" fill="url(#gx-dark)"/>`;
+  s += `<circle cx="-6" cy="-9" r="1.6" fill="url(#gx-fire)"><animate attributeName="r" values=".6;2;.6" dur=".25s" repeatCount="indefinite"/></circle>`;
+  for (const [dx, dy] of [[-1.6, -1.4], [1.2, -1.8], [-.4, -2.4]]) s += `<line x1="-6" y1="-9" x2="${-6 + dx}" y2="${-9 + dy}" stroke="#ffd27a" stroke-width=".25"><animate attributeName="opacity" values="1;0;1" dur=".3s" begin="${dx * 0.05 + 0.1}s" repeatCount="indefinite"/></line>`;
+  // hull: angular armour in desert sand, bolted, scuffed
+  const hull = "M-4.4,-4.4 L4.4,-4.4 L5,-2.6 L5,5 L3.6,6.4 L-3.6,6.4 L-5,5 L-5,-2.6 Z";
+  s += `<path d="${hull}" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/>`;
+  s += `<path d="M-5,-2.6 L-4.4,-4.4 L4.4,-4.4 L5,-2.6 Z" fill="#fff" opacity=".18"/>`;
+  for (const [x, y] of [[-4.2, -3.6], [4.2, -3.6], [-4.2, 4.6], [4.2, 4.6], [-4.2, .6], [4.2, .6]]) s += `<circle cx="${x}" cy="${y}" r=".28" fill="#3a2f1e"/>`;
+  s += `<path d="M-2.6,4.4 l1.4,-.6 M1.8,-2.8 l1,.5 M-3.4,1.6 l.8,.8" stroke="#3a2f1e" stroke-width=".25" opacity=".7"/>`;
+  // engine deck at the back, olive, with a grille and a jerrycan
+  s += `<rect x="-3.2" y="2.4" width="4.8" height="3.4" rx=".5" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>${vents(-2.6, 2.9, 3.6, 3, 0.9)}`;
+  s += `<rect x="2" y="2.4" width="1.8" height="3" rx=".3" fill="#5c6236" stroke="#1e1f12" stroke-width=".25"/><path d="M2,3.9 h1.8" stroke="#1e1f12" stroke-width=".2"/>`;
+  // a roll bar over the sensor head
+  s += `<path d="M-3.6,-1.4 Q0,-5.4 3.6,-1.4" fill="none" stroke="#2b2418" stroke-width=".9"/><path d="M-3.6,-1.4 Q0,-5.4 3.6,-1.4" fill="none" stroke="#9a8a6a" stroke-width=".4"/>`;
+  // sensor head: a low armoured block, its visor sweeping
+  s += `<rect x="-2" y="-3.6" width="4" height="3" rx=".7" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><rect x="-1.6" y="-3.3" width="3.2" height=".8" rx=".4" fill="#0b0d11"/>`;
+  s += `<rect x="-1.5" y="-3.2" width="1" height=".6" rx=".3" fill="#ff9f2e"><animate attributeName="x" values="-1.5;.5;-1.5" dur="2s" repeatCount="indefinite"/></rect>`;
+  // a whip antenna with a small flag, and a stencil number
+  s += `<line x1="-3.6" y1="5" x2="-5.6" y2="9.6" stroke="#2b2418" stroke-width=".25"/><path d="M-5.6,9.6 l1.2,-.2 l-.4,.9 z" fill="#ff9f2e"/>`;
+  s += `<text x="0" y="1.6" font-size="1.7" font-weight="800" fill="#3a2f1e" text-anchor="middle" font-family="Orbitron,sans-serif" opacity=".75">07</text>`;
   return `<g>${s}</g>`;
 }
 
