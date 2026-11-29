@@ -62,7 +62,7 @@ export function rinoceronte() {
     <path d="M-6,-3 L-3.6,-6.4 L3.6,-6.4 L6,-3 L6,4.6 L3.6,7 L-3.6,7 L-6,4.6 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/>
     <circle cx="-2.4" cy="2" r="1.6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><rect x="1" y="-1" width="3.4" height="1.4" rx=".4" fill="url(#gx-visor)"/>
     <line x1="3.6" y1="4" x2="6.4" y2="9.6" stroke="#2b2418" stroke-width=".25"/>`, -18, 18, 7);
-  s += jerry(-8, 14.4) + jerry(6, 14.4) + bolts([[-7.6, -10], [7.6, -10], [-7.6, 6], [7.6, 6]]) + scuffs("M-6,-8 l2,1 M5,-4 l1,1.6") + stencil(-6, -4, "R-1", 1.6, -90) + redPulse(6.4, 15.4, 1.1);
+  s += jerry(-8, 14.4) + jerry(6, 14.4) + bolts([[-7.6, -10], [7.6, -10], [-7.6, 6], [7.6, 6]]) + scuffs("M-6,-8 l2,1 M5,-4 l1,1.6") + stencil(-6, -4, "A-1", 1.6, -90) + redPulse(6.4, 15.4, 1.1);
   return g(s);
 }
 
@@ -80,7 +80,7 @@ export function lanza() {
   s += `<g><rect x="-.9" y="-30" width="1.8" height="34" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".3"/><rect x="-1.6" y="-31.4" width="3.2" height="2.4" rx=".3" fill="url(#gx-dark)"/>${flash(0, -32.4, 2.4, 3.5)}
     <rect x="-2.2" y="-6" width="4.4" height="9" rx=".8" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".3"/>
     <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 2.4;0 0" keyTimes="0;.78;.8;1" dur="3.5s" repeatCount="indefinite"/></g>`;
-  s += sandbags(-6.6, 12.6, 4) + bolts([[-6.6, -6], [6.6, -6], [-6.6, 10], [6.6, 10]]) + stencil(4.6, 10.4, "L-4", 1.5) + redPulse(-5.6, 9.4, .9);
+  s += sandbags(-6.6, 12.6, 4) + bolts([[-6.6, -6], [6.6, -6], [-6.6, 10], [6.6, 10]]) + stencil(4.6, 10.4, "L-1", 1.5) + redPulse(-5.6, 9.4, .9);
   return g(s);
 }
 
@@ -133,7 +133,7 @@ export function oruga() {
   for (const y of [-6, 0, 6]) s += `<rect x="-8.6" y="${y}" width="1" height="1.6" fill="#0d0f13"/><rect x="7.6" y="${y}" width="1" height="1.6" fill="#0d0f13"/>`;
   s += rot(0, -9, `<rect x="-.5" y="-15.4" width="1" height="5" fill="#1a1712"/><circle cx="0" cy="-9" r="1.6" fill="url(#gx-dark)"/>${flash(0, -15.8, 1.2, .4)}`, -30, 30, 4);
   s += `<rect x="-5" y="10" width="10" height="6" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><path d="M-5,13 H5" stroke="#1e1f12" stroke-width=".3"/>`;
-  s += jerry(-8, 14) + bolts([[-7.6, -9], [7.6, -9], [-7.6, 12], [7.6, 12]]) + stencil(-6, 6, "OB-2", 1.4, -90) + redPulse(6, 16.4, 1);
+  s += jerry(-8, 14) + bolts([[-7.6, -9], [7.6, -9], [-7.6, 12], [7.6, 12]]) + stencil(-6, 6, "B-1", 1.4, -90) + redPulse(6, 16.4, 1);
   return g(s);
 }
 
@@ -364,11 +364,11 @@ export const CATALOG = [
   ]},
   { group: "Ataque", units: [
     { id: "centinela", name: "Centinela", role: "Infantería mecanizada", draw: centinela, stats: "Vida 140 · Ligera, blindaje 1 · Ametralladora 8 cinético cada 0,6 s, alcance 60 · Tierra y aire · 75 hierro, 25 cobre",
-      lv: M("Caminante de dos patas con ametralladora y placa de escudo en el brazo; barato, pelea en grupo.", "Munición perforante (cinta dorada): daño 11.", "Exoesqueleto de titanio y escudo de 30: vida 190.") },
+      lv: M("Caminante de dos patas con ametralladora y placa en el brazo; barato, pelea en grupo.", "Hombreras blindadas, ametralladora doble con cinta de munición perforante y lanzacohetes en el hombro: daño 11.", "Plataforma de cuatro patas en titanio, cañón rotativo, visor de barrido, lanzahumo y emisor de escudo de 30: vida 190.") },
     { id: "rinoceronte", name: "Ariete", role: "Tanque pesado", draw: rinoceronte, stats: "Vida 520 · Pesada, blindaje 3 · Cañón 40 explosivo cada 2 s, alcance 80 · Tierra · 220 hierro, 80 titanio, 20 combustible",
-      lv: M("Orugas anchas y torreta con cañón largo: rompe defensas y tanques.", "Blindaje reactivo (ladrillos en los costados): blindaje 5.", "Cañón de riel (bobinas celestes): 60 de energía, alcance 100.") },
+      lv: M("Orugas anchas y torreta con cañón largo: rompe defensas y tanques.", "Faldones sobre las orugas, ladrillos de blindaje reactivo en casco y torreta, cañón con freno de boca, lanzahumo y repuestos: blindaje 5.", "Cuatro orugas, casco en cuña, protección activa con sensores, jaula trasera y cañón de riel de bobinas celestes: 60 de energía, alcance 100.") },
     { id: "lanza", name: "Lanza", role: "Artillería", draw: lanza, stats: "Vida 200 · Pesada · Obús 60 explosivo cada 3,5 s, alcance 200, salpicadura 20 · Tierra · 180 hierro, 60 titanio, 40 cobre",
-      lv: M("Seis ruedas, palas clavadas atrás y un tubo largo: castiga de lejos, frágil de cerca.", "Tubo largo: alcance 240.", "Obuses guiados (radar y láser de puntería): salpicadura 30, distancia mínima 35.") },
+      lv: M("Seis ruedas, palas clavadas atrás y un tubo largo: castiga de lejos, frágil de cerca.", "Autopropulsado 8x8: torreta blindada con cargador automático, tubo más largo con freno de boca y palas reforzadas: alcance 240.", "Sobre orugas, con radar de contrabatería giratorio, láser de puntería, protección activa y módulo de munición guiada: salpicadura 30.") },
     { id: "halconC", name: "Sable", role: "Ataque aire contra tierra", draw: sable1, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
       lv: M("Cuña corta en terrazas, ranuras de cohetes en los bordes y bahía con 1 bomba.", "Cuña mayor con cuatro baterías de cohetes y aletas en las puntas: daño 30.", "Cuna dorsal con 2 bombas, anillo de salto en la cola y escudo de 60.") },
     { id: "avispa", name: "Estoque", role: "Caza aire contra aire", draw: avispaF1, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
@@ -378,7 +378,7 @@ export const CATALOG = [
     { id: "carguero", name: "Carguero", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
       lv: M("Bloque monolítico con proa de hoja, terrazas brutalistas, ranuras de sustentación en los costados y escape en rendija; lleva 4 cupos o 3 bombas.", "Más largo, con la hoja como espina, bloques de carga apernados a los costados y la herradura del anillo de salto en la popa: 6 cupos.", "Portacarga pesado: seis bloques de carga apernados y anillo de salto doble en la popa; escudo de 150 y suelta tropas sin aterrizar.") },
     { id: "oruga", name: "Bastión", role: "Transporte terrestre", draw: oruga, stats: "Vida 450 · Pesada, blindaje 2 · Ametralladora 8 cinético · 6 cupos · 160 hierro, 60 titanio",
-      lv: M("Orugas, escotillas y troneras: las tropas disparan desde dentro.", "Torreta (daño 14).", "8 cupos y repara a sus tropas a 2 por segundo (módulo verde).") },
+      lv: M("Orugas, escotillas y troneras: las tropas disparan desde dentro.", "Blindado 8x8 con ejes pórtico, estación de armas giratoria, lanzahumo, barra de luces y rampa trasera: daño 14.", "Sobre orugas con jaula de listones, torreta con protección activa y módulo médico trasero: 8 cupos y repara a sus tropas.") },
   ]},
   { group: "Defensas autómatas", units: [
     { id: "torreta", name: "Torreta", role: "Tierra contra tierra", draw: torreta, stats: "Vida 400 · Estructura, blindaje 2 · Cañón doble 14 cinético cada 0,8 s, alcance 90 · 120 hierro, 40 cobre",
@@ -872,5 +872,135 @@ function arca3() {
   return g(s + badge(0, 30, 3, 2));
 }
 
+/* ================= ground combat evolutions, redrawn: Mk II off-road pro, Mk III combat-grade ================= */
+const legPad = (x, y, w, h, b) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx=".8" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"><animate attributeName="y" values="${y - 1.4};${y};${y - 1.4}" dur=".8s" begin="${b}s" repeatCount="indefinite"/></rect>`;
+const skirt = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/>` + Array.from({ length: Math.floor(h / 4) }, (_, i) => `<line x1="${x}" y1="${y + 4 + i * 4}" x2="${x + w}" y2="${y + 4 + i * 4}" stroke="#1e1f12" stroke-width=".3"/>`).join("") + bolts(Array.from({ length: Math.floor(h / 4) }, (_, i) => [x + w / 2, y + 2 + i * 4]));
+const era = (x, y, n, vert = true, w = 2.2, hh = 1.8) => Array.from({ length: n }, (_, i) => `<rect x="${vert ? x : x + i * (w + .3)}" y="${vert ? y + i * (hh + .3) : y}" width="${w}" height="${hh}" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".25"/>`).join("");
+const aps = (x, y) => `<rect x="${x - 1.2}" y="${y - .9}" width="2.4" height="1.8" rx=".3" fill="#20262c" stroke="#59d8ff" stroke-width=".25"/>` + glow(x, y, .7, "gx-cyan", 1.1);
+
+// ---- Centinela
+function centinela2() {
+  let s = shadow("M-6,-4 h12 v11 h-12z", 1.2, 1.8, .5);
+  s += legPad(-3.6, -.6, 2.8, 6.4, 0) + legPad(3.6, -.6, 2.8, 6.4, .4);
+  s += hull("M-4.6,-3.6 L4.6,-3.6 L5.6,-.6 L4.2,3.6 L-4.2,3.6 L-5.6,-.6 Z") + `<path d="M-5.6,-.6 L-4.6,-3.6 L4.6,-3.6 L5.6,-.6 Z" fill="#fff" opacity=".18"/>`;
+  s += armour([[-6.6, -4, 2.2, 3.4], [4.4, -4, 2.2, 3.4]]);
+  s += plate(-2.8, 1.6, 5.6, 3.2) + vents(-2.2, 2.1, 4.4, 3, .9) + `<rect x="-2" y="-3.2" width="4" height="2" rx=".7" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".2"/>`;
+  // twin gun on the right arm with its ammo feed, rocket pod on the left shoulder
+  for (const dx of [-.5, .5]) s += `<rect x="${4.9 + dx - .4}" y="-10" width=".8" height="7" fill="#1a1712"/>`;
+  s += `<rect x="4" y="-4" width="2.4" height="3" rx=".4" fill="url(#gx-dark)"/>` + flash(4.9, -10.6, 1.4, .3) + `<path d="M5.6,-2 Q7.6,0 6.4,3.6" fill="none" stroke="#c9a24a" stroke-width=".9" stroke-dasharray=".45 .3"/>`;
+  s += `<rect x="-7.4" y="-6.4" width="3.6" height="3.6" rx=".4" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>${tubes(-6.6, -5.6, 2, 2, .55, 1.6)}`;
+  s += `<line x1="-3" y1="3" x2="-5" y2="7.6" stroke="#2b2418" stroke-width=".25"/>` + stencil(0, .6, "C2", 1.1) + redPulse(3.2, 3.4, .8) + badge(0, -1.4, 2, .5);
+  return g(s);
+}
+function centinela3() {
+  let s = shield(11, 12, 0, -1) + shadow("M-8,-5 h16 v14 h-16z", 1.4, 2, .5);
+  // four legs: a stable firing platform
+  for (const [x, y, b] of [[-5.4, -4, 0], [5.4, -4, .2], [-5.4, 3, .4], [5.4, 3, .6]]) s += `<path d="M${x * .5},${y + 1} L${x},${y + 1}" stroke="#2b2418" stroke-width="1.4"/>` + legPad(x, y, 2.6, 4.6, b);
+  s += `<path d="M-5.4,-5 L5.4,-5 L6.6,-1.4 L5.4,5.4 L-5.4,5.4 L-6.6,-1.4 Z" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".4"/><path d="M-6.6,-1.4 L-5.4,-5 L5.4,-5 L6.6,-1.4 Z" fill="#fff" opacity=".2"/>`;
+  s += armour([[-4.6, -1.4, 3.4, 5], [1.2, -1.4, 3.4, 5]], "url(#gx-sand)");
+  s += `<rect x="-2.6" y="-4.4" width="5.2" height="2.2" rx=".9" fill="#0b0d11"/><rect x="-2.2" y="-4" width="4.4" height="1" rx=".5" fill="url(#gx-visor)"><animate attributeName="opacity" values=".6;1;.6" dur="1.6s" repeatCount="indefinite"/></rect>`;
+  // rotary cannon on the right arm, shield emitter on the back
+  s += `<rect x="5.2" y="-6" width="3" height="4" rx=".5" fill="url(#gx-dark)"/>` + rot(6.7, -6, `<g>${[-.7, 0, .7].map((dx) => `<rect x="${6.7 + dx - .3}" y="-14" width=".6" height="8" fill="#1a1712"/>`).join("")}</g>`, -3, 3, .12) + flash(6.7, -14.6, 1.6, .2);
+  s += `<rect x="-2" y="4.6" width="4" height="2.4" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>` + glow(0, 5.8, 1.2, "gx-cyan", 1.4);
+  s += smoke(-6, -5.6, 1) + `<rect x="-7.6" y="-3" width="2.4" height="5" rx=".5" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".3"/>`;
+  return g(s + stencil(-1.6, 3.4, "C3", 1) + badge(1.2, 2.4, 3, .5));
+}
+
+// ---- Ariete (tank)
+function ariete2() {
+  let s = shadow("M-16,-20 h32 v40 h-32z", 2.6, 3.6, .5);
+  s += track(-15, -17, 6, 35, .8) + track(9, -17, 6, 35, .8) + skirt(-16.4, -14, 3, 29) + skirt(13.4, -14, 3, 29);
+  for (const x of [-15, 15]) s += puff(x, 19, 1);
+  const body = "M-8,-18 L8,-18 L9.6,-14 L9.6,16 L7.4,18.6 L-7.4,18.6 L-9.6,16 L-9.6,-14 Z";
+  s += hull(body) + `<path d="M-9.6,-14 L-8,-18 L8,-18 L9.6,-14 Z" fill="#fff" opacity=".2"/>` + era(-8.4, -17.4, 7, false, 2, 1.6);
+  s += `<rect x="-9.6" y="-14.4" width="19.2" height="1.6" fill="url(#gx-haz)"/>` + plate(-7.4, 9.4, 14.8, 7.6) + vents(-6.6, 10.2, 13.2, 6, 1.2);
+  s += `<path d="M-7,-16.6 h5 M2,-16.6 h5" stroke="#1a1712" stroke-width=".8" stroke-dasharray="1 .4"/>`;
+  s += rot(0, 1, `<rect x="-1.2" y="-31" width="2.4" height="26" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><rect x="-1.7" y="-22" width="3.4" height="3" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><rect x="-2.2" y="-32.6" width="4.4" height="2.6" rx=".4" fill="url(#gx-dark)"/><path d="M-2.2,-31.3 h4.4" stroke="#000" stroke-width=".5"/>${flash(0, -33.8, 2.4, 2)}
+    <path d="M-7,-4 L-4.4,-7.6 L4.4,-7.6 L7,-4 L7,5.4 L4.4,8.4 L-4.4,8.4 L-7,5.4 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".45"/>${era(-6.6, -3.6, 4)}${era(4.4, -3.6, 4)}
+    <circle cx="-2.6" cy="3" r="2" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><rect x="-3" y="-2.4" width=".6" height="4" fill="#1a1712"/>${smoke(-6, -6, 1)}${smoke(6, -6, -1)}
+    <rect x="1" y="-1.6" width="4" height="1.6" rx=".4" fill="url(#gx-visor)"/><line x1="4.4" y1="5" x2="7.6" y2="12" stroke="#2b2418" stroke-width=".25"/>`, -16, 16, 7);
+  s += jerry(-9, 15.4) + jerry(7, 15.4) + bolts([[-8.6, -11], [8.6, -11], [-8.6, 6], [8.6, 6]]) + scuffs("M-6,-9 l2,1 M5,-5 l1,1.6") + stencil(-6.6, -2, "A-2", 1.6, -90) + redPulse(7, 17, 1.1);
+  return g(s + badge(4.6, 12.8, 2, .9));
+}
+function ariete3() {
+  let s = shield(26, 34, 0, -4) + shadow("M-20,-24 h40 v48 h-40z", 3, 4, .5);
+  // twin tracks a side, wide stance
+  s += track(-20, -20, 4.8, 41, .7) + track(-15, -20, 4.8, 41, .7) + track(10.2, -20, 4.8, 41, .7) + track(15.2, -20, 4.8, 41, .7);
+  for (const x of [-18, 18]) s += puff(x, 23, .9);
+  const body = "M-6,-25 L6,-25 L10.4,-19 L10.4,19 L8,22 L-8,22 L-10.4,19 L-10.4,-19 Z";
+  s += `<path d="${body}" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/><path d="M0,-25 V22" stroke="#6b5634" stroke-width=".5"/><path d="M-10.4,-19 L-6,-25 L0,-25 L0,22 L-8,22 L-10.4,19 Z" fill="#fff" opacity=".13"/>`;
+  s += slats(-9.6, 14, 19.2, 7) + aps(-9, -18) + aps(9, -18);
+  s += rot(0, 0, `<rect x="-1.8" y="-44" width="3.6" height="36" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".3"/>${coil(0, -42, -12, 2.2)}${glow(0, -44.8, 2.4, "gx-cyan", .5)}
+    <path d="M-8,-6 L-5,-10.6 L5,-10.6 L8,-6 L8.6,6 L5,10 L-5,10 L-8.6,6 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/><path d="M0,-10.6 V10" stroke="#6b5634" stroke-width=".4"/>
+    ${aps(-7, -6)}${aps(7, -6)}<rect x="-6" y="4" width="4" height="3.4" rx=".5" fill="url(#gx-olive)"/><circle cx="3.4" cy="5" r="1.8" fill="url(#gx-dark)"/><rect x="3" y=".4" width=".8" height="3.6" fill="#1a1712"/>${smoke(-7.4, -9, 1)}${smoke(7.4, -9, -1)}`, -14, 14, 7);
+  s += bolts([[-9.6, -15], [9.6, -15], [-9.8, 10], [9.8, 10]]) + stencil(-7.6, 0, "A-3", 1.6, -90) + redPulse(8, 20.6, 1.2);
+  return g(s + badge(-5, 15, 3, .9));
+}
+
+// ---- Lanza (artillery)
+function lanza2() {
+  let s = shadow("M-12,-16 h24 v42 h-24z", 2.6, 3.6, .45);
+  for (const [x, y] of [[-10, -10], [10, -10], [-10, 0], [10, 0], [-10, 10], [10, 10], [-10, 18], [10, 18]]) s += tyre(x, y, 4, 7, .55);
+  for (const k of [-1, 1]) s += `<path d="M${k * 5},22 L${k * 9.4},30 L${k * 12},29 L${k * 7.4},21 Z" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/>` + bolts([[k * 9.2, 27.4]]);
+  s += hull("M-7.6,-17 L7.6,-17 L8.6,-13 L8.6,23 L-8.6,23 L-8.6,-13 Z") + `<rect x="-7" y="-16" width="14" height="4.6" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>`;
+  for (const x of [-6, 1.4]) s += `<rect x="${x}" y="-15.2" width="4.6" height="1.6" rx=".3" fill="url(#gx-visor)"/><path d="M${x},-14.4 h4.6 M${x + 1.5},-15.2 v1.6 M${x + 3},-15.2 v1.6" stroke="#1a1712" stroke-width=".18"/>`;
+  s += lightbar(-7, -18.4, 14, 6) + `<rect x="-8.6" y="-11" width="17.2" height="1.4" fill="url(#gx-haz)"/>`;
+  // armoured turret housing with the autoloader magazine behind, a long barrel with a muzzle brake
+  s += `<g><rect x="-.9" y="-44" width="1.8" height="40" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".3"/><rect x="-1.4" y="-30" width="2.8" height="4" rx=".6" fill="url(#gx-olive)"/><rect x="-2" y="-46" width="4" height="2.6" rx=".3" fill="url(#gx-dark)"/><path d="M-2,-45.2 h4 M-2,-44.2 h4" stroke="#000" stroke-width=".35"/>${flash(0, -47, 2.6, 3.5)}
+    <rect x="-6.4" y="-6" width="12.8" height="16" rx="1" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".45"/><path d="M-6.4,-6 L6.4,-6 L5,-8 L-5,-8 Z" fill="#fff" opacity=".2"/><rect x="-5" y="10" width="10" height="6" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>${vents(-4.2, 10.8, 8.4, 4, 1.2)}
+    ${era(-6.2, -4, 5)}${era(4.2, -4, 5)}<circle cx="3.4" cy="6.4" r="1.6" fill="url(#gx-dark)"/>
+    <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 2.6;0 0" keyTimes="0;.78;.8;1" dur="3.5s" repeatCount="indefinite"/></g>`;
+  s += jerry(-8.4, 19) + bolts([[-7.8, -8], [7.8, -8], [-7.8, 20], [7.8, 20]]) + stencil(6.6, 18, "L-2", 1.4, -90) + redPulse(-6.6, 21.6, 1);
+  return g(s + badge(0, 21, 2, .8));
+}
+function lanza3() {
+  let s = shadow("M-15,-18 h30 v46 h-30z", 2.8, 3.8, .45);
+  s += track(-15, -16, 5.6, 42, .9) + track(9.4, -16, 5.6, 42, .9) + skirt(-15.8, -12, 2.6, 33) + skirt(13.2, -12, 2.6, 33);
+  for (const k of [-1, 1]) s += `<path d="M${k * 6},25 L${k * 11},34 L${k * 14},33 L${k * 9},24 Z" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/>`;
+  s += hull("M-6,-20 L6,-20 L9.4,-15 L9.4,26 L-9.4,26 L-9.4,-15 Z") + `<path d="M-6,-20 L6,-20 L9.4,-15 L-9.4,-15 Z" fill="#fff" opacity=".2"/>` + smoke(-8, -19, 1) + smoke(8, -19, -1);
+  s += `<rect x="-5.6" y="-18.6" width="11.2" height="1.4" rx=".3" fill="url(#gx-visor)"/>`;
+  // counter-battery radar on a mast, the targeting laser reaching out
+  s += `<g transform="translate(-6 -10)"><rect x="-2" y="-2" width="4" height="4" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>` + spin(0, 0, `<rect x="-4.4" y="-.8" width="8.8" height="1.6" rx=".3" fill="#20262c" stroke="#59d8ff" stroke-opacity=".6" stroke-width=".25"/>`, 2.4) + `</g>`;
+  s += `<line x1="-6" y1="-10" x2="-16" y2="-60" stroke="#ff2d2d" stroke-width=".3" opacity=".8"><animate attributeName="opacity" values=".2;.9;.2" dur="1s" repeatCount="indefinite"/></line>`;
+  // heavy turret, longer barrel, ammo module behind
+  s += `<g><rect x="-1.1" y="-52" width="2.2" height="46" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".3"/><rect x="-1.7" y="-36" width="3.4" height="4" rx=".6" fill="url(#gx-dark)"/><rect x="-2.4" y="-54" width="4.8" height="3" rx=".3" fill="url(#gx-dark)"/><path d="M-2.4,-53 h4.8 M-2.4,-51.9 h4.8" stroke="#000" stroke-width=".35"/>${flash(0, -55.4, 3, 3.5)}
+    <path d="M-7.6,-6 L-5,-9 L5,-9 L7.6,-6 L7.6,12 L-7.6,12 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/>${era(-7.2, -5, 6)}${era(5.2, -5, 6)}${aps(-5.6, -7)}${aps(5.6, -7)}
+    <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 3;0 0" keyTimes="0;.78;.8;1" dur="3.5s" repeatCount="indefinite"/></g>`;
+  s += `<rect x="-7.4" y="13" width="14.8" height="11" rx=".8" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/>${tubes(-5.4, 15, 6, 4, .6, 2.2, true)}`;
+  s += bolts([[-8.8, -10], [8.8, -10], [-8.8, 22], [8.8, 22]]) + stencil(-7.8, 6, "L-3", 1.4, -90) + redPulse(7.6, 24.4, 1.1);
+  return g(s + badge(4.6, 9.4, 3, .8));
+}
+
+// ---- Bastión (troop carrier)
+function bastion2() {
+  let s = shadow("M-13,-20 h26 v42 h-26z", 2.6, 3.6, .5);
+  for (const [x, y] of [[-11.6, -13], [11.6, -13], [-11.6, -3.6], [11.6, -3.6], [-11.6, 7], [11.6, 7], [-11.6, 16], [11.6, 16]]) s += tyre(x, y, 4.4, 7.6, .45) + hub(x + (x < 0 ? -2.4 : 2.4), y, x < 0 ? -1 : 1);
+  const body = "M-6,-21 L6,-21 L9.6,-15 L9.6,19 L7.6,21 L-7.6,21 L-9.6,19 L-9.6,-15 Z";
+  s += hull(body) + `<path d="M-9.6,-15 L-6,-21 L6,-21 L9.6,-15 Z" fill="#fff" opacity=".22"/>` + smoke(-8.4, -18, 1) + smoke(8.4, -18, -1);
+  s += `<rect x="-5" y="-19.4" width="4" height="1.4" rx=".3" fill="url(#gx-visor)"/><rect x="1" y="-19.4" width="4" height="1.4" rx=".3" fill="url(#gx-visor)"/>` + lightbar(-6, -22.4, 12, 5);
+  s += `<rect x="-9.6" y="-14.4" width="19.2" height="1.4" fill="url(#gx-haz)"/>`;
+  for (const y of [-8, -1, 6, 13]) s += `<rect x="-10" y="${y}" width="1" height="1.8" fill="#0d0f13"/><rect x="9" y="${y}" width="1" height="1.8" fill="#0d0f13"/>`;
+  for (const [x, y] of [[-4, 4], [4, 4], [-4, 11], [4, 11]]) s += `<circle cx="${x}" cy="${y}" r="2" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><path d="M${x - 1.3},${y} H${x + 1.3}" stroke="#1e1f12" stroke-width=".3"/>`;
+  s += rot(0, -7, `<circle cx="0" cy="-7" r="3.4" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/><rect x="-.6" y="-17" width="1.2" height="8" fill="#1a1712"/><rect x="1" y="-8.6" width="2" height="1.6" rx=".3" fill="url(#gx-visor)"/>${flash(0, -17.6, 1.4, .4)}`, -30, 30, 5);
+  s += `<path d="M-6,16 L6,16 L6,21 L-6,21 Z" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><path d="M-6,18.5 H6" stroke="#1e1f12" stroke-width=".3"/>`;
+  s += jerry(7.4, 12) + bolts([[-9, -10], [9, -10], [-9, 15], [9, 15]]) + stencil(-6.6, 7, "B-2", 1.4, -90) + redPulse(7, 20, 1);
+  return g(s + badge(0, -1, 2, .8));
+}
+function bastion3() {
+  let s = shadow("M-16,-24 h32 v50 h-32z", 2.8, 3.8, .5);
+  s += track(-15.6, -20, 5.4, 43, .7) + track(10.2, -20, 5.4, 43, .7) + skirt(-16.6, -16, 2.8, 33) + skirt(13.8, -16, 2.8, 33);
+  const body = "M-5.6,-25 L5.6,-25 L10.4,-18 L10.4,22 L8,24.6 L-8,24.6 L-10.4,22 L-10.4,-18 Z";
+  s += `<path d="${body}" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/><path d="M0,-25 V24.6" stroke="#6b5634" stroke-width=".4"/><path d="M-10.4,-18 L-5.6,-25 L0,-25 L0,24.6 L-8,24.6 L-10.4,22 Z" fill="#fff" opacity=".13"/>`;
+  s += slats(-12, -14, 1.4, 30) + slats(10.6, -14, 1.4, 30) + smoke(-9, -22, 1) + smoke(9, -22, -1);
+  s += `<path d="M-5.4,-23 L-1,-23.6 L-1,-22 L-5.8,-21.4 Z M5.4,-23 L1,-23.6 L1,-22 L5.8,-21.4 Z" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".25"/>`;
+  s += rot(0, -8, `<rect x="-.9" y="-25" width="1.8" height="14" fill="url(#gx-ti)"/><path d="M-5,-10 L-3.4,-13 L3.4,-13 L5,-10 L5,-4 L-5,-4 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/>${aps(-3.8, -11.4)}${aps(3.8, -11.4)}<rect x="1.4" y="-8" width="2.4" height="2" rx=".3" fill="url(#gx-visor)"/>${flash(0, -25.6, 1.8, .6)}`, -30, 30, 6);
+  for (const [x, y] of [[-4.6, 1], [4.6, 1], [-4.6, 8], [4.6, 8]]) s += `<circle cx="${x}" cy="${y}" r="2.2" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><path d="M${x - 1.4},${y} H${x + 1.4}" stroke="#1e1f12" stroke-width=".3"/>`;
+  // the medical module at the back, repairing the crew
+  s += `<rect x="-6.6" y="14" width="13.2" height="9" rx=".8" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/>` + glow(0, 18.5, 2.6, "gx-heal", 1.2) + `<path d="M-1.4,18.5 h2.8 M0,17.1 v2.8" stroke="#fff" stroke-width=".55"/>`;
+  s += bolts([[-9.8, -14], [9.8, -14], [-9.8, 12], [9.8, 12]]) + stencil(-7.2, 3, "B-3", 1.4, -90) + redPulse(8, 23, 1.1);
+  return g(s + badge(0, 11.4, 3, .8));
+}
+
 export const LEVEL_DRAW = { mula: { 2: mula2, 3: mula3 }, avispa: { 1: avispaF1, 2: avispaF2, 3: avispaF3 }, bateria: { 2: bateria2, 3: bateria3 },
-  halcon: { 1: vigia1, 2: vigia2, 3: vigia3 }, halconC: { 1: sable1, 2: sable2, 3: sable3 }, carguero: { 1: carguero1, 2: carguero2, 3: carguero3 }, arca: { 1: arca1, 2: arca2, 3: arca3 } };
+  halcon: { 1: vigia1, 2: vigia2, 3: vigia3 }, halconC: { 1: sable1, 2: sable2, 3: sable3 }, carguero: { 1: carguero1, 2: carguero2, 3: carguero3 }, arca: { 1: arca1, 2: arca2, 3: arca3 },
+  centinela: { 2: centinela2, 3: centinela3 }, rinoceronte: { 2: ariete2, 3: ariete3 }, lanza: { 2: lanza2, 3: lanza3 }, oruga: { 2: bastion2, 3: bastion3 } };

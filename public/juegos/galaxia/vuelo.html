@@ -37,7 +37,7 @@ svg{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="meters"><div>GIRO ANILLOS<div class="bar"><i id="m1"></i></div></div><div>CARGA DE SALTO<div class="bar"><i id="m2"></i></div></div></div>
 <script type="module">
 import { UNIT_DEFS } from "./units.js?v=14";
-import { WAR_DEFS, F3 } from "./war.js?v=11";
+import { WAR_DEFS, F3 } from "./war.js?v=12";
 const $ = (id) => document.getElementById(id);
 $("defs").innerHTML = UNIT_DEFS + WAR_DEFS + `<filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>`;
 $("eng").innerHTML = F3.engines();
