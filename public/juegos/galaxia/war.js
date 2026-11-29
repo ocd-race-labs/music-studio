@@ -376,7 +376,7 @@ export const CATALOG = [
   ]},
   { group: "Transporte de tropas", units: [
     { id: "carguero", name: "Carguero", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
-      lv: M("El pan de molde: un bloque monolítico con cuatro discos de sustentación y rampa trasera; lleva 4 cupos o 3 bombas.", "Más largo, con cuatro bahías de contenedores en el techo e impulsores laterales: 6 cupos.", "Portacontenedores: cabina al frente, espina con tres cápsulas cilíndricas, anillo de salto doble en la cola y escudo de 150; suelta tropas sin aterrizar.") },
+      lv: M("Bloque monolítico con proa de hoja, terrazas brutalistas, ranuras de sustentación en los costados y escape en rendija; lleva 4 cupos o 3 bombas.", "Más largo, con la hoja como espina, bloques de carga apernados a los costados y la herradura del anillo de salto en la popa: 6 cupos.", "Portacarga pesado: seis bloques de carga apernados y anillo de salto doble en la popa; escudo de 150 y suelta tropas sin aterrizar.") },
     { id: "oruga", name: "Bastión", role: "Transporte terrestre", draw: oruga, stats: "Vida 450 · Pesada, blindaje 2 · Ametralladora 8 cinético · 6 cupos · 160 hierro, 60 titanio",
       lv: M("Orugas, escotillas y troneras: las tropas disparan desde dentro.", "Torreta (daño 14).", "8 cupos y repara a sus tropas a 2 por segundo (módulo verde).") },
   ]},
@@ -798,42 +798,46 @@ function sable3() {
 }
 
 // ---- Carguero (transport): the bread loaf, then a container hauler on a spine with a jump ring
-function loaf(w, h) {
-  let s = `<rect x="${-w}" y="${-h}" width="${2 * w}" height="${2 * h}" rx="${w * .55}" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".4"/><rect x="${-w}" y="${-h}" width="${w}" height="${2 * h}" rx="${w * .55}" fill="url(#gx-con)"/>`;
-  s += `<rect x="${-w * .72}" y="${-h * .86}" width="${w * 1.44}" height="${h * 1.72}" rx="${w * .4}" fill="#a9a59d" opacity=".55" stroke="#1d1c1a" stroke-width=".25"/>`;
-  s += `<rect x="${-w * .5}" y="${-h * .74}" width="${w}" height="${h * 1.5}" rx="${w * .3}" fill="#c9c5bd" opacity=".45"/>`;
-  return s;
-}
+// ---- Carguero: the same family as the Estoque (a blade prow, brutalist terraces, slit exhaust, the jump ring
+// growing from a horseshoe to a full double ring), stretched into a long monolithic cargo block
+const horseshoe = (cy, r, w) => { const a = .35, A = (rr) => `M${(-rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)} A${rr},${rr} 0 0 0 ${(rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`;
+  return `<path d="${A(r)}" fill="none" stroke="url(#gx-con2)" stroke-width="${w}"/><path d="${A(r)}" fill="none" stroke="#d6d2ca" stroke-width="${w * .32}" stroke-dasharray="4 1.4" opacity=".8"><animate attributeName="stroke-dashoffset" from="0" to="-10.8" dur="2.4s" repeatCount="indefinite"/></path><path d="${A(r)}" fill="none" stroke="#ffb347" stroke-width=".25" stroke-dasharray="1 5" opacity=".9"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="2.4s" repeatCount="indefinite"/></path>` +
+    [-1, 1].map((k) => `<rect x="${(k * r * Math.cos(a) - 2).toFixed(2)}" y="${(cy + r * Math.sin(a) - 1.8).toFixed(2)}" width="4" height="3.6" rx=".4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`).join(""); };
+const slitExhaust = (y, w) => `<rect x="${-w / 2}" y="${y}" width="${w}" height="1.6" rx=".4" fill="#0b0b0a"/><rect x="${-w / 2 + .6}" y="${y + 1}" width="${w - 1.2}" height="5" rx="2" fill="url(#gx-fire)" opacity=".9"><animate attributeName="height" values="3.6;6;3.6" dur=".25s" repeatCount="indefinite"/></rect>`;
+const grooves = (x, y0, y1, step) => { let s = ""; for (let y = y0; y <= y1; y += step) s += `<rect x="${-x}" y="${y}" width="${2 * x}" height=".7" fill="#1d1c1a" opacity=".55"/>`; return s; };
+const liftSlots = (x, ys) => ys.map((y) => [-1, 1].map((k) => `<rect x="${k * x - .5}" y="${y - 2.4}" width="1" height="4.8" rx=".4" fill="#0b0b0a"/><rect x="${k * x - .35}" y="${y - 2}" width=".7" height="4" rx=".3" fill="#59d8ff" opacity=".6"><animate attributeName="opacity" values=".3;.8;.3" dur="1.4s" begin="${y * .03}s" repeatCount="indefinite"/></rect>`).join("")).join("");
+// a cargo block clamped to the hull: a terraced cube with a light strip
+const block = (x, y, w, h, lit) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35"/><rect x="${x}" y="${y}" width="${w / 2}" height="${h}" rx=".4" fill="url(#gx-con)" opacity=".75"/><rect x="${x + w * .18}" y="${y + h * .14}" width="${w * .64}" height="${h * .72}" rx=".3" fill="#a9a59d" opacity=".35" stroke="#1d1c1a" stroke-width=".2"/>` + (lit ? `<rect x="${x + 1}" y="${y + h - 1.6}" width="${w - 2}" height=".6" fill="#ffb347"><animate attributeName="opacity" values=".4;1;.4" dur="2.2s" repeatCount="indefinite"/></rect>` : "") + bolts([[x + .8, y + .8], [x + w - .8, y + .8], [x + .8, y + h - .8], [x + w - .8, y + h - .8]]);
+
 function carguero1() {
-  let s = shadow("M-10,-23 h20 v46 h-20z", 5, 7, .32) + engines(21, 9, 2, 5);
-  s += loaf(9.6, 22);
-  for (const [x, y] of [[-6, -14], [6, -14], [-6, 13], [6, 13]]) s += liftPad(x, y, 2.6);
-  s += `<path d="M-5.6,-20.4 Q0,-22.4 5.6,-20.4 L5,-18 Q0,-19.6 -5,-18 Z" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".3"/>`;
-  s += seam("M0,-17 L0,18", .3) + seam("M-8.4,-6 L8.4,-6 M-8.4,6 L8.4,6", .22, 3.4);
-  s += `<rect x="-6" y="18.6" width="12" height="2.6" fill="url(#gx-haz)"/>` + bolts([[-8, -2], [8, -2], [-8, 9], [8, 9]]);
-  return g(s + stencil(0, 1.2, "C-1", 1.8) + blink(-9.2, 20, 1, "gx-red", 1.2) + blink(9.2, 20, 1, "gx-red", 1.2, .6));
+  const pts = [[0, -30], [6, -22], [9, -17], [9, 18], [7, 22]];
+  let s = shadow("M0,-30 L9,-17 L9,22 L-9,22 L-9,-17 Z", 5, 7, .34) + slitExhaust(21.6, 12);
+  s += terr(pts, TONES) + grooves(6.6, -10, 16, 4.4) + liftSlots(8.4, [-10, 2, 14]);
+  s += seam("M0,-27 L0,19", .3) + seam("M-7.8,-15 L-7.8,19 M7.8,-15 L7.8,19", .22, 3);
+  s += `<path d="M-.9,-24 L.9,-24 L1.3,-18 L-1.3,-18 Z" fill="#0b0b0a"/><path d="M-.55,-23.3 L.55,-23.3 L.8,-18.6 L-.8,-18.6 Z" fill="url(#gx-visor)"/>`;
+  s += `<path d="M-5.6,18.4 L5.6,18.4" stroke="#1d1c1a" stroke-width=".4" stroke-dasharray="1 .6"/>`;
+  return g(s + stencil(-4.4, 4, "C-1", 1.2, -90) + blink(-8.6, 20, .9, "gx-red", 1.2) + blink(8.6, 20, .9, "gx-red", 1.2, .6));
 }
 function carguero2() {
-  let s = shadow("M-14,-29 h28 v58 h-28z", 5, 7, .32) + engines(27, 12, 3, 6);
-  for (const k of [-1, 1]) for (const y of [-14, 0, 14]) s += `<rect x="${k > 0 ? 10.6 : -13.4}" y="${y - 4}" width="2.8" height="8" rx="1.2" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>` + plume(k * 12, y + 4, .7, 2.6, .3);
-  s += loaf(11.2, 28);
-  // four container bays in the roof
-  [["#b59a68", -17], ["#8a8578", -6], ["#6b6a44", 5], ["#c9864f", 16]].forEach(([c, y]) => { s += `<rect x="-7.6" y="${y - 4.6}" width="15.2" height="9.2" rx=".6" fill="${c}" stroke="#1d1c1a" stroke-width=".3"/>` + Array.from({ length: 6 }, (_, i) => `<rect x="${-7 + i * 2.6}" y="${y - 4.2}" width=".6" height="8.4" fill="#000" opacity=".25"/>`).join("") + `<rect x="-7.6" y="${y - 4.6}" width="15.2" height="1.2" fill="#fff" opacity=".18"/>`; });
-  s += `<path d="M-6.6,-26.4 Q0,-28.6 6.6,-26.4 L6,-23.4 Q0,-25.2 -6,-23.4 Z" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".3"/>`;
-  s += seam("M-9.6,-22 L-9.6,22 M9.6,-22 L9.6,22", .25, 2.8) + `<rect x="-7" y="24" width="14" height="2.8" fill="url(#gx-haz)"/>`;
-  return g(s + badge(0, 22, 2, .8) + blink(-10.6, 26, 1, "gx-red", 1.2) + blink(10.6, 26, 1, "gx-red", 1.2, .6));
+  const pts = [[0, -38], [7, -28], [11, -22], [11, 24], [8, 28]];
+  let s = shadow("M0,-38 L15,-16 L15,26 L-15,26 L-15,-16 Z", 5, 7, .34) + horseshoe(26, 14, 4.4) + slitExhaust(27.6, 14);
+  for (const k of [-1, 1]) s += block(k > 0 ? 10.6 : -15, -16, 4.4, 17, k > 0) + block(k > 0 ? 10.6 : -15, 3, 4.4, 17, k < 0);
+  s += terr(pts, TONES) + grooves(7.4, -14, 22, 4.4) + liftSlots(10.2, [-16, -2, 12]);
+  s += blade(36, 20, 2.6, 1.6) + seam("M0,-34 L0,22", .3) + seam("M-9.6,-20 L-9.6,24 M9.6,-20 L9.6,24", .22, 3);
+  s += `<path d="M-.9,-30 L.9,-30 L1.3,-24 L-1.3,-24 Z" fill="#0b0b0a"/><path d="M-.55,-29.3 L.55,-29.3 L.8,-24.6 L-.8,-24.6 Z" fill="url(#gx-visor)"/>`;
+  return g(s + stencil(-5.4, 8, "C-2", 1.2, -90) + badge(0, 12, 2, .8) + blink(-14.6, 25, .9, "gx-red", 1.2) + blink(14.6, 25, .9, "gx-red", 1.2, .6));
 }
 function carguero3() {
-  let s = shadow("M-16,-38 h32 v80 h-32z", 6, 8, .3);
-  s += `<g transform="translate(0 34)">${ringD(12, 4, "4 1.2", 5)}${ringD(8, 2.6, "3 1", 3.6, true)}</g>` + engines(32, 8, 2, 5);
-  s += `<rect x="-2.4" y="-22" width="4.8" height="56" rx="1" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35"/><rect x="-2.4" y="-22" width="2.4" height="56" fill="url(#gx-con)" opacity=".7"/>` + seam("M0,-20 L0,32", .28);
-  // three cylinder pods clamped across the spine
-  [[-12, "#b59a68"], [3, "#8a8578"], [18, "#c9864f"]].forEach(([y, c]) => { s += cylinder(0, y, 28, 11, c) + `<rect x="-3.4" y="${y - 6.4}" width="6.8" height="12.8" rx=".6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>` + bolts([[-2.4, y - 5], [2.4, y - 5], [-2.4, y + 5], [2.4, y + 5]]); });
-  // the loaf cab up front
-  s += `<g transform="translate(0 -30)">${loaf(8, 9)}<path d="M-5,-7.2 Q0,-9 5,-7.2 L4.4,-5 Q0,-6.4 -4.4,-5 Z" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".3"/></g>`;
-  for (const [x, y] of [[-14.4, -12], [14.4, -12], [-14.4, 18], [14.4, 18]]) s += liftPad(x, y, 2.2);
-  s += shield(24, 46, 0, 2);
-  return g(s + badge(0, -24, 3, .8) + stencil(0, 10.6, "C-3", 1.6));
+  const pts = [[0, -46], [8, -36], [12, -30], [12, 34], [9, 38]];
+  let s = shadow("M-22,-46 h44 v104 h-44z", 6, 8, .3);
+  s += `<g transform="translate(0 44)"><circle cx="0" cy="0" r="20" fill="url(#gx-ion)" opacity=".12"/>${ringD(17, 4.4, "5 1.4", 9)}${ringD(12, 3, "3.4 1", 6, true)}
+    ${[45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 16.6).toFixed(2)}" y2="${(sn * 16.6).toFixed(2)}" stroke="#262624" stroke-width="1.8"/><rect x="${(c * 17 - 2.2).toFixed(2)}" y="${(sn * 17 - 2.2).toFixed(2)}" width="4.4" height="4.4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35" transform="rotate(${a} ${(c * 17).toFixed(2)} ${(sn * 17).toFixed(2)})"/>`; }).join("")}</g>` + slitExhaust(37.6, 14);
+  // three pairs of heavy cargo blocks clamped along the hull
+  for (const k of [-1, 1]) [-24, -4, 16].forEach((y, i) => { s += `<rect x="${k > 0 ? 11 : -13}" y="${y + 7}" width="2" height="3" fill="#262624"/>` + block(k > 0 ? 12.6 : -21, y, 8.4, 17, (i + (k > 0 ? 1 : 0)) % 2 === 0); });
+  s += terr(pts, TONES) + grooves(8, -22, 32, 4.4) + liftSlots(11.2, [-26, -6, 14, 28]);
+  s += blade(44, 28, 3, 1.8) + seam("M0,-42 L0,30", .3) + seam("M-10.6,-28 L-10.6,34 M10.6,-28 L10.6,34", .22, 3);
+  s += `<path d="M-1,-37 L1,-37 L1.4,-30 L-1.4,-30 Z" fill="#0b0b0a"/><path d="M-.6,-36.3 L.6,-36.3 L.9,-30.6 L-.9,-30.6 Z" fill="url(#gx-visor)"/>`;
+  return g(s + stencil(-6, 10, "C-3", 1.3, -90) + badge(0, 22, 3, .8));
 }
 
 // ---- Arca (mothership and base): a vast terraced blade; Mk II adds hangars, Mk III the great rings
