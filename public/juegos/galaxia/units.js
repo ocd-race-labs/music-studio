@@ -4,6 +4,7 @@
 // safety stripes, a cockpit with a pilot).
 
 const f = (n) => Math.round(n * 100) / 100;
+let MIL = false;   // drawing the military version (see the end of this file)
 
 // shared paint: gradients, stripes and glows, once per page
 export const UNIT_DEFS = `
@@ -11,6 +12,7 @@ export const UNIT_DEFS = `
 <linearGradient id="gx-hull2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9b0bb"/><stop offset="1" stop-color="#3f454f"/></linearGradient>
 <linearGradient id="gx-sand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3d2a8"/><stop offset=".5" stop-color="#b59a68"/><stop offset="1" stop-color="#6b5634"/></linearGradient>
 <linearGradient id="gx-olive" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a8a5c"/><stop offset="1" stop-color="#3f4128"/></linearGradient>
+<radialGradient id="gx-visor" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe2a8"/><stop offset=".35" stop-color="#c7782a"/><stop offset="1" stop-color="#21140a"/></radialGradient>
 <linearGradient id="gx-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a505b"/><stop offset="1" stop-color="#1c1f25"/></linearGradient>
 <linearGradient id="gx-amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset=".5" stop-color="#ff9f2e"/><stop offset="1" stop-color="#b35a00"/></linearGradient>
 <radialGradient id="gx-glass" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d9fbff"/><stop offset=".35" stop-color="#59d8ff"/><stop offset="1" stop-color="#0b3550"/></radialGradient>
@@ -37,6 +39,11 @@ function track(x, y, w, h, dur = 0.6) {
   return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * 0.45}" fill="#16181c"/>
     <line x1="${x + w / 2}" y1="${y + 0.6}" x2="${x + w / 2}" y2="${y + h - 0.6}" stroke="#4b5059" stroke-width="${w - 0.8}" stroke-dasharray=".7 .9"><animate attributeName="stroke-dashoffset" from="0" to="-1.6" dur="${dur}s" repeatCount="indefinite"/></line>
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w * 0.45}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width=".35"/></g>`;
+}
+// a big all-terrain wheel seen from above: knobbly tread, turning
+function wheel(x, y, w, h, dur = 0.5) {
+  return `<g><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${w * 0.35}" fill="#1a1712" stroke="#000" stroke-width=".3"/>
+    <line x1="${x}" y1="${y - h / 2 + 0.5}" x2="${x}" y2="${y + h / 2 - 0.5}" stroke="#4a4234" stroke-width="${w - 0.9}" stroke-dasharray=".6 .7"><animate attributeName="stroke-dashoffset" from="0" to="-1.3" dur="${dur}s" repeatCount="indefinite"/></line></g>`;
 }
 const vents = (x, y, w, n, gap = 1) => Array.from({ length: n }, (_, i) => `<rect x="${x}" y="${y + i * gap}" width="${w}" height="${gap * 0.45}" fill="#000" opacity=".35"/>`).join("");
 
@@ -147,8 +154,9 @@ export function taladro() {
 export function segadora() {
   const body = "M-8,-10 L8,-10 L10,-7 L10,16 L7,19 L-7,19 L-10,16 L-10,-7 Z";
   let s = shadow("M-22,-22 h44 v10 h-44z M-10,-12 h20 v32 h-20z", 2, 3, 0.4);
-  // it hovers: four pads glowing under it
-  for (const [x, y] of [[-9, -6], [9, -6], [-9, 15], [9, 15]]) s += `<circle cx="${x}" cy="${y}" r="4.2" fill="url(#gx-jet)" opacity=".7"><animate attributeName="opacity" values=".45;.85;.45" dur="1s" begin="${(x + y) * 0.01}s" repeatCount="indefinite"/></circle>`;
+  // it hovers: four pads glowing under it (the military one rolls on six big wheels)
+  if (MIL) for (const [x, y] of [[-11.4, -5], [11.4, -5], [-11.4, 5], [11.4, 5], [-11.4, 15], [11.4, 15]]) s += wheel(x, y, 3.6, 7.2);
+  else for (const [x, y] of [[-9, -6], [9, -6], [-9, 15], [9, 15]]) s += `<circle cx="${x}" cy="${y}" r="4.2" fill="url(#gx-jet)" opacity=".7"><animate attributeName="opacity" values=".45;.85;.45" dur="1s" begin="${(x + y) * 0.01}s" repeatCount="indefinite"/></circle>`;
   // the header: a wide reel turning, sweeping the crop in
   s += `<rect x="-22" y="-21" width="44" height="8" rx="2" fill="url(#gx-dark)" stroke="#000" stroke-width=".4"/>`;
   s += `<line x1="-21" y1="-17" x2="21" y2="-17" stroke="#c9d26a" stroke-width="5.6" stroke-dasharray=".8 1.6" opacity=".85"><animate attributeName="stroke-dashoffset" from="0" to="2.4" dur=".25s" repeatCount="indefinite"/></line>`;
@@ -213,8 +221,9 @@ export function automata() {
 /* ---------- 7. Mula: hover cargo hauler, base to field and back ---------- */
 export function mula(load = ["#d9d4cc", "#c9864f"]) {
   let s = shadow("M-8,-20 h16 v42 h-16z", 3, 5, 0.38);
-  // hover pads
-  for (const [x, y] of [[-7, -12], [7, -12], [-7, 14], [7, 14]]) s += `<ellipse cx="${x}" cy="${y}" rx="4.2" ry="5" fill="url(#gx-jet)" opacity=".75"><animate attributeName="opacity" values=".5;.9;.5" dur=".8s" begin="${y * 0.01}s" repeatCount="indefinite"/></ellipse>`;
+  // hover pads (the military one: a 6x6 on big wheels)
+  if (MIL) for (const [x, y] of [[-9.2, -14], [9.2, -14], [-9.2, 4], [9.2, 4], [-9.2, 13], [9.2, 13]]) s += wheel(x, y, 3.2, 6.6);
+  else for (const [x, y] of [[-7, -12], [7, -12], [-7, 14], [7, 14]]) s += `<ellipse cx="${x}" cy="${y}" rx="4.2" ry="5" fill="url(#gx-jet)" opacity=".75"><animate attributeName="opacity" values=".5;.9;.5" dur=".8s" begin="${y * 0.01}s" repeatCount="indefinite"/></ellipse>`;
   // cab
   s += `<path d="M-7,-20 Q0,-24 7,-20 L8,-11 L-8,-11 Z" fill="url(#gx-hull)" stroke="#2a2e35" stroke-width=".45"/>`;
   s += `<path d="M-5,-18.6 Q0,-21.4 5,-18.6 L5.6,-14 L-5.6,-14 Z" fill="url(#gx-glass)" stroke="#0a2233" stroke-width=".35"/><path d="M-3.4,-18.6 Q-1,-19.8 1,-19.6" stroke="#fff" stroke-opacity=".8" stroke-width=".45" fill="none"/>`;
@@ -227,7 +236,7 @@ export function mula(load = ["#d9d4cc", "#c9864f"]) {
     s += `<rect x="-5.6" y="${y}" width="11.2" height="11" rx=".8" fill="${c}" stroke="#000" stroke-opacity=".55" stroke-width=".4"/><path d="M-5.6,${y} L5.6,${y + 11} M5.6,${y} L-5.6,${y + 11}" stroke="#000" stroke-opacity=".25" stroke-width=".5"/><rect x="-5.6" y="${y}" width="11.2" height="2" fill="#fff" opacity=".18"/>`;
   });
   s += `<rect x="-6" y="20" width="12" height="2.4" rx=".6" fill="url(#gx-hull2)"/>`;
-  s += `<ellipse cx="0" cy="24" rx="3" ry="4" fill="url(#gx-jet)"><animate attributeName="ry" values="3;5;3" dur=".4s" repeatCount="indefinite"/></ellipse>`;
+  if (!MIL) s += `<ellipse cx="0" cy="24" rx="3" ry="4" fill="url(#gx-jet)"><animate attributeName="ry" values="3;5;3" dur=".4s" repeatCount="indefinite"/></ellipse>`;
   s += dot(-6, -20.6, 0.8, "#fffbe8") + dot(6, -20.6, 0.8, "#fffbe8") + blink(-7.4, 21, 1.2, "gx-red", 1) + blink(7.4, 21, 1.2, "gx-red", 1);
   // a hauler carries what several extractors dig, so it is bigger than them (as real mine haul trucks are)
   return `<g transform="scale(1.6)">${s}</g>`;
@@ -280,3 +289,60 @@ export const HUMANS = [
   { id: "mula", name: "Mula", role: "Transporte de carga", job: "Lleva lo extraído de las vetas a la bodega, en cajas por material.", draw: mula, size: 42 },
   { id: "astillero", name: "Astillero", role: "Fábrica", job: "Aquí se fabrican las máquinas; salen por su compuerta.", draw: astillero, size: 70 },
 ];
+
+/* ---------- the military version: rugged, all terrain, desert sand and olive ---------- */
+// The same machines repainted (sand armour, olive parts, amber visors) and kitted out: bolts and scuffs, roll
+// bars, jerrycans, spare wheels, sandbags and camouflage nets, stencilled numbers, a red light pulsing.
+const repaint = (svg) => svg.replaceAll("url(#gx-hull)", "url(#gx-sand)").replaceAll("url(#gx-hull2)", "url(#gx-olive)").replaceAll("url(#gx-glass)", "url(#gx-visor)").replaceAll("#59d8ff", "#ff9f2e");
+function military(fn, extra = "", wrap = "") {
+  MIL = true; let s; try { s = fn(); } finally { MIL = false; }
+  s = repaint(s);
+  // the extras go inside the machine's own group, so they share its scale
+  const i = s.lastIndexOf("</g>");
+  return s.slice(0, i) + extra + s.slice(i);
+}
+const bolts = (pts) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".32" fill="#3a2f1e"/>`).join("");
+const scuffs = (d) => `<path d="${d}" stroke="#3a2f1e" stroke-width=".3" opacity=".6" fill="none"/>`;
+const stencil = (x, y, t, size = 2, rot = 0) => `<text x="${x}" y="${y}" font-size="${size}" font-weight="800" fill="#3a2f1e" opacity=".7" text-anchor="middle" font-family="Orbitron,sans-serif" transform="rotate(${rot} ${x} ${y})">${t}</text>`;
+const jerry = (x, y) => `<rect x="${x}" y="${y}" width="2" height="3" rx=".3" fill="#5c6236" stroke="#1e1f12" stroke-width=".25"/><path d="M${x},${y + 1.5} h2" stroke="#1e1f12" stroke-width=".2"/>`;
+const redPulse = (x, y, r = 1.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ff2d2d" opacity=".5" filter="url(#gx-blur)"><animate attributeName="opacity" values=".1;.75;.1" dur="1.3s" repeatCount="indefinite"/></circle><circle cx="${x}" cy="${y}" r="${r * 0.3}" fill="#ff9a9a"><animate attributeName="opacity" values=".35;1;.35" dur="1.3s" repeatCount="indefinite"/></circle>`;
+const rollbar = (x, y, w, h) => `<path d="M${x},${y + h} Q${x + w / 2},${y - h * 0.6} ${x + w},${y + h}" fill="none" stroke="#2b2418" stroke-width=".9"/><path d="M${x},${y + h} Q${x + w / 2},${y - h * 0.6} ${x + w},${y + h}" fill="none" stroke="#9a8a6a" stroke-width=".4"/>`;
+const net = (x, y, w, h) => `<g opacity=".85"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#6b6a44" opacity=".55"/>${Array.from({ length: Math.round(w / 3) }, (_, i) => `<line x1="${x + i * 3}" y1="${y}" x2="${x + i * 3 + h * 0.4}" y2="${y + h}" stroke="#2e3019" stroke-width=".35"/>`).join("")}${Array.from({ length: 7 }, (_, i) => `<circle cx="${x + ((i * 37) % w)}" cy="${y + ((i * 23) % h)}" r="${1.4 + (i % 3)}" fill="${i % 2 ? "#8a8a5c" : "#4f5233"}" opacity=".8"/>`).join("")}</g>`;
+const sandbags = (x, y, n, vertical) => Array.from({ length: n }, (_, i) => `<rect x="${vertical ? x : x + i * 3.2}" y="${vertical ? y + i * 3.2 : y}" width="${vertical ? 2.4 : 3}" height="${vertical ? 3 : 2.4}" rx="1" fill="#b59a68" stroke="#5a4a2c" stroke-width=".3"/>`).join("");
+
+export const arcaM = () => military(arca,
+  bolts([[-12, -18], [12, -18], [-28, -8], [28, -8], [-30, 14], [30, 14], [-18, 24], [18, 24]]) +
+  scuffs("M-24,0 l3,-2 M20,10 l3,2 M-6,-30 l2,3 M4,32 l3,-1") +
+  `<path d="M-30,-12 L-13,-20 L-13,-17 L-29,-9 Z" fill="#6b5634" opacity=".5"/><path d="M30,-12 L13,-20 L13,-17 L29,-9 Z" fill="#6b5634" opacity=".5"/>` +
+  stencil(0, -14, "ARCA-1", 3) + stencil(-24, 12, "07", 3.4, -90) + jerry(14, 30) + jerry(17, 30) + redPulse(18, 48, 2.4));
+
+export const halconM = () => military(halcon, stencil(0, 2.4, "H2", 1.6) + `<line x1="2" y1="4" x2="4.6" y2="9" stroke="#2b2418" stroke-width=".25"/><path d="M4.6,9 l1,-.2 l-.3,.8 z" fill="#ff9f2e"/>` + redPulse(3, 5, 1));
+
+export const perforadoraM = () => military(perforadora,
+  rollbar(-10, -8, 10, 3) + jerry(8.6, 8) + jerry(8.6, 11.4) +
+  `<rect x="-10" y="-15.6" width="20" height="1.4" rx=".6" fill="#2b2418"/>${[-7.5, -2.5, 2.5, 7.5].map((x) => `<circle cx="${x}" cy="-14.9" r=".7" fill="#fffbe8"/>`).join("")}` +
+  bolts([[-10, -10], [10, -10], [-10, 5], [10, 5], [-7.5, 18], [7.5, 18]]) + scuffs("M3,-8 l2,1 M-6,12 l1.6,-1 M5,4 l-1,1.6") + stencil(4.8, 5.4, "14", 2.2) + redPulse(7, 17));
+
+export const taladroM = () => military(taladro,
+  sandbags(-16, -18, 4, true) + sandbags(13.4, 4, 4, true) +
+  bolts([[-12, -8], [12, -8], [-12, 8], [12, 8], [-8, -12], [8, -12]]) + scuffs("M-9,4 l2,1 M6,-10 l1.6,1.6") + stencil(0, 12.2, "TS-3", 2) + jerry(10.5, 9.4) + redPulse(12, 12));
+
+export const segadoraM = () => military(segadora,
+  rollbar(-5, -9, 10, 2.6) + jerry(-9.5, 9) + jerry(7.5, 9) +
+  bolts([[-9, -6], [9, -6], [-9, 14], [9, 14]]) + scuffs("M-6,0 l1.6,1 M4,16 l2,-1") + stencil(0, 18.2, "S-2", 1.8) + redPulse(8, 17));
+
+export const mulaM = () => military(() => mula(["#b59a68", "#c9864f"]),
+  rollbar(-6, -19, 12, 3) + `<path d="M-5.6,-8 L5.6,16 M5.6,-8 L-5.6,16" stroke="#3f4128" stroke-width=".5" opacity=".8"/><path d="M-5.6,-2 H5.6 M-5.6,4 H5.6 M-5.6,10 H5.6" stroke="#3f4128" stroke-width=".4" opacity=".7"/>` +
+  `<circle cx="0" cy="22.6" r="3" fill="#1a1712" stroke="#4a4234" stroke-width="1.2"/>` +
+  bolts([[-7.4, -10], [7.4, -10], [-7.4, 19], [7.4, 19]]) + stencil(0, -9.4, "MULA 03", 1.6) + redPulse(6.2, 21.4, 1.2));
+
+export const astilleroM = () => military(astillero,
+  sandbags(-36, -34, 21) + sandbags(-38, -30, 19, true) + sandbags(35.6, -30, 19, true) +
+  net(18, -27, 13, 13) + net(-31, 12, 14, 12) +
+  `<g transform="translate(24 -2)"><rect x="-5" y="-4" width="10" height="8" fill="#5c6236" stroke="#1e1f12" stroke-width=".4"/><path d="M-5,-2 H5 M-5,0 H5 M-5,2 H5" stroke="#1e1f12" stroke-width=".25"/></g>` +
+  stencil(0, -26.4, "ASTILLERO 1", 2.4) + redPulse(30, 22, 2.2));
+
+export const automataM = automata;
+
+const JOB_MIL = { segadora: "Seis ruedas todo terreno: cosecha los suelos fértiles.", mula: "Camión 6x6 con carga bajo red: lleva lo extraído a la bodega." };
+export const HUMANS_MIL = HUMANS.map((u) => ({ ...u, job: JOB_MIL[u.id] || u.job, draw: { arca: arcaM, halcon: halconM, perforadora: perforadoraM, taladro: taladroM, segadora: segadoraM, automata: automataM, mula: mulaM, astillero: astilleroM }[u.id] }));
