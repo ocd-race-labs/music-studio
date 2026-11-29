@@ -288,7 +288,7 @@ function build(k) {
 }
 
 /* ---------- the store at the top ---------- */
-const flash = {}, SHORT = { alimentos: "Comida", combustible: "Combust." };
+const flash = {}, SHORT = { alimentos: "Comida", combustible: "Gas" };
 function resources() {
   $("#res").innerHTML = Object.entries(MAT).map(([k, m]) => `<div class="${flash[k] > performance.now() ? "up" : ""}"><i style="background:${m.c}"></i><b>${Math.floor(store[k])}</b><small>${SHORT[k] || m.n}</small></div>`).join("");
 }
