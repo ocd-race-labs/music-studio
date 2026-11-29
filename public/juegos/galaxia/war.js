@@ -382,15 +382,15 @@ export const CATALOG = [
   ]},
   { group: "Defensas autómatas", units: [
     { id: "torreta", name: "Torreta", role: "Tierra contra tierra", draw: torreta, stats: "Vida 400 · Estructura, blindaje 2 · Cañón doble 14 cinético cada 0,8 s, alcance 90 · 120 hierro, 40 cobre",
-      lv: M("Cañón doble giratorio tras sacos de arena.", "Cañón triple: daño 20.", "Lanzamisiles extra: también dispara a aire.") },
+      lv: M("Cañón doble giratorio tras sacos de arena.", "Plataforma octogonal con anillo de sacos, torreta blindada con ladrillos reactivos, cañón triple y lanzahumo: daño 20.", "Búnker de concreto con muros antiexplosión, cañón triple de titanio, protección activa y lanzamisiles antiaéreo integrado: también dispara a aire.") },
     { id: "bateria", name: "Batería antiaérea", role: "Tierra contra aire", draw: bateria, stats: "Vida 320 · Estructura, blindaje 1 · Misiles 22 explosivo cada 1,2 s, alcance 130 · Aire · 120 hierro, 60 silicio",
       lv: M("Caja de seis misiles y radar de seguimiento.", "Sistema móvil de largo alcance: lanzador de 4 contenedores con gatos, radar de barrido electrónico y generador. Alcance 160.", "Plataforma blindada 10x10 desplegada sobre gatos: módulo de 12 celdas de lanzamiento vertical, radar giratorio de cuatro caras, dos pods de 15 interceptores en brazos y cañón de defensa cercana. Salva de 3.") },
     { id: "escudo", name: "Generador de escudo", role: "Escudo de fuerza", draw: () => escudo(24), stats: "Vida 350 · Estructura · +150 de escudo en radio 90 · 1 combustible cada 10 s · 150 hierro, 80 silicio, 30 iridio",
-      lv: M("Un pilar que lanza una cúpula de fuerza sobre todo lo cercano.", "Radio 120 (cúpula mayor).", "Escudo extra de 250 y sin gasto de combustible (sin bidones).") },
+      lv: M("Un pilar que lanza una cúpula de fuerza sobre todo lo cercano.", "Tres pilones en triángulo unidos por arcos de energía: cúpula de radio 120.", "Núcleo hexagonal de concreto con seis emisores de titanio y doble cúpula; sin combustible: escudo extra de 250.") },
     { id: "muro", name: "Muro", role: "Bloquea el paso", draw: () => muro(32), stats: "Vida 600 · Estructura, blindaje 3 · 40 hierro por tramo · 8 s",
-      lv: M("Tramo de placas apernadas.", "Doble capa: vida 900.", "Placas reflectantes: devuelve 10 % del daño recibido.") },
+      lv: M("Tramo de placas apernadas.", "Doble capa con troneras, contrafuertes y sacos de arena encima: vida 900.", "Segmentos de concreto con paneles reflectantes y emisores en cada junta: devuelve 10 % del daño recibido.") },
     { id: "mina", name: "Mina", role: "Trampa", draw: mina, stats: "Vida 30 · Explosión 120 en radio 25, una vez · Tierra · 30 hierro, 10 plasma",
-      lv: M("Disco enterrado; invisible hasta que lo descubren.", "Invisible también al radar (más tapada, luz tenue).", "Se rearma una vez (anillo ámbar).") },
+      lv: M("Disco enterrado; invisible hasta que lo descubren.", "Camuflada bajo tierra y piedras, placa de presión de seis espigas y luz tenue: invisible también al radar.", "Hexágono de titanio con lanzador de rebote, tres sensores y anillo ámbar: se rearma una vez.") },
     { id: "radar", name: "Torre de radar", role: "Vigilancia", draw: radar, stats: "Vida 250 · Estructura · Visión 300; revela minas · 100 hierro, 60 cobre",
       lv: M("Mástil con antena giratoria.", null, null) },
   ]},
@@ -1127,7 +1127,81 @@ function automata3() {
   return `<g transform="scale(1.3)">${s + stencil(-2, 7.6, "07", 1.4) + badge(-3, 3.4, 3, .6)}</g>`;
 }
 
+/* ================= defences, redrawn ================= */
+const oct = (r, fill = "#2a2d33") => { const q = r * .42; return `<path d="M${-r},${-q} L${-q},${-r} L${q},${-r} L${r},${-q} L${r},${q} L${q},${r} L${-q},${r} L${-r},${q} Z" fill="${fill}" stroke="#14161a" stroke-width=".6"/><path d="M${-r},${-q} L${-q},${-r} L${q},${-r} L${r},${-q} L${r},${q} L${q},${r} L${-q},${r} L${-r},${q} Z" fill="url(#gx-plate)"/>`; };
+const ringBags = (r, n) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r; return `<rect x="${(x - 1.6).toFixed(2)}" y="${(y - 1.2).toFixed(2)}" width="3.2" height="2.4" rx="1" fill="#b59a68" stroke="#5a4a2c" stroke-width=".3" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(1)} ${x.toFixed(2)} ${y.toFixed(2)})"/>`; }).join("");
+const blastWall = (r, n) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r; return `<rect x="${(x - 2).toFixed(2)}" y="${(y - 1.3).toFixed(2)}" width="4" height="2.6" rx=".3" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".3" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(1)} ${x.toFixed(2)} ${y.toFixed(2)})"/>`; }).join("");
+
+function torreta2() {
+  let s = shadow("M-12,-12 h24 v24 h-24z", 2.4, 3.4, .5) + oct(12) + ringBags(13.6, 22);
+  s += rot(0, 0, `${[-2.6, 0, 2.6].map((x) => `<rect x="${x - .7}" y="-21" width="1.4" height="15" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".25"/><rect x="${x - 1}" y="-21.6" width="2" height="1.6" rx=".3" fill="url(#gx-dark)"/>${flash(x, -22.6, 1.4, .7 + x * .03)}`).join("")}
+    <path d="M-6.6,-4 L-4,-7.4 L4,-7.4 L6.6,-4 L6.6,5 L4,7.6 L-4,7.6 L-6.6,5 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".45"/>${era(-6.2, -3.6, 4)}${era(4.2, -3.6, 4)}
+    <rect x="-2.6" y="-1.6" width="5.2" height="2" rx=".5" fill="url(#gx-visor)"/><rect x="-5" y="3.4" width="4" height="3" rx=".5" fill="url(#gx-olive)"/>${smoke(-6, -6.6, 1)}${smoke(6, -6.6, -1)}`, -40, 40, 6);
+  return g(s + bolts([[-9, -9], [9, -9], [-9, 9], [9, 9]]) + redPulse(9.4, 9.4, 1) + badge(-8.2, 7, 2, .9));
+}
+function torreta3() {
+  let s = shadow("M-16,-16 h32 v32 h-32z", 2.6, 3.6, .5) + oct(16, "#3a3936") + blastWall(17.6, 24);
+  s += `<path d="M-11,-4 L-4,-11 L4,-11 L11,-4 L11,4 L4,11 L-4,11 L-11,4 Z" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".5"/>` + seam("M-9,-4 L-4,-9 L4,-9 L9,-4", .3, 2.6);
+  s += rot(0, 0, `${[-3, 0, 3].map((x) => `<rect x="${x - .8}" y="-27" width="1.6" height="20" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".25"/>${flash(x, -27.8, 1.6, .6 + x * .03)}`).join("")}
+    <path d="M-8,-5 L-5,-9 L5,-9 L8,-5 L8,6 L5,9 L-5,9 L-8,6 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/><path d="M0,-9 V9" stroke="#6b5634" stroke-width=".4"/>${aps(-6.4, -6)}${aps(6.4, -6)}
+    <rect x="2" y="1" width="7" height="6" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3" transform="rotate(12 5.5 4)"/>${tubes(3.4, 2.4, 3, 2, .6, 2, true)}<rect x="-2.6" y="-2" width="5.2" height="2" rx=".5" fill="url(#gx-visor)"/>`, -40, 40, 6);
+  return g(s + redPulse(12, 12, 1.2) + badge(-9, 9, 3, 1));
+}
+
+function escudo2() {
+  let s = shield(32) + shadow("M-12,-12 h24 v24 h-24z", 2.4, 3.4, .5) + oct(10.4);
+  const P = [[0, -10], [8.7, 5], [-8.7, 5]];
+  s += P.map(([x, y], i) => `<path d="M${x},${y} L${P[(i + 1) % 3][0]},${P[(i + 1) % 3][1]}" stroke="#59d8ff" stroke-width=".6" opacity=".8"><animate attributeName="opacity" values=".3;1;.3" dur=".8s" begin="${i * .25}s" repeatCount="indefinite"/></path>`).join("");
+  for (const [x, y] of P) s += `<circle cx="${x}" cy="${y}" r="2.8" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/>` + glow(x, y, 2, "gx-cyan", 1.2);
+  s += `<path d="M0,-4.6 L4,-2.3 L4,2.3 L0,4.6 L-4,2.3 L-4,-2.3 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/>` + glow(0, 0, 3, "gx-cyan", 1.6);
+  for (let i = 0; i < 3; i++) s += `<circle r="4" fill="none" stroke="#9fe9ff" stroke-width=".35"><animate attributeName="r" values="4;32" dur="3s" begin="${i}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="3s" begin="${i}s" repeatCount="indefinite"/></circle>`;
+  s += jerry(-11, 7) + jerry(9, 7);
+  return g(s + badge(0, 8.6, 2, .8));
+}
+function escudo3() {
+  let s = shield(40) + shield(30) + shadow("M-15,-15 h30 v30 h-30z", 2.6, 3.6, .5) + oct(14, "#3a3936");
+  s += `<path d="M0,-12 L10.4,-6 L10.4,6 L0,12 L-10.4,6 L-10.4,-6 Z" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".5"/>`;
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2, x = Math.cos(a) * 12.6, y = Math.sin(a) * 12.6; s += `<line x1="0" y1="0" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" stroke="#59d8ff" stroke-width=".5" opacity=".7"/><rect x="${(x - 1.6).toFixed(2)}" y="${(y - 1.6).toFixed(2)}" width="3.2" height="3.2" rx=".4" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".3"/>` + glow(x, y, 1.4, "gx-cyan", .9 + i * .1); }
+  s += spin(0, 0, `<circle r="6.4" fill="none" stroke="#bff3ff" stroke-width=".8" stroke-dasharray="2 1.2"/>`, 3) + glow(0, 0, 5, "gx-cyan", 1) + `<circle r="1.6" fill="#e9fdff"/>`;
+  for (let i = 0; i < 3; i++) s += `<circle r="5" fill="none" stroke="#9fe9ff" stroke-width=".4"><animate attributeName="r" values="5;40" dur="2.6s" begin="${i * .86}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="2.6s" begin="${i * .86}s" repeatCount="indefinite"/></circle>`;
+  return g(s + badge(0, 9, 3, .8));
+}
+
+function muro2(w = 34) {
+  let s = shadow(`M${-w / 2},-5 h${w} v10 h${-w}z`, 1.6, 2.4, .5);
+  for (const x of [-w / 2 + 2, -4, 8]) s += `<path d="M${x},4 L${x + 2},8.6 L${x + 6},8.6 L${x + 8},4 Z" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>`;
+  s += `<rect x="${-w / 2}" y="-4.6" width="${w}" height="9" rx=".6" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".45"/><rect x="${-w / 2}" y="-4.6" width="${w}" height="2" fill="#fff" opacity=".2"/>`;
+  for (let x = -w / 2 + 1; x < w / 2 - 4; x += 5.6) s += plate(x, -3.6, 4.8, 7) + bolts([[x + .6, -3], [x + 4.2, -3], [x + .6, 2.8], [x + 4.2, 2.8]]) + `<rect x="${x + 1.6}" y="-.4" width="1.6" height=".8" fill="#0b0b0a"/>`;
+  s += sandbags(-w / 2, -7, Math.floor(w / 3.2));
+  return g(s + `<rect x="${-w / 2}" y="3.6" width="${w}" height="1" fill="url(#gx-haz)"/>` + badge(w / 2 - 2.4, 0, 2, .7));
+}
+function muro3(w = 36) {
+  let s = shadow(`M${-w / 2},-6 h${w} v12 h${-w}z`, 1.8, 2.6, .5);
+  for (let i = 0; i < 4; i++) { const x = -w / 2 + i * (w / 4); s += `<path d="M${x + .4},-5.6 L${x + w / 4 - .4},-5.6 L${x + w / 4 - 1.4},5.6 L${x + 1.4},5.6 Z" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".45"/><path d="M${x + 1.6},-4 L${x + w / 4 - 1.6},-4 L${x + w / 4 - 2.2},4 L${x + 2.2},4 Z" fill="#59d8ff" opacity=".18"><animate attributeName="opacity" values=".1;.38;.1" dur="2s" begin="${i * .3}s" repeatCount="indefinite"/></path>`; }
+  for (let i = 0; i <= 4; i++) { const x = -w / 2 + i * (w / 4); s += `<rect x="${x - 1.4}" y="-6.6" width="2.8" height="13.2" rx=".4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35"/>` + glow(x, -6.8, 1, "gx-cyan", 1 + i * .15); }
+  s += seam(`M${-w / 2},6.2 L${w / 2},6.2`, .3, 2.4) + `<path d="M${-w / 2},-7.6 L${w / 2},-7.6" stroke="#9fe9ff" stroke-width=".3" stroke-dasharray="1.4 1" opacity=".7"><animate attributeName="stroke-dashoffset" from="0" to="-4.8" dur="1s" repeatCount="indefinite"/></path>`;
+  return g(s + badge(w / 2 - 4.4, 0, 3, .7));
+}
+
+function mina2() {
+  let s = `<circle r="6" fill="#5a4a2c" opacity=".55" filter="url(#gx-blur)"/>`;
+  for (let i = 0; i < 9; i++) { const a = i * 2.1, r = 2 + (i % 3) * 1.4; s += `<circle cx="${(Math.cos(a) * r).toFixed(2)}" cy="${(Math.sin(a) * r).toFixed(2)}" r="${.5 + (i % 2) * .4}" fill="${i % 2 ? "#6b5634" : "#8a7a58"}"/>`; }
+  s += `<circle r="3.6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35" opacity=".85"/>`;
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; s += `<line x1="${(Math.cos(a) * 3.6).toFixed(2)}" y1="${(Math.sin(a) * 3.6).toFixed(2)}" x2="${(Math.cos(a) * 5.6).toFixed(2)}" y2="${(Math.sin(a) * 5.6).toFixed(2)}" stroke="#1a1712" stroke-width=".4"/>`; }
+  s += `<circle r="1.8" fill="url(#gx-dark)"/>` + blink(0, 0, .6, "gx-red", 2.4);
+  return g(s + badge(3, 4.6, 2, .45));
+}
+function mina3() {
+  let s = `<circle r="7" fill="#5a4a2c" opacity=".5" filter="url(#gx-blur)"/>`;
+  s += `<path d="M0,-5.4 L4.7,-2.7 L4.7,2.7 L0,5.4 L-4.7,2.7 L-4.7,-2.7 Z" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".4"/>`;
+  s += `<circle r="3" fill="url(#gx-dark)" stroke="#000" stroke-width=".3"/><circle r="2" fill="#1a1712"/>` + `<circle r="1.4" fill="url(#gx-sand)"><animate attributeName="r" values="1;1.8;1" dur="2s" repeatCount="indefinite"/></circle>`;
+  s += spin(0, 0, `<circle r="6.6" fill="none" stroke="#ff9f2e" stroke-width=".5" stroke-dasharray="1 1"/>`, 4);
+  for (const [x, y] of [[0, -5.4], [4.7, 2.7], [-4.7, 2.7]]) s += glow(x, y, .7, "gx-red", 1.6);
+  return g(s + badge(3.6, 5, 3, .45));
+}
+
 export const LEVEL_DRAW = { mula: { 2: mula2, 3: mula3 }, avispa: { 1: avispaF1, 2: avispaF2, 3: avispaF3 }, bateria: { 2: bateria2, 3: bateria3 },
   halcon: { 1: vigia1, 2: vigia2, 3: vigia3 }, halconC: { 1: sable1, 2: sable2, 3: sable3 }, carguero: { 1: carguero1, 2: carguero2, 3: carguero3 }, arca: { 1: arca1, 2: arca2, 3: arca3 },
   centinela: { 2: centinela2, 3: centinela3 }, rinoceronte: { 2: ariete2, 3: ariete3 }, lanza: { 2: lanza2, 3: lanza3 }, oruga: { 2: bastion2, 3: bastion3 },
-  perforadora: { 2: perforadora2, 3: perforadora3 }, taladro: { 2: taladro2, 3: taladro3 }, segadora: { 2: segadora2, 3: segadora3 }, automata: { 2: automata2, 3: automata3 } };
+  perforadora: { 2: perforadora2, 3: perforadora3 }, taladro: { 2: taladro2, 3: taladro3 }, segadora: { 2: segadora2, 3: segadora3 }, automata: { 2: automata2, 3: automata3 },
+  torreta: { 2: torreta2, 3: torreta3 }, escudo: { 2: escudo2, 3: escudo3 }, muro: { 2: () => muro2(34), 3: () => muro3(36) }, mina: { 2: mina2, 3: mina3 } };
