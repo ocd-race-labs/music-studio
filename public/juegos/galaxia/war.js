@@ -703,25 +703,34 @@ function avispaF2() {
   return g(s);
 }
 
+// Mk III in parts, so a page can drive it: the rings spin inside a fixed stator (four spokes and clamp blocks
+// bolted to the hull hold an outer race; the rings ride in it on magnetic bearings). The two rings turn opposite
+// ways, so their spin cancels and the hull is not twisted; spinning them up is what charges the jump.
+const ringS = (r, w, dash) => `<circle cx="0" cy="0" r="${r}" fill="none" stroke="url(#gx-con2)" stroke-width="${w}"/><circle cx="0" cy="0" r="${r}" fill="none" stroke="#d6d2ca" stroke-width="${w * .35}" stroke-dasharray="${dash}" opacity=".8"/><circle cx="0" cy="0" r="${r}" fill="none" stroke="#ffb347" stroke-width=".22" stroke-dasharray="1 ${dash.split(" ")[0] * 2}" opacity=".9"/>`;
+export const F3 = {
+  RING_Y: 6,
+  wake: () => `<circle cx="0" cy="38" r="4.8" fill="url(#gx-sing)"><animate attributeName="r" values="4;5.8;4" dur="1.6s" repeatCount="indefinite"/></circle>` +
+    Array.from({ length: 5 }, (_, i) => `<circle cx="${(i % 2 ? 1 : -1) * (.6 + i * .3)}" cy="${33 + i * 3.4}" r="${1.8 + i * .5}" fill="#8a8578" opacity=".3" filter="url(#gx-blur)"><animate attributeName="opacity" values=".35;.05;.35" dur="${1.6 + i * .3}s" repeatCount="indefinite"/></circle>`).join(""),
+  outer: () => ringS(22, 5, "6 1.6"),
+  inner: () => ringS(15.6, 3.6, "4 1.2"),
+  stator: () => `<circle cx="0" cy="0" r="25" fill="url(#gx-ion)" opacity=".12"/>` + [45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 21).toFixed(2)}" y2="${(sn * 21).toFixed(2)}" stroke="#262624" stroke-width="2.2"/><rect x="${(c * 15.6 - 1.8).toFixed(2)}" y="${(sn * 15.6 - 1.8).toFixed(2)}" width="3.6" height="3.6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3" transform="rotate(${a} ${(c * 15.6).toFixed(2)} ${(sn * 15.6).toFixed(2)})"/><rect x="${(c * 22 - 2.4).toFixed(2)}" y="${(sn * 22 - 2.4).toFixed(2)}" width="4.8" height="4.8" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35" transform="rotate(${a} ${(c * 22).toFixed(2)} ${(sn * 22).toFixed(2)})"/>`; }).join(""),
+  body: () => {
+    let s = blade(34, 22, 5.8, 3.6);
+    for (const k of [-1, 1]) {
+      s += `<path d="M${k * .8},-13 L${k * 5.2},-9 L${k * 5.6},18 L${k * .8},20 Z" fill="url(#${k < 0 ? "gx-con" : "gx-con2"})" stroke="#1d1c1a" stroke-width=".35"/>`;
+      s += `<path d="M${k * .9},-12 L${k * .9},19" stroke="#1d1c1a" stroke-width=".3" stroke-dasharray=".8 .5"/>` + seam(`M${k * 3.4},-8 L${k * 3.6},16`, .28, 2.2 + k * .4) + bolts([[k * 3.2, -10], [k * 4.4, 18]]);
+    }
+    s += seam("M0,-31 L0,-14", .35);
+    s += `<path d="M-1.1,-25 L1.1,-25 L1.6,-17 L-1.6,-17 Z" fill="#0b0b0a"/><path d="M-.65,-24.3 L.65,-24.3 L1,-17.8 L-1,-17.8 Z" fill="url(#gx-visor)"/>`;
+    s += `<rect x="-.6" y="-42" width="1.2" height="8" fill="#1d1c1a"/><rect x="-.35" y="-42" width=".7" height="8" fill="#ffb347" opacity=".85"><animate attributeName="height" values="0;8;8;0" keyTimes="0;.6;.9;1" dur="1.4s" repeatCount="indefinite"/></rect>` + glow(0, -42.4, 1.5, "gx-orange", .4);
+    return s + stencil(-3, 21, "E-3", 1, -90) + badge(0, 6, 3, .7);
+  },
+  engines: () => engines(25, 10, 3, 6),
+};
 function avispaF3() {
-  let s = shadow("M-24,-18 h48 v48 h-48z M-5,-34 h10 v66 h-10z", 6, 8, 0.32);
-  s += `<circle cx="0" cy="38" r="4.8" fill="url(#gx-sing)"><animate attributeName="r" values="4;5.8;4" dur="1.6s" repeatCount="indefinite"/></circle>`;
-  for (let i = 0; i < 5; i++) s += `<circle cx="${(i % 2 ? 1 : -1) * (.6 + i * .3)}" cy="${33 + i * 3.4}" r="${1.8 + i * .5}" fill="#8a8578" opacity=".3" filter="url(#gx-blur)"><animate attributeName="opacity" values=".35;.05;.35" dur="${1.6 + i * .3}s" repeatCount="indefinite"/></circle>`;
-  s += engines(25, 10, 3, 6);
-  // the double jump ring, heavy, held by four thick spokes with clamp blocks
-  s += `<g transform="translate(0 6)"><circle cx="0" cy="0" r="25" fill="url(#gx-ion)" opacity=".12"/>${ringD(22, 5, "6 1.6", 10)}${ringD(15.6, 3.6, "4 1.2", 7, true)}
-    ${[45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 21).toFixed(2)}" y2="${(sn * 21).toFixed(2)}" stroke="#262624" stroke-width="2.2"/><rect x="${(c * 15.6 - 1.8).toFixed(2)}" y="${(sn * 15.6 - 1.8).toFixed(2)}" width="3.6" height="3.6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3" transform="rotate(${a} ${(c * 15.6).toFixed(2)} ${(sn * 15.6).toFixed(2)})"/><rect x="${(c * 22 - 2.4).toFixed(2)}" y="${(sn * 22 - 2.4).toFixed(2)}" width="4.8" height="4.8" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35" transform="rotate(${a} ${(c * 22).toFixed(2)} ${(sn * 22).toFixed(2)})"/>`; }).join("")}</g>`;
-  s += blade(34, 22, 5.8, 3.6);
-  // thick wings folded over the spine, armoured, hinge lines and seams
-  for (const k of [-1, 1]) {
-    s += `<path d="M${k * .8},-13 L${k * 5.2},-9 L${k * 5.6},18 L${k * .8},20 Z" fill="url(#${k < 0 ? "gx-con" : "gx-con2"})" stroke="#1d1c1a" stroke-width=".35"/>`;
-    s += `<path d="M${k * .9},-12 L${k * .9},19" stroke="#1d1c1a" stroke-width=".3" stroke-dasharray=".8 .5"/>` + seam(`M${k * 3.4},-8 L${k * 3.6},16`, .28, 2.2 + k * .4) + bolts([[k * 3.2, -10], [k * 4.4, 18]]);
-  }
-  s += seam("M0,-31 L0,-14", .35);
-  s += `<path d="M-1.1,-25 L1.1,-25 L1.6,-17 L-1.6,-17 Z" fill="#0b0b0a"/><path d="M-.65,-24.3 L.65,-24.3 L1,-17.8 L-1,-17.8 Z" fill="url(#gx-visor)"/>`;
-  s += `<rect x="-.6" y="-42" width="1.2" height="8" fill="#1d1c1a"/><rect x="-.35" y="-42" width=".7" height="8" fill="#ffb347" opacity=".85"><animate attributeName="height" values="0;8;8;0" keyTimes="0;.6;.9;1" dur="1.4s" repeatCount="indefinite"/></rect>` + glow(0, -42.4, 1.5, "gx-orange", .4);
-  s += stencil(-3, 21, "E-3", 1, -90) + badge(0, 6, 3, .7);
-  return g(s);
+  let s = shadow("M-24,-18 h48 v48 h-48z M-5,-34 h10 v66 h-10z", 6, 8, 0.32) + F3.wake() + F3.engines();
+  s += `<g transform="translate(0 ${F3.RING_Y})">${spin(0, 0, F3.outer(), 10)}${spin(0, 0, F3.inner(), 7).replace('to="360 0 0"', 'to="-360 0 0"')}${F3.stator()}</g>`;
+  return g(s + F3.body());
 }
 
 export const LEVEL_DRAW = { mula: { 2: mula2, 3: mula3 }, avispa: { 1: avispaF1, 2: avispaF2, 3: avispaF3 }, bateria: { 2: bateria2, 3: bateria3 } };

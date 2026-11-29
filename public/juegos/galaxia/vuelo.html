@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<title>Galaxia · Caza Mk III en vuelo</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Chakra Petch',system-ui,sans-serif;overflow:hidden}
+svg{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:0;right:0;top:max(12px,env(safe-area-inset-top));padding:0 14px;pointer-events:none}
+.ph{font-family:Orbitron,sans-serif;font-weight:800;letter-spacing:3px;font-size:12px;color:#ff9f2e;text-transform:uppercase}
+.tx{font-size:14px;line-height:1.45;color:#d9cfc0;margin-top:4px;max-width:520px;min-height:62px}
+.meters{position:fixed;left:14px;right:14px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:14px;font-family:Orbitron,sans-serif;font-size:10px;letter-spacing:2px;color:#9a8f80}
+.bar{height:5px;background:#1c1a16;margin-top:4px;width:120px}
+.bar i{display:block;height:100%;background:#ff9f2e;width:0}
+</style>
+</head>
+<body>
+<svg id="v" viewBox="-200 -350 400 700" preserveAspectRatio="xMidYMid slice"><defs id="defs"></defs>
+  <g id="stars"></g>
+  <g id="trail"></g>
+  <g id="world">
+    <g id="ship">
+      <g id="shadowS"></g>
+      <g id="eng"></g>
+      <g id="rings"><g id="ro"></g><g id="ri"></g><g id="blur" opacity="0"></g><g id="stator"></g><circle id="core" r="10" fill="url(#gx-ion)" opacity="0"/></g>
+      <g id="body"></g>
+    </g>
+  </g>
+  <g id="fx"></g>
+  <rect id="flash" x="-400" y="-500" width="800" height="1000" fill="#fff6e0" opacity="0"/>
+</svg>
+<div class="hud"><div class="ph" id="ph"></div><div class="tx" id="tx"></div></div>
+<div class="meters"><div>GIRO ANILLOS<div class="bar"><i id="m1"></i></div></div><div>CARGA DE SALTO<div class="bar"><i id="m2"></i></div></div></div>
+<script type="module">
+import { UNIT_DEFS } from "./units.js?v=14";
+import { WAR_DEFS, F3 } from "./war.js?v=9";
+const $ = (id) => document.getElementById(id);
+$("defs").innerHTML = UNIT_DEFS + WAR_DEFS + `<filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>`;
+$("eng").innerHTML = F3.engines();
+$("ro").innerHTML = F3.outer(); $("ri").innerHTML = F3.inner(); $("stator").innerHTML = F3.stator(); $("body").innerHTML = F3.body();
+$("blur").innerHTML = `<circle r="22" fill="none" stroke="#d6d2ca" stroke-width="5" opacity=".55" filter="url(#mb)"/><circle r="15.6" fill="none" stroke="#d6d2ca" stroke-width="3.6" opacity=".55" filter="url(#mb)"/><circle r="22" fill="none" stroke="#ffb347" stroke-width=".6" opacity=".9"/><circle r="15.6" fill="none" stroke="#ffb347" stroke-width=".5" opacity=".9"/>`;
+$("rings").setAttribute("transform", `translate(0 ${F3.RING_Y})`);
+$("shadowS").innerHTML = `<path d="M-24,-18 h48 v48 h-48z M-5,-34 h10 v66 h-10z" transform="translate(10 14)" fill="#000" opacity=".25" filter="url(#gx-blur2)"/>`;
+// three layers of stars, for depth
+const layers = [[90, .5, .35], [60, .9, .6], [30, 1.5, 1]];
+const stars = layers.map(([n, r, k]) => Array.from({ length: n }, () => ({ x: Math.random() * 800 - 400, y: Math.random() * 1000 - 500, r: r * (.6 + Math.random() * .8), k })));
+const starEls = stars.flat().map((s) => { const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("r", s.r); c.setAttribute("fill", s.k > 1 ? "#fff3dc" : "#c9c2b6"); $("stars").appendChild(c); return [s, c]; });
+
+// the script, 18 seconds, looping
+const T = 18;
+const PH = [
+  [0, "Crucero", "Los dos anillos giran en sentidos opuestos dentro de un estator fijo: cuatro rayos apernados al casco sostienen una pista exterior y los anillos flotan en ella sobre cojinetes magnéticos."],
+  [4, "Giro", "Al virar, el conjunto de anillos se inclina con la nave. Como giran al revés uno del otro, sus impulsos se anulan: la nave dobla sin que el giro la tuerza ni la frene."],
+  [8.5, "Carga", "Para saltar, los anillos aceleran hasta volverse un borrón de luz. El núcleo entre ellos se enciende: ahí se concentra el campo."],
+  [11.5, "Salto", "El campo colapsa en una singularidad: la nave rasga el espacio y desaparece, dejando una estela de humo."],
+  [13.5, "Llegada", "Del otro lado se abre una burbuja y la nave sale de ella; los anillos frenan hasta el giro de crucero."],
+];
+const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+let a1 = 0, a2 = 0, last = performance.now(), cx = 0, cy = 0, hd = 0, t0 = performance.now(), smokes = [];
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const t = Math.max(0, (now - t0) / 1000) % T;
+  // heading: straight, then a left and a right turn
+  const turn = t > 4 && t < 8.5 ? Math.sin((t - 4) / 4.5 * Math.PI * 2) : 0;
+  hd += turn * 0.9 * dt;
+  if (t < dt * 2) hd = 0;
+  const bank = turn * 0.55;
+  // ring speed (turns per second): cruise, spin-up, jump, slow down
+  let w = 0.35;
+  if (t > 8.5 && t < 11.5) w = 0.35 + ease((t - 8.5) / 3) * 4.5;
+  if (t >= 11.5 && t < 13.5) w = 4.85;
+  if (t >= 13.5) w = 0.35 + (1 - ease((t - 13.5) / 3)) * 4.5;
+  a1 += w * 360 * dt; a2 -= w * 1.45 * 360 * dt;
+  const charge = t > 8.5 && t < 11.6 ? ease((t - 8.5) / 3) : t >= 11.6 && t < 13.5 ? 1 - ease((t - 11.6) / .4) : 0;
+  // jump: the ship collapses into the singularity at 11.5 s and comes out at 13.5 s
+  let vis = 1, sc = 3.4;
+  if (t >= 11.5 && t < 11.9) { vis = 1 - (t - 11.5) / .4; sc = 3.4 * (1 - .9 * (t - 11.5) / .4); }
+  else if (t >= 11.9 && t < 13.5) vis = 0;
+  else if (t >= 13.5 && t < 14.1) { vis = (t - 13.5) / .6; sc = 3.4 * (.2 + .8 * ease((t - 13.5) / .6)); }
+  // speed through the stars
+  const spd = (t >= 11.5 && t < 13.5) ? 0 : 60 + charge * 120;
+  const dx = Math.sin(hd) * spd * dt, dy = -Math.cos(hd) * spd * dt;
+  for (const [s, c] of starEls) { s.x -= dx * s.k; s.y -= dy * s.k; if (s.x < -400) s.x += 800; if (s.x > 400) s.x -= 800; if (s.y < -500) s.y += 1000; if (s.y > 500) s.y -= 1000; c.setAttribute("cx", s.x.toFixed(1)); c.setAttribute("cy", s.y.toFixed(1)); }
+  const deg = hd * 180 / Math.PI;
+  $("ship").setAttribute("transform", `translate(0 40) rotate(${deg.toFixed(2)}) scale(${sc.toFixed(3)})`);
+  $("ship").setAttribute("opacity", vis.toFixed(2));
+  // the rings tilt with the bank (seen from above a tilted ring is an ellipse); the hull banks a little less
+  const tilt = Math.cos(bank);
+  $("ro").setAttribute("transform", `scale(${tilt.toFixed(3)} 1) rotate(${(a1 % 360).toFixed(1)})`);
+  $("ri").setAttribute("transform", `scale(${tilt.toFixed(3)} 1) rotate(${(a2 % 360).toFixed(1)})`);
+  $("stator").setAttribute("transform", `scale(${tilt.toFixed(3)} 1)`);
+  $("blur").setAttribute("transform", `scale(${tilt.toFixed(3)} 1)`);
+  $("blur").setAttribute("opacity", Math.min(1, Math.max(0, (w - 1.2) / 2.5)).toFixed(2));
+  $("ro").setAttribute("opacity", (1 - Math.min(.7, Math.max(0, (w - 1.2) / 3))).toFixed(2));
+  $("ri").setAttribute("opacity", (1 - Math.min(.7, Math.max(0, (w - 1.2) / 3))).toFixed(2));
+  $("core").setAttribute("opacity", (charge * .95).toFixed(2)); $("core").setAttribute("r", (8 + charge * 10).toFixed(1));
+  $("body").setAttribute("transform", `scale(${(1 - Math.abs(bank) * .12).toFixed(3)} 1)`);
+  // smoke while charging and from the tear
+  if ((charge > .3 && Math.random() < .5) || (t > 11.5 && t < 12.6 && Math.random() < .9)) {
+    const r = 40 * sc / 3.4, a = Math.random() * Math.PI * 2;
+    smokes.push({ x: Math.sin(hd) * -10 + Math.cos(a) * r * .6, y: 40 + Math.cos(hd) * 10 + Math.sin(a) * r * .6, r: 6 + Math.random() * 10, life: 1 });
+  }
+  // the singularity and shockwave
+  let fx = "";
+  if (t >= 11.5 && t < 13.5) {
+    const k = (t - 11.5) / 2, R = 30 * Math.sin(Math.min(1, k * 3) * Math.PI / 2) * (1 - ease((k - .6) / .4));
+    fx += `<circle cx="0" cy="54" r="${Math.max(0, R).toFixed(1)}" fill="url(#gx-sing)"/>`;
+    fx += `<circle cx="0" cy="54" r="${(k * 420).toFixed(1)}" fill="none" stroke="#ffb347" stroke-width="${(3 * (1 - k)).toFixed(2)}" opacity="${(1 - k).toFixed(2)}"/>`;
+  }
+  if (t >= 13.3 && t < 14.3) { const k = (t - 13.3); fx += `<circle cx="0" cy="54" r="${(40 * Math.sin(Math.min(1, k) * Math.PI)).toFixed(1)}" fill="none" stroke="#bff3ff" stroke-width="2" opacity="${(1 - k).toFixed(2)}"/><circle cx="0" cy="54" r="${(26 * Math.sin(Math.min(1, k) * Math.PI)).toFixed(1)}" fill="url(#gx-ion)" opacity="${(.8 * (1 - k)).toFixed(2)}"/>`; }
+  smokes = smokes.filter((s) => (s.life -= dt * .5) > 0);
+  for (const s of smokes) { s.x -= dx; s.y -= dy; s.r += dt * 12; }
+  $("trail").innerHTML = smokes.map((s) => `<circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${s.r.toFixed(1)}" fill="#8a8578" opacity="${(s.life * .35).toFixed(2)}" filter="url(#gx-blur2)"/>`).join("");
+  $("fx").innerHTML = fx;
+  $("flash").setAttribute("opacity", t >= 11.5 && t < 11.9 ? (.7 * (1 - (t - 11.5) / .4)).toFixed(2) : t >= 13.5 && t < 13.8 ? (.4 * (1 - (t - 13.5) / .3)).toFixed(2) : 0);
+  const p = PH.filter(([s]) => t >= s).pop();
+  if ($("ph").textContent !== p[1]) { $("ph").textContent = p[1]; $("tx").textContent = p[2]; }
+  $("m1").style.width = Math.min(100, w / 4.85 * 100) + "%"; $("m2").style.width = charge * 100 + "%";
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>
