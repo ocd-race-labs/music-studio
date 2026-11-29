@@ -346,7 +346,7 @@ export const CATALOG = [
     { id: "arca", name: "Arca", role: "Base principal", draw: arcaM, stats: "Vida 2000 · Estructura, blindaje 2 · Cañón 20 cinético, alcance 90 · +20 de mando",
       lv: M("Una hoja colosal de gris concreto en terrazas brutalistas, con cuatro patas de aterrizaje: almacena, repara y da 20 de mando.", "Hangares laterales con bahías iluminadas y un radar dorsal; vida 2600 y blindaje 3.", "Dos anillos de salto gigantes contrarrotantes, sostenidos por seis rayos, y escudo propio de 400.") },
     { id: "astillero", name: "Astillero", role: "Fábrica", draw: astilleroM, stats: "Vida 900 · Estructura, blindaje 1 · 300 hierro, 100 cobre · 60 s",
-      lv: M("Una bahía de montaje con grúa puente; fabrica una máquina a la vez.", "Segunda bahía: fabrica dos máquinas a la vez.", "Línea automática: cinta y brazos robóticos; tiempos 30 % menores.") },
+      lv: M("Plataforma de concreto con una bahía de montaje, grúa puente, torres de control y de energía; fabrica una máquina a la vez.", "Segunda bahía en paralelo con su propia grúa: fabrica dos máquinas a la vez.", "Línea automática: cinta de salida con brazos robóticos y una herradura de anillo para lanzar lo fabricado; tiempos 30 % menores.") },
     { id: "perforadora", name: "Perforadora", role: "Extractor de superficie", draw: perforadoraM, stats: "Vida 220 · Pesada · Hierro, cobre, silicio, titanio · 120 hierro, 40 cobre · 20 s",
       lv: M("Orugas y broca frontal: 2,2 por segundo.", "Doble broca con rociadores, faldones, cinta transportadora a la tolva trasera, jaula antivuelco y barra de luces: 40 % más rápida.", "Cuatro orugas y un tambor de corte ancho con dientes de diamante; cinta central a una tolva grande y cabina enjaulada: +80 % y vida 300.") },
     { id: "taladro", name: "Taladro profundo", role: "Extractor profundo", draw: taladroM, stats: "Vida 300 · Pesada, blindaje 1 · Iridio y plasma · 200 hierro, 60 titanio · 35 s",
@@ -360,7 +360,7 @@ export const CATALOG = [
     { id: "halcon", name: "Vigía", role: "Explorador", draw: halconM, stats: "Vida 90 · Ligera, aire · Visión 220 · 60 hierro, 40 silicio, 20 combustible · 15 s",
       lv: M("Dron aguja que atraviesa un anillo de sensores; vuela sobre la niebla y revela el mapa.", "Anillo más grande con paneles de radar que giran, disco central y aletas en flecha: visión 300.", "Manto de fase: el casco parpadea hasta casi desaparecer y un contorno vibra a su alrededor; invisible mientras no se mueva.") },
     { id: "tripulante", name: "Tripulante", role: "Piloto y defensa a pie", draw: () => `<g transform="scale(4)">${tripulante()}</g>`, stats: "Vida 45 · Ligera · Rifle 6 cinético, alcance 50 · 50 alimentos · 8 s",
-      lv: M("Traje espacial y rifle.", "Exotraje (hombreras oliva): vida 70, rifle 9.", "Rifle de plasma (punta celeste): 14 de energía.") },
+      lv: M("Traje espacial y rifle.", "Exotraje con hombreras blindadas y rifle mayor: vida 70, rifle 9.", "Armadura de titanio con escudo personal y rifle de plasma: 14 de energía.") },
   ]},
   { group: "Ataque", units: [
     { id: "centinela", name: "Centinela", role: "Infantería mecanizada", draw: centinela, stats: "Vida 140 · Ligera, blindaje 1 · Ametralladora 8 cinético cada 0,6 s, alcance 60 · Tierra y aire · 75 hierro, 25 cobre",
@@ -392,13 +392,13 @@ export const CATALOG = [
     { id: "mina", name: "Mina", role: "Trampa", draw: mina, stats: "Vida 30 · Explosión 120 en radio 25, una vez · Tierra · 30 hierro, 10 plasma",
       lv: M("Disco enterrado; invisible hasta que lo descubren.", "Camuflada bajo tierra y piedras, placa de presión de seis espigas y luz tenue: invisible también al radar.", "Hexágono de titanio con lanzador de rebote, tres sensores y anillo ámbar: se rearma una vez.") },
     { id: "radar", name: "Torre de radar", role: "Vigilancia", draw: radar, stats: "Vida 250 · Estructura · Visión 300; revela minas · 100 hierro, 60 cobre",
-      lv: M("Mástil con antena giratoria.", null, null) },
+      lv: M("Torre de concreto con un radar plano de barrido electrónico que gira.", null, null) },
   ]},
   { group: "Edificios nuevos", units: [
     { id: "laboratorio", name: "Laboratorio", role: "R&D", draw: laboratorio, stats: "Vida 700 · Estructura · 250 hierro, 150 silicio, 40 iridio · 45 s",
-      lv: M("Cúpulas sobre los mesones y tanques de muestras violetas; investiga los Mk II.", "Ala nueva de investigación: habilita los Mk III.", null) },
+      lv: M("Bloque brutalista con dos cúpulas de vidrio ámbar y tanques de muestras violetas; investiga los Mk II.", "Ala nueva con un acelerador toroidal de concreto, su haz violeta girando: habilita los Mk III.", null) },
     { id: "habitat", name: "Hábitat", role: "Tripulación", draw: habitat, stats: "Vida 500 · Estructura · +10 de mando · 150 hierro, 100 alimentos · 30 s",
-      lv: M("Módulos unidos por tubos y un invernadero pequeño.", null, null) },
+      lv: M("Tres cilindros habitables alrededor de un núcleo, con franjas de ventanas; uno es invernadero.", null, null) },
   ]},
 ];
 export const BOMBS = [
@@ -1200,8 +1200,94 @@ function mina3() {
   return g(s + badge(3.6, 5, 3, .45));
 }
 
+/* ================= base buildings in the Arca's brutalist concrete; the crew ================= */
+// a concrete block seen from above: lit and shaded halves, an inset terrace on top
+const conBlock = (x, y, w, hh, inset = true) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx=".6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".4"/><rect x="${x}" y="${y}" width="${w / 2}" height="${hh}" rx=".6" fill="url(#gx-con)" opacity=".8"/>` + (inset ? `<rect x="${x + w * .12}" y="${y + hh * .12}" width="${w * .76}" height="${hh * .76}" rx=".4" fill="#a9a59d" opacity=".4" stroke="#1d1c1a" stroke-width=".25"/>` : "");
+const padBase = (w, hh) => `<rect x="${-w / 2}" y="${-hh / 2}" width="${w}" height="${hh}" rx="2" fill="#3a3936" stroke="#1d1c1a" stroke-width=".6"/><rect x="${-w / 2}" y="${-hh / 2}" width="${w}" height="${hh}" rx="2" fill="url(#gx-plate)"/>`;
+const gantry = (x0, x1, y0, y1, dur) => `<rect x="${x0 - 1.6}" y="${y0}" width="1.6" height="${y1 - y0}" fill="url(#gx-amber)"/><rect x="${x1}" y="${y0}" width="1.6" height="${y1 - y0}" fill="url(#gx-amber)"/><g><rect x="${x0 - 2}" y="-1.6" width="${x1 - x0 + 4}" height="3.2" fill="url(#gx-con2)" stroke="#000" stroke-width=".35"/><rect x="${(x0 + x1) / 2 - 2.4}" y="-2.4" width="4.8" height="4.8" rx=".8" fill="url(#gx-dark)"/><circle cx="${(x0 + x1) / 2}" cy="0" r=".9" fill="#ff9f2e"/><animateTransform attributeName="transform" type="translate" values="0 ${y0 + 6};0 ${y1 - 6};0 ${y0 + 6}" dur="${dur}s" repeatCount="indefinite"/></g>`;
+const bay = (x, y, w, hh, dur = 9) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="1" fill="#141413" stroke="#4a4844" stroke-width=".6"/><rect x="${x + w * .2}" y="${y + hh * .28}" width="${w * .6}" height="${hh * .5}" fill="none" stroke="#8a919c" stroke-width=".6" stroke-dasharray="2 1.2"/>` + flash(x + w * .7, y + hh * .55, 1.8, .6) + `<g transform="translate(0 0)">${gantry(x + 1.6, x + w - 1.6, y + 1, y + hh - 1, dur)}</g>` + `<rect x="${x + 2}" y="${y + hh - 2.6}" width="${w - 4}" height="2.2" fill="url(#gx-amber)"/>`;
+
+function astillero1() {
+  let s = shadow("M-34,-30 h68 v62 h-68z", 4, 5, .45) + padBase(68, 62) + `<rect x="-34" y="27" width="68" height="3" fill="url(#gx-haz)"/>`;
+  s += bay(-14, -26, 28, 46, 9);
+  s += conBlock(-31, -27, 14, 22) + vents(-29, -24, 10, 7, 2.4) + conBlock(-31, 10, 14, 14);
+  s += conBlock(18, -27, 13, 13) + `<rect x="20" y="-25" width="9" height="4" rx=".8" fill="url(#gx-visor)"/>` + conBlock(18, -11, 13, 18);
+  for (const [x, y] of [[21.5, 13], [27.5, 13]]) s += `<circle cx="${x}" cy="${y}" r="2.6" fill="#1c1f25" stroke="#6b717c" stroke-width=".6"/>` + puff(x, y, 1.6);
+  s += `<circle cx="-24" cy="4" r="5" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".5"/>` + glow(-24, 4, 2.4, "gx-orange", 1.2);
+  s += seam("M-32,-29 L32,-29", .35, 3) + seam("M-16,-28 L-16,24 M16,-28 L16,24", .3, 2.6);
+  return g(s + stencil(0, -27.6, "ASTILLERO", 2.2) + blink(-33, -29, 1.6, "gx-red", 1.4) + blink(33, 31, 1.6, "gx-red", 1.4, .7));
+}
+function astillero2() {
+  let s = shadow("M-46,-30 h92 v62 h-92z", 4, 5, .45) + padBase(92, 62) + `<rect x="-46" y="27" width="92" height="3" fill="url(#gx-haz)"/>`;
+  s += bay(-30, -26, 26, 46, 9) + bay(4, -26, 26, 46, 7);
+  s += conBlock(-44, -27, 12, 22) + vents(-42.6, -24, 9, 7, 2.4) + conBlock(-44, 8, 12, 16);
+  s += conBlock(32, -27, 12, 12) + `<rect x="33.6" y="-25" width="8.8" height="4" rx=".8" fill="url(#gx-visor)"/>` + conBlock(32, -12, 12, 20) + conBlock(32, 10, 12, 14);
+  for (const [x, y] of [[35, 17], [41, 17]]) s += `<circle cx="${x}" cy="${y}" r="2.4" fill="#1c1f25" stroke="#6b717c" stroke-width=".6"/>` + puff(x, y, 1.6);
+  s += `<rect x="-3" y="-28" width="6" height="52" rx=".6" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".4"/>` + seam("M0,-26 L0,22", .35) + seam("M-45,-29 L45,-29", .35, 3);
+  return g(s + stencil(0, -27.6, "ASTILLERO II", 2.2) + badge(0, 26, 2, 1.6) + blink(-45, -29, 1.6, "gx-red", 1.4) + blink(45, 31, 1.6, "gx-red", 1.4, .7));
+}
+function astillero3() {
+  let s = astillero2().replace(/^<g>/, "").replace(/<\/g>$/, "").replace(badge(0, 26, 2, 1.6), "");
+  // the automatic line: a conveyor out of both bays to a launch rail, robot arms working along it
+  s += `<rect x="-46" y="31" width="92" height="9" fill="#2a2926" stroke="#1d1c1a" stroke-width=".5"/><line x1="-45" y1="35.5" x2="45" y2="35.5" stroke="#4b5059" stroke-width="6" stroke-dasharray="1 1.4"><animate attributeName="stroke-dashoffset" from="0" to="-4.8" dur=".6s" repeatCount="indefinite"/></line>`;
+  [-36, -18, 0, 18, 36].forEach((x, i) => { s += `<rect x="${x}" y="33" width="5" height="5" fill="${["#b59a68", "#8a8578", "#6b6a44", "#c9864f", "#a9a59d"][i]}" stroke="#1d1c1a" stroke-width=".3"><animate attributeName="x" values="${x};${x + 12}" dur="2s" repeatCount="indefinite"/></rect>`; });
+  for (const x of [-27, -9, 9, 27]) s += rot(x, 30, `<circle cx="${x}" cy="30" r="2" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/><path d="M${x},30 L${x + 5},33 L${x + 7},36" fill="none" stroke="url(#gx-amber)" stroke-width="1.2" stroke-linecap="round"/>${flash(x + 7, 36, 1, .5)}`, -40, 40, 1.4);
+  s += `<g transform="translate(0 44)">${horseshoe(-6, 10, 3.4)}</g>`;
+  return g(s + badge(0, 26, 3, 1.6));
+}
+
+function laboratorio1() {
+  let s = shadow("M-26,-20 h52 v40 h-52z", 4, 5, .45) + padBase(52, 40);
+  s += conBlock(-24, -18, 26, 24, false) + vents(-22, -16, 9, 6, 2.2);
+  s += `<circle cx="-5" cy="-6" r="7" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".4"/><circle cx="-5" cy="-6" r="5.6" fill="url(#gx-visor)" opacity=".9"/><path d="M-10.6,-6 H.6 M-5,-11.6 V-.4" stroke="#21140a" stroke-width=".3" opacity=".6"/>`;
+  s += `<circle cx="14" cy="-8" r="8.6" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".5"/><circle cx="14" cy="-8" r="6.6" fill="url(#gx-visor)" opacity=".85"/>` + spin(14, -8, `<path d="M8,-8 H20" stroke="#21140a" stroke-width=".35" opacity=".6"/>`, 12);
+  for (const [x, y] of [[-20, 12], [-14, 12], [-8, 12]]) s += `<rect x="${x - 2}" y="${y - 3.4}" width="4" height="6.8" rx="2" fill="#1a1712" stroke="#4a4844" stroke-width=".3"/>` + glow(x, y, 2.6, "gx-violet", 1.4 + x * .02);
+  s += conBlock(4, 6, 20, 12) + `<rect x="6" y="8" width="7" height="3" rx=".5" fill="url(#gx-visor)"/><rect x="15" y="8" width="7" height="3" rx=".5" fill="url(#gx-visor)"/>`;
+  s += `<line x1="20" y1="-18" x2="23" y2="-26" stroke="#2b2418" stroke-width=".6"/>` + blink(23, -26, 1.4, "gx-red", 1.2) + seam("M-25,19 L25,19", .35, 3) + seam("M-24,6.4 L2,6.4", .3, 2.4);
+  return g(s + stencil(-11, 4, "LAB", 2.6));
+}
+function laboratorio2() {
+  let s = shadow("M-26,-20 h80 v40 h-80z", 4, 5, .45);
+  // the new wing: a toroidal particle accelerator in concrete, its beam running round
+  s += `<g transform="translate(40 0)"><rect x="-14" y="-20" width="28" height="40" rx="2" fill="#3a3936" stroke="#1d1c1a" stroke-width=".6"/><circle r="12" fill="none" stroke="url(#gx-con2)" stroke-width="5"/><circle r="12" fill="none" stroke="#d6d2ca" stroke-width="1.6" stroke-dasharray="3 1.2" opacity=".7"/>
+    <circle r="12" fill="none" stroke="#b57bff" stroke-width=".7" stroke-dasharray="3 72"><animate attributeName="stroke-dashoffset" from="0" to="-75" dur="1s" repeatCount="indefinite"/></circle>${glow(0, 0, 4, "gx-violet", 1)}${conBlock(-4, -4, 8, 8)}</g>`;
+  s += `<rect x="24" y="-3" width="4" height="6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`;
+  s += laboratorio1().replace(/^<g>/, "").replace(/<\/g>$/, "");
+  return g(s + badge(-11, 9, 2, 2));
+}
+
+function habitat1() {
+  // O'Neill-style cylinder modules round a hub; lit windows in bands; one is a greenhouse
+  let s = `<circle r="24" fill="#000" opacity=".25" filter="url(#gx-blur2)" transform="translate(3 4)"/>`;
+  s += `<circle r="7" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".5"/>` + glow(0, 0, 3, "gx-orange", 2);
+  [0, 120, 240].forEach((a, i) => {
+    const green = i === 2;
+    s += `<g transform="rotate(${a})"><rect x="-1.6" y="-10" width="3.2" height="4" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".3"/>${cylinder(0, -16, 9, 22, "#a9a59d").replace(/width="9" height="22"/, 'width="9" height="22"')}</g>`;
+  });
+  // windows along each cylinder: drawn rotated with them
+  [0, 120, 240].forEach((a, i) => {
+    s += `<g transform="rotate(${a})">` + Array.from({ length: 4 }, (_, k) => `<rect x="${-2.6}" y="${-24 + k * 4.4}" width="5.2" height="1" fill="${i === 2 ? "#9fbf4a" : "#ffd27a"}"><animate attributeName="opacity" values="1;.4;1" dur="${3 + k}s" repeatCount="indefinite"/></rect>`).join("") + `</g>`;
+  });
+  s += seam("M0,-6 L0,6", .3);
+  return g(s + stencil(0, 1, "H-1", 1.8) + redPulse(18, 18, 1.4));
+}
+function radar1() {
+  let s = shadow("M-9,-9 h18 v18 h-18z", 3, 4, .5) + padBase(18, 18);
+  s += conBlock(-6, -6, 12, 12) + seam("M-5,5.2 L5,5.2", .3, 2.6);
+  s += spin(0, 0, `<rect x="-11" y="-1.6" width="22" height="3.2" rx=".4" fill="#20262c" stroke="#59d8ff" stroke-opacity=".6" stroke-width=".3"/>${Array.from({ length: 9 }, (_, i) => `<rect x="${-10.4 + i * 2.3}" y="-1.1" width="1.9" height="2.2" fill="#2d5866"><animate attributeName="fill" values="#2d5866;#59d8ff;#2d5866" dur="1.2s" begin="${i * .12}s" repeatCount="indefinite"/></rect>`).join("")}
+    <path d="M-2,-1.6 L-16,-34 L16,-34 L2,-1.6 Z" fill="url(#gx-scan)" opacity=".28"/>`, 4);
+  return g(s + `<circle r="1.8" fill="url(#gx-con2)"/>` + blink(7.6, 7.6, 1, "gx-red", 1));
+}
+
+// ---- Tripulante: suit, exosuit, power armour
+const crewBase = (body, shoulder, gun, c = "#ff9f2e") => `${shadow("M-1.4,-1.4 h2.8 v2.8 h-2.8z", .5, .7, .5)}<rect x="-1.2" y=".1" width="2.4" height="1.4" rx=".45" fill="${body}"/>${shoulder}<circle cx="0" cy="-.35" r=".78" fill="#f4f6f8"/><path d="M-.5,-.75 Q0,-1.1 .5,-.75" stroke="${c}" stroke-width=".35" fill="none"/>${gun}`;
+function tripulante1() { return `<g transform="scale(4)">${crewBase("#9aa1ad", `<ellipse cx="0" cy=".2" rx="1.3" ry=".8" fill="#e6e9ee"/>`, `<rect x=".9" y="-2" width=".3" height="2.2" fill="#1a1712"/>`)}</g>`; }
+function tripulante2() { return `<g transform="scale(4)">${crewBase("#6b6a44", `<rect x="-1.8" y="-.4" width="3.6" height="1.8" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".12"/><rect x="-1.2" y=".9" width="2.4" height=".8" rx=".3" fill="url(#gx-sand)"/>`, `<rect x="1.1" y="-2.6" width=".4" height="2.8" fill="#1a1712"/><rect x="1" y="-.6" width=".6" height=".6" fill="url(#gx-dark)"/>`)}${badge(-1.2, 1.2, 2, .18)}</g>`; }
+function tripulante3() { return `<g transform="scale(4)">${shield(2.6, 2.8, 0, -.2)}${crewBase("#6c7482", `<rect x="-2.1" y="-.6" width="4.2" height="2.2" rx=".7" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".12"/><rect x="-.9" y="1.2" width="1.8" height=".7" rx=".3" fill="url(#gx-olive)"/>${glow(0, 1.55, .35, "gx-cyan", 1.2)}`, `<rect x="1.2" y="-3" width=".45" height="3.2" fill="#1a1712"/>${glow(1.42, -3.2, .5, "gx-cyan", .6)}`)}${badge(-1.3, 1.3, 3, .18)}</g>`; }
+
 export const LEVEL_DRAW = { mula: { 2: mula2, 3: mula3 }, avispa: { 1: avispaF1, 2: avispaF2, 3: avispaF3 }, bateria: { 2: bateria2, 3: bateria3 },
   halcon: { 1: vigia1, 2: vigia2, 3: vigia3 }, halconC: { 1: sable1, 2: sable2, 3: sable3 }, carguero: { 1: carguero1, 2: carguero2, 3: carguero3 }, arca: { 1: arca1, 2: arca2, 3: arca3 },
   centinela: { 2: centinela2, 3: centinela3 }, rinoceronte: { 2: ariete2, 3: ariete3 }, lanza: { 2: lanza2, 3: lanza3 }, oruga: { 2: bastion2, 3: bastion3 },
   perforadora: { 2: perforadora2, 3: perforadora3 }, taladro: { 2: taladro2, 3: taladro3 }, segadora: { 2: segadora2, 3: segadora3 }, automata: { 2: automata2, 3: automata3 },
-  torreta: { 2: torreta2, 3: torreta3 }, escudo: { 2: escudo2, 3: escudo3 }, muro: { 2: () => muro2(34), 3: () => muro3(36) }, mina: { 2: mina2, 3: mina3 } };
+  torreta: { 2: torreta2, 3: torreta3 }, escudo: { 2: escudo2, 3: escudo3 }, muro: { 2: () => muro2(34), 3: () => muro3(36) }, mina: { 2: mina2, 3: mina3 },
+  astillero: { 1: astillero1, 2: astillero2, 3: astillero3 }, laboratorio: { 1: laboratorio1, 2: laboratorio2 }, habitat: { 1: habitat1 }, radar: { 1: radar1 }, tripulante: { 1: tripulante1, 2: tripulante2, 3: tripulante3 } };
