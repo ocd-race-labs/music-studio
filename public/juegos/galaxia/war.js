@@ -320,6 +320,8 @@ export const EVO = {
 const inject = (svg, extra) => { const i = svg.lastIndexOf("</g>"); return svg.slice(0, i) + extra + svg.slice(i); };
 // a unit's drawing at an R&D level (1, 2 or 3)
 export function drawLevel(u, lvl = 1) {
+  const own = LEVEL_DRAW[u.id] && LEVEL_DRAW[u.id][lvl];
+  if (own) return own();
   let s = u.draw();
   const e = EVO[u.id];
   if (!e || lvl < 2) return s;
@@ -347,7 +349,7 @@ export const CATALOG = [
     { id: "automata", name: "Autómata", role: "Obrero sin tripulación", draw: automataM, stats: "Vida 120 · Ligera · Construye defensas; 1,2 por segundo · 60 hierro, 20 silicio · 12 s",
       lv: M("Orugas, cortador de plasma y broca escalonada; construye torretas, muros y minas.", "Servos (pistones ámbar) e impulsores: construye 50 % más rápido, velocidad 20.", "Brazo de reparación (luz verde): repara máquinas a 5 por segundo.") },
     { id: "mula", name: "Mula", role: "Transporte de carga", draw: mulaM, stats: "Vida 260 · Pesada · Carga 40 · 100 hierro, 30 cobre · 15 s",
-      lv: M("Camión 6x6 con la carga bajo red.", "Chasis reforzado (placas laterales, carga más alta): carga 60, vida 340.", "Remolque 6x6: carga 100, velocidad 34.") },
+      lv: M("Camión 6x6 con la carga bajo red.", "Todo terreno profesional: ejes pórtico, cabrestante, barras de roca, snorkel, parrilla con luces y tablas de rescate. Carga 60, vida 340.", "Camión blindado 8x8 antiminas: casco en cuña, jaula de listones, estación de armas remota, lanzahumo y tolva basculante. Carga 100, vida 480.") },
     { id: "halcon", name: "Halcón", role: "Explorador", draw: halconM, stats: "Vida 90 · Ligera, aire · Visión 220 · 60 hierro, 40 silicio, 20 combustible · 15 s",
       lv: M("Dron de dos ventiladores: vuela sobre la niebla y revela el mapa.", "Sensores (antena giratoria, cono más largo): visión 300.", "Camuflaje (contorno que vibra): invisible mientras no se mueva.") },
     { id: "tripulante", name: "Tripulante", role: "Piloto y defensa a pie", draw: () => `<g transform="scale(4)">${tripulante()}</g>`, stats: "Vida 45 · Ligera · Rifle 6 cinético, alcance 50 · 50 alimentos · 8 s",
@@ -363,7 +365,7 @@ export const CATALOG = [
     { id: "halconC", name: "Halcón de combate", role: "Ataque aire contra tierra", draw: halconC, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
       lv: M("El Halcón en grande con dos lanzacohetes; lleva 1 bomba.", "Cohetes de racimo (contenedores extra): daño 30.", "Carga 2 bombas y escudo de 60.") },
     { id: "avispa", name: "Avispa", role: "Caza aire contra aire", draw: avispa, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
-      lv: M("Ala delta con láseres en las puntas: caza Halcones y Cargueros.", "Postquemador (llama azul): velocidad 80.", "Láser doble (segundo par de cañones): cadencia 0,5 s.") },
+      lv: M("Ala delta con láseres en las puntas: caza Halcones y Cargueros.", "Bimotor pesado multirrol: canards, tanques conformales y 8 misiles a la vista. Velocidad 80.", "Caza furtivo: planta facetada, toberas planas que orientan el empuje, bodegas internas y láseres en el ala. Cadencia 0,5 s.") },
   ]},
   { group: "Transporte de tropas", units: [
     { id: "carguero", name: "Carguero", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
@@ -375,7 +377,7 @@ export const CATALOG = [
     { id: "torreta", name: "Torreta", role: "Tierra contra tierra", draw: torreta, stats: "Vida 400 · Estructura, blindaje 2 · Cañón doble 14 cinético cada 0,8 s, alcance 90 · 120 hierro, 40 cobre",
       lv: M("Cañón doble giratorio tras sacos de arena.", "Cañón triple: daño 20.", "Lanzamisiles extra: también dispara a aire.") },
     { id: "bateria", name: "Batería antiaérea", role: "Tierra contra aire", draw: bateria, stats: "Vida 320 · Estructura, blindaje 1 · Misiles 22 explosivo cada 1,2 s, alcance 130 · Aire · 120 hierro, 60 silicio",
-      lv: M("Caja de seis misiles y radar de seguimiento.", "Radar mayor: alcance 160.", "Misiles en salva: 3 por disparo.") },
+      lv: M("Caja de seis misiles y radar de seguimiento.", "Sistema móvil de largo alcance: lanzador de 4 contenedores con gatos, radar de barrido electrónico y generador. Alcance 160.", "Base fortificada por capas: celdas de lanzamiento vertical, radar giratorio de dos caras, dos lanzadores de 20 interceptores, cañón de defensa cercana y muros. Salva de 3.") },
     { id: "escudo", name: "Generador de escudo", role: "Escudo de fuerza", draw: () => escudo(24), stats: "Vida 350 · Estructura · +150 de escudo en radio 90 · 1 combustible cada 10 s · 150 hierro, 80 silicio, 30 iridio",
       lv: M("Un pilar que lanza una cúpula de fuerza sobre todo lo cercano.", "Radio 120 (cúpula mayor).", "Escudo extra de 250 y sin gasto de combustible (sin bidones).") },
     { id: "muro", name: "Muro", role: "Bloquea el paso", draw: () => muro(32), stats: "Vida 600 · Estructura, blindaje 3 · 40 hierro por tramo · 8 s",
@@ -399,3 +401,195 @@ export const BOMBS = [
   { id: "incendiaria", name: "Incendiaria", job: "10 energía por segundo durante 8 s en radio 40.", cost: "40 hierro, 30 combustible" },
   { id: "crater", name: "Cráter", job: "400 explosivo a estructuras; suelo intransitable 20 s.", cost: "80 hierro, 20 iridio" },
 ];
+
+/* ================= redrawn evolutions: each level is a new machine, not a new light =================
+   Mk II: the factory machine gone off-road pro (bigger tyres on portal hubs, winch, skid plates, rock rails,
+   snorkel, roof rack, bolt-on armour). Mk III: the combat-grade version (wider stance, more axles, blast hull,
+   slat armour, remote weapon station, sensors, smoke launchers). Jets and defence systems follow the same idea. */
+
+const tyre = (x, y, w, h, dur = 0.45) => wheel(x, y, w, h, dur) + `<rect x="${x - w / 2 - .3}" y="${y - h / 2 + .6}" width="${w + .6}" height="${h - 1.2}" rx="${w * .35}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width=".3"/>`;
+const hub = (x, y, side) => `<rect x="${side < 0 ? x - 1.2 : x - .6}" y="${y - 2}" width="1.8" height="4" rx=".5" fill="url(#gx-dark)" stroke="#000" stroke-width=".25"/><circle cx="${x + side * .3}" cy="${y}" r=".7" fill="#6b5634" stroke="#1a1712" stroke-width=".25"/>`;
+const lumps = (pts, cols) => pts.map(([x, y, r], i) => `<path d="M${x - r},${y} L${x - r * .4},${y - r * .9} L${x + r * .7},${y - r * .6} L${x + r},${y + r * .3} L${x + r * .2},${y + r * .9} L${x - r * .8},${y + r * .6} Z" fill="${cols[i % cols.length]}" stroke="#000" stroke-opacity=".45" stroke-width=".3"/><path d="M${x - r * .4},${y - r * .9} L${x + r * .7},${y - r * .6} L${x},${y} Z" fill="#fff" opacity=".22"/>`).join("");
+const heap = (x0, y0, w, h, cols) => { const p = []; for (let y = y0 + 2; y < y0 + h - 1; y += 3.6) for (let x = x0 + 2; x < x0 + w - 1; x += 3.6) p.push([x + ((y * 7) % 1.4), y + ((x * 3) % 1.2), 1.9 + ((x * y) % 1.1)]); return lumps(p, cols); };
+const lightbar = (x, y, w, n) => `<rect x="${x}" y="${y}" width="${w}" height="1.5" rx=".5" fill="#1a1712"/>` + Array.from({ length: n }, (_, i) => `<circle cx="${x + (i + .5) * w / n}" cy="${y + .75}" r=".5" fill="#fffbe8"/>`).join("");
+const smoke = (x, y, k) => Array.from({ length: 3 }, (_, i) => `<circle cx="${x + k * i * 1}" cy="${y + i * .9}" r=".55" fill="#1a1712" stroke="#6b5634" stroke-width=".25"/>`).join("");
+const puff = (x, y, dur = 1.4) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#8a8578" opacity=".35" filter="url(#gx-blur)"><animate attributeName="r" values="1;3.6;1" dur="${dur}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".45;0;.45" dur="${dur}s" repeatCount="indefinite"/></circle>`;
+const slats = (x, y, w, h) => { let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#2b2418" stroke-width=".45"/>`; for (let i = 1; i < h / 1.1; i++) s += `<line x1="${x}" y1="${y + i * 1.1}" x2="${x + w}" y2="${y + i * 1.1}" stroke="#4a3f2a" stroke-width=".3"/>`; return s; };
+const missile = (x, y, len = 6, rotDeg = 0) => `<g transform="translate(${x} ${y}) rotate(${rotDeg})"><rect x="-.45" y="${-len / 2}" width=".9" height="${len}" rx=".4" fill="#e6e1d6" stroke="#4a4234" stroke-width=".15"/><path d="M-.45,${-len / 2} L0,${-len / 2 - 1} L.45,${-len / 2} Z" fill="#c9864f"/><path d="M-.45,${len / 2 - 1.2} L-1.2,${len / 2} L.45,${len / 2 - .4} M.45,${len / 2 - 1.2} L1.2,${len / 2} L-.45,${len / 2 - .4}" fill="#6b6a44" stroke="#4a4234" stroke-width=".15"/></g>`;
+
+// ---- Mula Mk II: off-road pro hauler (portal axles, winch, rock rails, snorkel, roof rack, recovery boards)
+function mula2() {
+  let s = shadow("M-15,-32 h30 v62 h-30z", 3, 5, 0.45);
+  for (const x of [-11, 11]) s += puff(x, 25, 1);
+  s += `<rect x="-6.4" y="-24" width="2.2" height="48" fill="#1a1712"/><rect x="4.2" y="-24" width="2.2" height="48" fill="#1a1712"/>`;
+  for (const [x, y] of [[-11.8, -16], [11.8, -16], [-11.8, 6], [11.8, 6], [-11.8, 16.4], [11.8, 16.4]]) s += tyre(x, y, 5.8, 10.2) + hub(x + (x < 0 ? -3.2 : 3.2), y, x < 0 ? -1 : 1);
+  // rock rails between the axles
+  for (const k of [-1, 1]) s += `<rect x="${k > 0 ? 8.6 : -10}" y="-9.6" width="1.4" height="9.6" rx=".7" fill="#2b2418" stroke="#8a7a58" stroke-width=".3"/>`;
+  // flared olive fenders
+  for (const [k, y, h] of [[-1, -16, 12], [1, -16, 12], [-1, 11.2, 22], [1, 11.2, 22]]) { const x0 = k < 0 ? -15.4 : 9.4; s += `<path d="M${x0},${y - h / 2 + 1.2} L${x0 + 1.2},${y - h / 2} L${x0 + 4.8},${y - h / 2} L${x0 + 6},${y - h / 2 + 1.2} L${x0 + 6},${y - h / 2 + 2.6} L${x0},${y - h / 2 + 2.6} Z" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>`; }
+  // winch bumper, skid plate, red shackles, hook and cable
+  s += `<path d="M-7.4,-30 L7.4,-30 L6,-27 L-6,-27 Z" fill="url(#gx-dark)" stroke="#000" stroke-width=".3"/>${bolts([[-5, -28.6], [0, -28.6], [5, -28.6]])}`;
+  s += `<rect x="-10.4" y="-32.6" width="20.8" height="3" rx=".8" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/><rect x="-3.2" y="-32.2" width="6.4" height="2.2" rx=".5" fill="#1a1712"/><path d="M-2.4,-31.1 H2.4" stroke="#8a919c" stroke-width=".9" stroke-dasharray=".3 .25"/>`;
+  s += `<path d="M0,-32.6 V-34.6" stroke="#8a919c" stroke-width=".35"/><path d="M-.6,-34.6 Q0,-35.8 .6,-34.6" fill="none" stroke="#c9864f" stroke-width=".45"/>`;
+  for (const x of [-8.6, 8.6]) s += `<circle cx="${x}" cy="-33.2" r=".8" fill="none" stroke="#d8392b" stroke-width=".55"/>`;
+  // cab: bigger, mesh guards over the visors, snorkel up the right pillar
+  const cab = "M-7.6,-27 L7.6,-27 L9.2,-25.2 L9.2,-12 L-9.2,-12 L-9.2,-25.2 Z";
+  s += `<path d="${cab}" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".45"/><path d="M-9.2,-25.2 L-7.6,-27 L7.6,-27 L9.2,-25.2 Z" fill="#fff" opacity=".2"/>`;
+  for (const x of [-7, 1.2]) s += `<rect x="${x}" y="-26" width="5.8" height="1.8" rx=".3" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".3"/><path d="M${x},-25.4 h5.8 M${x},-24.8 h5.8 M${x + 1.5},-26 v1.8 M${x + 2.9},-26 v1.8 M${x + 4.3},-26 v1.8" stroke="#1a1712" stroke-width=".18"/>`;
+  s += `<path d="M9.4,-12.6 L10.4,-16 L10.4,-25 L9.2,-26.6" fill="none" stroke="#1a1712" stroke-width="1.5" stroke-linecap="round"/><rect x="8.2" y="-28" width="2.6" height="1.6" rx=".4" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".25"/>`;
+  // roof rack: light bar, spare tyre, jerrycans, orange recovery boards
+  s += `<rect x="-7.8" y="-24" width="15.6" height="11" rx=".6" fill="none" stroke="#2b2418" stroke-width=".8"/><path d="M-7.8,-20.4 H7.8 M-7.8,-16.8 H7.8" stroke="#2b2418" stroke-width=".4"/>` + lightbar(-7.2, -25.6, 14.4, 7);
+  s += `<circle cx="-3.6" cy="-18.6" r="3.1" fill="#1a1712" stroke="#4a4234" stroke-width="1.3"/><circle cx="-3.6" cy="-18.6" r=".9" fill="#6b5634"/>` + jerry(1, -22.6) + jerry(3.4, -22.6);
+  s += `<rect x="1" y="-18.6" width="6.2" height="1.4" rx=".4" fill="#e8731f"/><rect x="1" y="-16.4" width="6.2" height="1.4" rx=".4" fill="#e8731f"/><path d="M1.6,-18 h5 M1.6,-15.8 h5" stroke="#9a4410" stroke-width=".2" stroke-dasharray=".4 .4"/>`;
+  s += `<rect x="-9.2" y="-12.6" width="18.4" height="1.6" fill="url(#gx-haz)"/>`;
+  // the tub: taller sideboards, a heaped load under a net
+  s += `<path d="M-9.6,-10.8 L9.6,-10.8 L10,21 L-10,21 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".45"/><rect x="-7.8" y="-9.2" width="15.6" height="28.6" rx=".6" fill="#1a1712"/>`;
+  for (let y = -9; y < 20; y += 3.2) s += `<rect x="-10" y="${y}" width="1.8" height="2.2" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".2"/><rect x="8.2" y="${y}" width="1.8" height="2.2" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".2"/>`;
+  s += heap(-7.8, -9.2, 15.6, 28.6, ["#b59a68", "#c9864f", "#8a7a68"]);
+  s += `<g stroke="#3f4128" stroke-width=".4" opacity=".9">${Array.from({ length: 7 }, (_, i) => `<line x1="-7.8" y1="${-9 + i * 4.6}" x2="7.8" y2="${-9 + i * 4.6 + 3}"/><line x1="7.8" y1="${-9 + i * 4.6}" x2="-7.8" y2="${-9 + i * 4.6 + 3}"/>`).join("")}</g>`;
+  // rear: swing-out spare, tailgate, hitch, twin stacks
+  s += `<rect x="-9.6" y="21" width="19.2" height="3.4" rx=".5" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><circle cx="-4.6" cy="26.4" r="3.1" fill="#1a1712" stroke="#4a4234" stroke-width="1.3"/><circle cx="-4.6" cy="26.4" r=".9" fill="#6b5634"/>`;
+  s += `<rect x="2" y="24.4" width="2" height="1.8" fill="#1a1712"/><path d="M3,26.2 V28" stroke="#2b2418" stroke-width="1"/>`;
+  for (const x of [-8.4, 8.4]) s += `<circle cx="${x}" cy="-11.6" r="1" fill="#1a1712" stroke="#6b5634" stroke-width=".35"/>` + puff(x, -11.6, 1.2);
+  s += bolts([[-9, -26], [9, -26], [-9.2, -13], [9.2, -13], [-9.6, 0], [9.6, 0], [-9.8, 14], [9.8, 14]]) + scuffs("M-6,-14 l1.6,-1 M5,-22 l1,1.4 M-8,8 l.6,2") + stencil(-7.2, 8, "MULA II", 1.5, -90) + blink(-9, 22.6, 1.2, "gx-red", 1) + blink(9, 22.6, 1.2, "gx-red", 1) + redPulse(7.4, 23.2, 1.2) + badge(0, -14.6, 2, .9);
+  return `<g transform="scale(1.6)">${s}</g>`;
+}
+
+// ---- Mula Mk III: armoured 8x8 mine-protected hauler (blast hull, slat cage, weapon station, smoke)
+function mula3() {
+  let s = shadow("M-17,-40 h34 v80 h-34z", 3.4, 5.4, 0.5);
+  for (const x of [-13, 13]) s += puff(x, 34, .9);
+  // backbone chassis and independent swing arms to eight big tyres, each with its inflation line
+  s += `<rect x="-2.2" y="-34" width="4.4" height="68" rx="1.4" fill="#1a1712"/>`;
+  for (const y of [-27, -16.6, 13.4, 24]) for (const k of [-1, 1]) {
+    s += `<path d="M${k * 2},${y - 2.6} L${k * 9.4},${y - 1} M${k * 2},${y + 2.6} L${k * 9.4},${y + 1}" stroke="#2b2418" stroke-width="1.1"/>`;
+    s += tyre(k * 13.2, y, 6.6, 11.4, .4) + hub(k * 16.6, y, k) + `<path d="M${k * 16.6},${y} Q${k * 15},${y - 5} ${k * 11},${y - 6}" fill="none" stroke="#8a7a58" stroke-width=".22"/>`;
+  }
+  // the cab: a blast wedge, thick slit glass, slat cage around it
+  const cab = "M-5.6,-41 L5.6,-41 L10.4,-35 L11,-15 L-11,-15 L-10.4,-35 Z";
+  s += slats(-12.8, -37, 1.6, 21) + slats(11.2, -37, 1.6, 21) + slats(-9, -43, 18, 1.6);
+  s += `<path d="${cab}" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/><path d="M0,-41 L0,-15" stroke="#6b5634" stroke-width=".5"/><path d="M-10.4,-35 L-5.6,-41 L0,-41 L0,-15 L-11,-15 Z" fill="#fff" opacity=".14"/>`;
+  s += `<path d="M-7.6,-38.6 L-1.4,-39.6 L-1.4,-37.8 L-8,-36.8 Z M7.6,-38.6 L1.4,-39.6 L1.4,-37.8 L8,-36.8 Z" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".3"/>`;
+  s += smoke(-10, -39.6, 1) + smoke(10, -39.6, -1);
+  s += `<rect x="-9" y="-33" width="5" height="1.2" fill="#1a1712"/>` + lightbar(-8, -35, 16, 8);
+  // remote weapon station on the roof, sweeping, with its sensor box
+  s += rot(0, -26, `<circle cx="0" cy="-26" r="4" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".4"/><rect x="-.55" y="-38" width="1.1" height="11" fill="#1a1712"/><rect x="-1.1" y="-31" width="2.2" height="3" fill="url(#gx-dark)"/>
+    <rect x="1.6" y="-28.4" width="2.8" height="2.4" rx=".3" fill="url(#gx-dark)"/><circle cx="3" cy="-27.2" r=".7" fill="url(#gx-visor)"/>${flash(0, -38.8, 1.4, .3)}`, -35, 35, 6);
+  for (const x of [-9.4, 9.4]) s += `<line x1="${x}" y1="-16" x2="${x * 1.25}" y2="-6" stroke="#2b2418" stroke-width=".25"/>`;
+  s += `<line x1="-6" y1="-17" x2="-6" y2="-20" stroke="#2b2418" stroke-width=".5"/>` + spin(-6, -20.4, `<circle cx="-6" cy="-20.4" r="1.2" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".25"/><rect x="-6.4" y="-21.8" width=".8" height="1" fill="#1a1712"/>`, 2.4);
+  s += `<rect x="-11" y="-15.6" width="22" height="1.6" fill="url(#gx-haz)"/>`;
+  // exhaust stack behind the cab
+  s += `<rect x="8.6" y="-14" width="2" height="3" rx=".5" fill="#1a1712"/>` + puff(9.6, -13, 1);
+  // the armoured hopper: angled walls, tipper rams, a mountain of ore
+  s += `<path d="M-11.2,-12 L11.2,-12 L11.6,32 L-11.6,32 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/>`;
+  s += `<path d="M-11.2,-12 L-8.4,-9.6 L-8.4,29.4 L-11.6,32 Z M11.2,-12 L8.4,-9.6 L8.4,29.4 L11.6,32 Z" fill="#000" opacity=".22"/>`;
+  s += `<rect x="-8.4" y="-9.6" width="16.8" height="39" rx=".6" fill="#1a1712"/>` + heap(-8.4, -9.6, 16.8, 39, ["#b59a68", "#c9864f", "#8a7a68", "#d9d4cc"]);
+  for (const x of [-10, 10]) s += `<rect x="${x - .9}" y="-12.6" width="1.8" height="6" rx=".6" fill="url(#gx-amber)" stroke="#5a2e00" stroke-width=".25"/>`;
+  // side stowage, a ladder, rear tailgate and pintle
+  s += armour([[-13.2, -9, 1.8, 6], [11.4, -9, 1.8, 6], [-13.2, 2, 1.8, 7], [11.4, 2, 1.8, 7]]);
+  s += `<path d="M-12.8,28 V34 M-11.6,28 V34" stroke="#2b2418" stroke-width=".3"/>${[29, 30.5, 32, 33.5].map((y) => `<line x1="-12.8" y1="${y}" x2="-11.6" y2="${y}" stroke="#2b2418" stroke-width=".25"/>`).join("")}`;
+  s += `<rect x="-11.6" y="32" width="23.2" height="3.6" rx=".5" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/><rect x="-11.6" y="35.2" width="23.2" height="1.2" fill="url(#gx-haz)"/><circle cx="0" cy="37.6" r="1" fill="none" stroke="#2b2418" stroke-width=".7"/>`;
+  s += bolts([[-10.6, -34], [10.6, -34], [-10.8, -17], [10.8, -17], [-11.2, -4], [11.2, -4], [-11.4, 14], [11.4, 14], [-11.5, 28], [11.5, 28]]);
+  s += scuffs("M-7,-30 l2,1 M6,-20 l1.4,1.4 M-9,6 l.6,2 M9,20 l-.8,1.6") + stencil(0, -16.6, "MULA III", 1.5) + stencil(-6.4, 22, "8X8", 2, -90);
+  s += blink(-10.4, 34, 1.3, "gx-red", 1) + blink(10.4, 34, 1.3, "gx-red", 1) + redPulse(8.6, 33.6, 1.3) + badge(0, -21, 3, .9);
+  return `<g transform="scale(1.6)">${s}</g>`;
+}
+
+// ---- Avispa Mk II: heavy twin-engine multirole, canards, conformal tanks, a full missile load
+function avispa2() {
+  const w = "M0,-21 L1.8,-15 L3.6,-8 L4.2,-3 L16,5 L16,8 L5.4,8 L5.6,13 L11,16.6 L11,18.4 L3.6,17.6 L3.4,19.4 L-3.4,19.4 L-3.6,17.6 L-11,18.4 L-11,16.6 L-5.6,13 L-5.4,8 L-16,8 L-16,5 L-4.2,-3 L-3.6,-8 L-1.8,-15 Z";
+  let s = shadow(w, 5, 7, 0.32);
+  for (const x of [-2, 2]) s += `<ellipse cx="${x}" cy="23" rx="1.7" ry="4" fill="url(#gx-fire)"><animate attributeName="ry" values="3.2;4.8;3.2" dur=".18s" repeatCount="indefinite"/></ellipse><ellipse cx="${x}" cy="21.6" rx="1" ry="2" fill="url(#gx-jet)"/>`;
+  s += hull(w) + `<path d="M0,-21 L1.8,-15 L4.2,-3 L16,5 L0,2 Z" fill="#fff" opacity=".12"/>`;
+  // splinter camouflage and panel lines
+  s += `<path d="M-16,5 L-9,1 L-7,6 L-12,8 Z M9,0.6 L14,4 L10,7 L7,4 Z M-4,10 L-6,13 L-9.4,15.4 L-5,16 Z M3,-11 L3.8,-6 L1.6,-4 Z" fill="url(#gx-olive)" opacity=".8"/>`;
+  s += `<path d="M-4.2,-3 L4.2,-3 M-5.4,8 L5.4,8 M-14,5.6 L-4.6,5.6 M14,5.6 L4.6,5.6" stroke="#2b2418" stroke-width=".2" opacity=".7"/>`;
+  // canards, intakes, conformal tanks, twin tails
+  for (const k of [-1, 1]) {
+    s += `<path d="M${k * 2.6},-11 L${k * 7.4},-8.6 L${k * 7.4},-7.6 L${k * 3},-8.4 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".3"/>`;
+    s += `<rect x="${k > 0 ? 3 : -4.6}" y="-6.6" width="1.6" height="3" fill="#0d0f13"/>`;
+    s += `<rect x="${k > 0 ? 3.4 : -5.2}" y="-2" width="1.8" height="10" rx=".9" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".2"/>`;
+    s += `<path d="M${k * 3.4},9 L${k * 5.2},16 L${k * 5.8},15.6 L${k * 4.2},9 Z" fill="#3a3324" stroke="#1a1712" stroke-width=".2"/>`;
+  }
+  // a missile truck: three under each wing, one on each tip
+  for (const k of [-1, 1]) { for (const x of [7, 10, 13]) s += missile(k * x, 3.8, 5.4); s += missile(k * 16.4, 4.4, 6); }
+  s += `<path d="M0,-18 Q1.3,-14 1.3,-9 L-1.3,-9 Q-1.3,-14 0,-18 Z" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".25"/>`;
+  s += `<rect x="-3.4" y="17.6" width="2.8" height="2.2" rx=".6" fill="#1a1712"/><rect x=".6" y="17.6" width="2.8" height="2.2" rx=".6" fill="#1a1712"/>`;
+  s += stencil(0, 4.6, "A5", 1.4) + blink(-16, 8, 1, "gx-red", 1) + blink(16, 8, 1, "gx-green", 1) + badge(0, 0, 2, .6);
+  return g(s);
+}
+
+// ---- Avispa Mk III: faceted stealth air-superiority fighter, vectored flat nozzles, laser apertures
+function avispa3() {
+  const w = "M0,-24 L2.4,-16 L5.2,-9 L18,4 L17,8 L7.4,7.4 L6.8,10.4 L13,15.6 L12,18.6 L4.4,17.6 L4,21 L-4,21 L-4.4,17.6 L-12,18.6 L-13,15.6 L-6.8,10.4 L-7.4,7.4 L-17,8 L-18,4 L-5.2,-9 L-2.4,-16 Z";
+  let s = shadow(w, 6, 8, 0.3);
+  // flat vectoring nozzles: the plume swings with them
+  s += `<g>${[-2.2, 2.2].map((x) => `<rect x="${x - 1.8}" y="22" width="3.6" height="5" rx=".4" fill="url(#gx-jet)" opacity=".9"/><rect x="${x - 1.2}" y="22" width="2.4" height="2.4" fill="url(#gx-fire)"/>`).join("")}<animateTransform attributeName="transform" type="skewX" values="-8;8;-8" dur="2.4s" repeatCount="indefinite"/></g>`;
+  s += `<path d="${w}" fill="#5e5442" stroke="#1a1712" stroke-width=".4" stroke-linejoin="round"/>`;
+  // facets: each plane catches the light differently
+  s += `<path d="M0,-24 L2.4,-16 L5.2,-9 L0,-6 Z" fill="#8a7b5e"/><path d="M0,-24 L-2.4,-16 L-5.2,-9 L0,-6 Z" fill="#a8977a"/>`;
+  s += `<path d="M-5.2,-9 L-18,4 L-17,8 L-7.4,7.4 L-4.4,1 Z" fill="#7d6f55"/><path d="M5.2,-9 L18,4 L17,8 L7.4,7.4 L4.4,1 Z" fill="#5a503e"/>`;
+  s += `<path d="M-6.8,10.4 L-13,15.6 L-12,18.6 L-4.4,17.6 Z" fill="#6e624b"/><path d="M6.8,10.4 L13,15.6 L12,18.6 L4.4,17.6 Z" fill="#4e4535"/>`;
+  // chines, sawtooth panel edges, caret intakes, canted tails
+  s += `<path d="M0,-24 L-5.2,-9 M0,-24 L5.2,-9 M-4.4,1 L4.4,1" stroke="#1a1712" stroke-width=".25"/>`;
+  s += `<path d="M-14,6.4 l1,-.8 l1,.8 l1,-.8 l1,.8 l1,-.8 l1,.8 M5,6.4 l1,-.8 l1,.8 l1,-.8 l1,.8 l1,-.8 l1,.8" fill="none" stroke="#2b2418" stroke-width=".2"/>`;
+  for (const k of [-1, 1]) {
+    s += `<path d="M${k * 2.6},-9 L${k * 5.4},-8 L${k * 5},-5 L${k * 2.6},-6 Z" fill="#0d0f13"/>`;
+    s += `<path d="M${k * 4.4},8.4 L${k * 7.6},15 L${k * 8.6},14.4 L${k * 5.6},8 Z" fill="#433b2d" stroke="#1a1712" stroke-width=".25"/>`;
+    s += `<rect x="${k * 9 - .5}" y="2.6" width="1" height=".6" fill="#1a1712"/>` + glow(k * 9, 2.4, 1, "gx-cyan", .45);
+  }
+  s += `<path d="M0,-20 Q1.5,-15 1.5,-10.4 L-1.5,-10.4 Q-1.5,-15 0,-20 Z" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".25"/><path d="M-.6,-18 Q0,-17.4 .4,-15" stroke="#fff" stroke-opacity=".6" stroke-width=".25" fill="none"/>`;
+  // internal bay doors, closed (sawtooth seams)
+  s += `<path d="M-2.4,-2 L2.4,-2 L2.4,9 L-2.4,9 Z" fill="none" stroke="#2b2418" stroke-width=".22" stroke-dasharray=".8 .4"/>`;
+  s += stencil(0, 14, "A5", 1.2) + blink(-17.6, 6, .9, "gx-red", 1.4) + blink(17.6, 6, .9, "gx-green", 1.4) + badge(0, 4.6, 3, .6);
+  return g(s);
+}
+
+// ---- Batería Mk II: a mobile long-range system (quad-canister launcher, phased-array radar, power, cables)
+function bateria2() {
+  let s = `<rect x="-26" y="-20" width="52" height="40" rx="3" fill="#3a2f22" opacity=".55"/>` + shadow("M-9,-18 h18 v34 h-18z", 2.6, 3.4, 0.5);
+  s += `<path d="M-16,8 C-12,12 -8,12 -5,10 M17,10 C12,14 8,14 5,12" fill="none" stroke="#1a1712" stroke-width=".5" stroke-dasharray="1 .6"/>`;
+  // launcher trailer with outrigger jacks
+  for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s += `<line x1="${x * 5}" y1="${y * 6 + 2}" x2="${x * 10}" y2="${y * 12 + 2}" stroke="#2b2418" stroke-width="1"/><rect x="${x * 10 - 1.6}" y="${y * 12 + .4}" width="3.2" height="3.2" rx=".5" fill="url(#gx-dark)"/>`;
+  for (const [x, y] of [[-7.4, 10], [7.4, 10], [-7.4, 14.4], [7.4, 14.4]]) s += tyre(x, y, 2.8, 4.2);
+  s += `<rect x="-6.4" y="-8" width="12.8" height="24" rx="1" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".4"/><path d="M-6.4,16 L0,20 L6.4,16" fill="none" stroke="#2b2418" stroke-width="1"/>`;
+  // four big canisters, raised, slowly training
+  s += rot(0, 4, `<rect x="-6" y="-19" width="12" height="25" rx=".8" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".45"/><path d="M0,-19 V6 M-6,-6.5 H6" stroke="#6b5634" stroke-width=".4"/>
+    ${[[-3, -16], [3, -16]].map(([x, y]) => `<rect x="${x - 2.6}" y="${y - 2.6}" width="5.2" height="2.4" rx=".4" fill="#1a1712" stroke="#c9864f" stroke-width=".35"/>`).join("")}
+    ${bolts([[-5.4, -18.4], [5.4, -18.4], [-5.4, 5.4], [5.4, 5.4]])}${stencil(-3, -10, "P4", 1.6)}`, -20, 20, 9);
+  // phased-array radar on its own trailer
+  s += `<g transform="translate(-17 4)">${tyre(-3.6, 5, 2.4, 3.6)}${tyre(3.6, 5, 2.4, 3.6)}<rect x="-4.4" y="-3" width="8.8" height="9" rx=".8" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/>` +
+    rot(0, 0, `<rect x="-5" y="-6.6" width="10" height="3.6" rx=".4" fill="#20262c" stroke="#59d8ff" stroke-opacity=".5" stroke-width=".3"/>${Array.from({ length: 10 }, (_, i) => `<rect x="${-4.6 + (i % 5) * 1.9}" y="${-6.2 + Math.floor(i / 5) * 1.6}" width="1.5" height="1.2" fill="#2d5866"><animate attributeName="fill" values="#2d5866;#59d8ff;#2d5866" dur="1.6s" begin="${i * .12}s" repeatCount="indefinite"/></rect>`).join("")}
+    <path d="M-5,-6.6 L-14,-26 L14,-26 L5,-6.6 Z" fill="url(#gx-scan)" opacity=".2"/>`, -40, 40, 5) + `</g>`;
+  // generator
+  s += `<g transform="translate(17 8)"><rect x="-4.4" y="-4" width="8.8" height="9" rx=".8" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".35"/>${vents(-3.6, -3, 5, 5, 1.4)}<circle cx="2.8" cy="-2.4" r=".8" fill="#1a1712"/>${puff(2.8, -2.4, 1.3)}</g>`;
+  s += sandbags(-12, -20, 8) + redPulse(5.6, 15.4, 1) + badge(0, 12.4, 2, 1);
+  return g(s);
+}
+
+// ---- Batería Mk III: a fortified layered air-defence site (vertical launch cells, rotating radar, rocket
+// interceptor launchers, a close-in gun, blast walls)
+function bateria3() {
+  let s = `<path d="M-30,-18 L-18,-30 L18,-30 L30,-18 L30,18 L18,30 L-18,30 L-30,18 Z" fill="#2a2d33" stroke="#14161a" stroke-width=".8"/><path d="M-30,-18 L-18,-30 L18,-30 L30,-18 L30,18 L18,30 L-18,30 L-30,18 Z" fill="url(#gx-plate)"/>`;
+  // blast walls around the edge
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, r = 31.4; s += `<rect x="${(Math.cos(a) * r - 1.4).toFixed(2)}" y="${(Math.sin(a) * r - 1.4).toFixed(2)}" width="2.8" height="2.8" rx=".3" fill="#8a8578" stroke="#3a3730" stroke-width=".3" transform="rotate(${(a * 180 / Math.PI).toFixed(1)} ${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)})"/>`; }
+  // vertical launch cells, 4 x 4; two open, firing in turn
+  s += `<rect x="-20" y="-18" width="19" height="19" rx=".8" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/>`;
+  for (let i = 0; i < 16; i++) { const x = -18.6 + (i % 4) * 4.4, y = -16.6 + Math.floor(i / 4) * 4.4; s += `<rect x="${x}" y="${y}" width="3.6" height="3.6" rx=".3" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><path d="M${x + .4},${y + 1.8} h2.8" stroke="#1e1f12" stroke-width=".2"/>`; }
+  for (const [x, y, b] of [[-14.2, -12.2, 0], [-5.4, -3.4, 1.2]]) s += `<rect x="${x - 1.8}" y="${y - 1.8}" width="3.6" height="3.6" fill="#0d0f13"/><circle cx="${x}" cy="${y}" r="2.6" fill="url(#gx-fire)"><animate attributeName="r" values="0;3.4;0" dur="2.4s" begin="${b}s" repeatCount="indefinite"/></circle><circle cx="${x}" cy="${y}" r="4" fill="#c7ccd6" opacity="0" filter="url(#gx-blur2)"><animate attributeName="opacity" values="0;.5;0" dur="2.4s" begin="${b}s" repeatCount="indefinite"/></circle>`;
+  // rotating double-face radar on its tower
+  s += `<g transform="translate(13 -10)"><rect x="-5" y="-5" width="10" height="10" rx="1" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".4"/>` +
+    spin(0, 0, `<rect x="-7" y="-1.4" width="14" height="2.8" rx=".4" fill="#20262c" stroke="#59d8ff" stroke-opacity=".6" stroke-width=".3"/>${Array.from({ length: 7 }, (_, i) => `<rect x="${-6.6 + i * 1.9}" y="-1" width="1.5" height="2" fill="#2d5866"><animate attributeName="fill" values="#2d5866;#59d8ff;#2d5866" dur="1.2s" begin="${i * .15}s" repeatCount="indefinite"/></rect>`).join("")}
+    <path d="M-1.4,-1.4 L-10,-28 L10,-28 L1.4,-1.4 Z" fill="url(#gx-scan)" opacity=".25"/>`, 3) + glow(0, 0, 1.4, "gx-cyan", .8) + `</g>`;
+  // two rocket interceptor launchers, twenty tubes each
+  for (const [x, y, r] of [[-15, 16, -25], [3, 17, 20]]) s += rot(x, y, `<g transform="translate(${x} ${y})"><rect x="-5.4" y="-4.6" width="10.8" height="8.4" rx=".6" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/>${tubes(-4.2, -3.4, 5, 4, .75, 2.1, true)}</g>`, r - 15, r + 15, 7);
+  // close-in gun: a dome and a spinning gatling
+  s += `<g transform="translate(18 14)"><rect x="-4" y="-4" width="8" height="8" rx="1" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/>` + rot(0, 0, `<rect x="-.9" y="-10" width="1.8" height="8" fill="#1a1712"/>${flash(0, -10.6, 1.2, .2)}<circle cx="0" cy="0" r="3.2" fill="#e6e1d6" stroke="#6b6a44" stroke-width=".4"/><circle cx="-1" cy="-1" r="1" fill="#fff" opacity=".5"/>`, -60, 60, 3) + `</g>`;
+  // command shelter with antennas
+  s += `<rect x="-26" y="-2" width="8" height="11" rx=".8" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/><rect x="-25" y="0" width="6" height="2" rx=".4" fill="url(#gx-visor)"/>`;
+  for (const x of [-25, -19]) s += `<line x1="${x}" y1="9" x2="${x - 2}" y2="13" stroke="#2b2418" stroke-width=".3"/>` + blink(x - 2, 13, .7, "gx-red", 1.2);
+  s += sandbags(-26, -24, 6) + stencil(-10.5, 3.6, "VLS", 1.8) + redPulse(26, 0, 1.4) + badge(-22, 6, 3, 1.2);
+  return g(s);
+}
+
+export const LEVEL_DRAW = { mula: { 2: mula2, 3: mula3 }, avispa: { 2: avispa2, 3: avispa3 }, bateria: { 2: bateria2, 3: bateria3 } };
