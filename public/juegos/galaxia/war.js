@@ -350,7 +350,7 @@ export const CATALOG = [
     { id: "perforadora", name: "Perforadora", role: "Extractor de superficie", draw: perforadoraM, stats: "Vida 220 · Pesada · Hierro, cobre, silicio, titanio · 120 hierro, 40 cobre · 20 s",
       lv: M("Orugas y broca frontal: 2,2 por segundo.", "Doble broca con rociadores, faldones, cinta transportadora a la tolva trasera, jaula antivuelco y barra de luces: 40 % más rápida.", "Cuatro orugas y un tambor de corte ancho con dientes de diamante; cinta central a una tolva grande y cabina enjaulada: +80 % y vida 300.") },
     { id: "taladro", name: "Taladro profundo", role: "Extractor profundo", draw: taladroM, stats: "Vida 300 · Pesada, blindaje 1 · Iridio y plasma · 200 hierro, 60 titanio · 35 s",
-      lv: M("Se ancla con cuatro patas: 0,8 por segundo de iridio o plasma.", "Plataforma hexagonal de seis patas, dos torres de enfriamiento y tubos celestes: +40 %.", "Taladro de plasma: seis patas articuladas, núcleo violeta en anillos de contención que giran y aletas de intercambio de calor: +90 % y abre vetas profundas nuevas.") },
+      lv: M("Se ancla con cuatro patas: 0,8 por segundo de iridio o plasma.", "Plataforma hexagonal de seis patas, dos torres de enfriamiento y tubos celestes: +40 %.", "Taladro de plasma: cubierta blindada sobre el núcleo, ocho patas, torre de celosía, bancos de radiadores y conductos de refrigeración: +90 % y abre vetas profundas nuevas.") },
     { id: "segadora", name: "Segadora", role: "Cosechador", draw: segadoraM, stats: "Vida 180 · Ligera · Alimentos · 80 hierro, 40 silicio · 18 s",
       lv: M("Seis ruedas y un cabezal ancho: 2,5 por segundo.", "Ocho ruedas, cabezal doble, tanque mayor y brazo de descarga lateral: +40 %.", "Sobre orugas, cabezal triple de titanio e invernadero móvil con cúpula de paneles sobre el cultivo: +80 %; la parcela crece el doble de rápido.") },
     { id: "automata", name: "Autómata", role: "Obrero sin tripulación", draw: automataM, stats: "Vida 120 · Ligera · Construye defensas; 1,2 por segundo · 60 hierro, 20 silicio · 12 s",
@@ -1052,17 +1052,23 @@ function taladro2() {
   return g(s + badge(0, -12.4, 2, 1));
 }
 function taladro3() {
+  // the Mk II rig grown into a heavy plasma bore: square armoured deck, eight outriggers, the plasma core
+  // sealed in an armoured housing under a lattice derrick, radiator banks, coolant lines, a crew cabin
   let s = shadow("M-22,-22 h44 v44 h-44z", 2.8, 3.8, .45);
-  for (let i = 0; i < 3; i++) s += `<circle cx="0" cy="0" r="10" fill="none" stroke="#b57bff" stroke-width="1"><animate attributeName="r" values="10;44" dur="2s" begin="${i * .66}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="2s" begin="${i * .66}s" repeatCount="indefinite"/></circle>`;
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a), y = Math.sin(a); s += `<path d="M${x * 15},${y * 15} L${x * 26 - y * 3},${y * 26 + x * 3} L${x * 32},${y * 32}" fill="none" stroke="#2b2418" stroke-width="3"/><path d="M${x * 15},${y * 15} L${x * 26 - y * 3},${y * 26 + x * 3} L${x * 32},${y * 32}" fill="none" stroke="url(#gx-amber)" stroke-width="1.2"/><circle cx="${x * 32}" cy="${y * 32}" r="3.6" fill="url(#gx-ti)" stroke="#000" stroke-width=".4"/>`; }
-  s += `<path d="M-10,-18 L10,-18 L20,0 L10,18 L-10,18 L-20,0 Z" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".6"/><path d="M-10,-18 L10,-18 L20,0 L-20,0 Z" fill="#fff" opacity=".12"/>`;
-  // heat-exchanger fins round the core
-  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; s += `<rect x="-1" y="-15.6" width="2" height="4" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".2" transform="rotate(${i * 30})"/>`; }
-  s += glow(0, 0, 12, "gx-violet", 1.2) + spin(0, 0, `<circle r="9" fill="none" stroke="#b57bff" stroke-width="1.2" stroke-dasharray="2 1.4"/>`, 2) + spin(0, 0, `<circle r="6" fill="none" stroke="#e9d6ff" stroke-width=".8" stroke-dasharray="1.4 1"/>`, 1.3).replace('to="360 0 0"', 'to="-360 0 0"');
-  s += `<circle r="3.4" fill="#f3e6ff"><animate attributeName="r" values="2.6;4;2.6" dur=".6s" repeatCount="indefinite"/></circle>`;
-  s += coil(-14, -6, 6, 2) + coil(14, -6, 6, 2) + `<g transform="translate(-6 12.4)">${cabin(0, 0, 12, 5)}</g>`;
-  s += bolts([[-9, -16], [9, -16], [-18, 0], [18, 0]]) + stencil(0, -12, "T-3", 1.6) + redPulse(16, 8, 1.2);
-  return g(s + badge(13, -10, 3, 1));
+  for (let i = 0; i < 3; i++) s += `<circle r="10" fill="none" stroke="#ffb347" stroke-width=".9"><animate attributeName="r" values="10;42" dur="2.2s" begin="${i * .73}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="2.2s" begin="${i * .73}s" repeatCount="indefinite"/></circle>`;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8, x = Math.cos(a), y = Math.sin(a); s += `<line x1="${(x * 16).toFixed(2)}" y1="${(y * 16).toFixed(2)}" x2="${(x * 31).toFixed(2)}" y2="${(y * 31).toFixed(2)}" stroke="#2b2418" stroke-width="3.6"/><line x1="${(x * 16).toFixed(2)}" y1="${(y * 16).toFixed(2)}" x2="${(x * 31).toFixed(2)}" y2="${(y * 31).toFixed(2)}" stroke="#9a8a6a" stroke-width="1.6"/><rect x="${(x * 31 - 3.6).toFixed(2)}" y="${(y * 31 - 3.6).toFixed(2)}" width="7.2" height="7.2" rx="1" fill="url(#gx-olive)" stroke="#000" stroke-width=".4"/><rect x="${(x * 31 - 1.8).toFixed(2)}" y="${(y * 31 - 1.8).toFixed(2)}" width="3.6" height="3.6" fill="url(#gx-haz)"/>`; }
+  s += `<path d="M-15,-20 L15,-20 L20,-15 L20,15 L15,20 L-15,20 L-20,15 L-20,-15 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".6"/><path d="M-20,-15 L-15,-20 L15,-20 L20,-15 Z" fill="#fff" opacity=".2"/><rect x="-20" y="-16" width="40" height="1.8" fill="url(#gx-haz)"/>`;
+  // radiator banks on both flanks
+  for (const k of [-1, 1]) s += `<rect x="${k > 0 ? 13 : -18}" y="-11" width="5" height="18" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/>` + Array.from({ length: 8 }, (_, i) => `<rect x="${k > 0 ? 13.6 : -17.4}" y="${-10 + i * 2.2}" width="3.8" height=".9" fill="#1e1f12" opacity=".7"/>`).join("") + `<path d="M${k * 11},-8 L${k * 13},-8 M${k * 11},4 L${k * 13},4" stroke="#59d8ff" stroke-width="1"/>`;
+  // the armoured bore housing with the lattice derrick over it and the plasma glow showing through
+  s += `<rect x="-10" y="-10" width="20" height="20" rx="1" fill="url(#gx-dark)" stroke="#000" stroke-width=".5"/>` + glow(0, 0, 9, "gx-violet", 1.1);
+  s += `<path d="M-10,-10 L10,10 M10,-10 L-10,10 M-10,0 H10 M0,-10 V10" stroke="#ff9f2e" stroke-width=".9"/><rect x="-5" y="-5" width="10" height="10" fill="url(#gx-ti)" stroke="#000" stroke-width=".35"/>`;
+  s += `<circle r="3.2" fill="#1a0e22"/><circle r="2.4" fill="#f3e6ff"><animate attributeName="r" values="1.6;3;1.6" dur=".6s" repeatCount="indefinite"/></circle>`;
+  s += bolts([[-8.6, -8.6], [8.6, -8.6], [-8.6, 8.6], [8.6, 8.6]]);
+  s += `<g transform="translate(-17 12.4)">${cabin(0, 0, 11, 6)}</g><rect x="5" y="12.4" width="12" height="6" rx=".8" fill="url(#gx-dark)"/>${vents(6, 13, 10, 3, 1.5)}`;
+  for (const x of [-11, 11]) s += `<circle cx="${x}" cy="-15" r="2" fill="#1a1712" stroke="#6b5634" stroke-width=".4"/>` + puff(x, -15, 1.2);
+  s += sandbags(-14, 20.4, 9) + stencil(0, -12.2, "T-3", 1.6) + redPulse(18, 18, 1.2);
+  return g(s + badge(13, 15, 3, 1));
 }
 
 // ---- Segadora (harvester)
@@ -1120,11 +1126,11 @@ function automata3() {
   const body = "M-6,-7 L6,-7 L7.2,-4 L7.2,7.6 L5.4,9.4 L-5.4,9.4 L-7.2,7.6 L-7.2,-4 Z";
   s += `<path d="${body}" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".45"/><path d="M-7.2,-4 L-6,-7 L6,-7 L7.2,-4 Z" fill="#fff" opacity=".2"/>` + armour([[-6.4, -2, 3, 6], [3.4, -2, 3, 6]], "url(#gx-sand)");
   // the crane arm: two segments reaching out front, a repair beam at its end
-  s += rot(0, -4, `<path d="M0,-4 L5,-13 L1,-21" fill="none" stroke="#2b2418" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M0,-4 L5,-13 L1,-21" fill="none" stroke="url(#gx-amber)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="-13" r="1.1" fill="url(#gx-dark)"/><rect x="-.4" y="-23.4" width="2.8" height="2.6" rx=".5" fill="url(#gx-dark)"/>${glow(1, -24.6, 2.4, "gx-heal", .6)}<path d="M1,-24 L-2,-31 M1,-24 L4,-31" stroke="#7dffb1" stroke-width=".35" opacity=".8"><animate attributeName="opacity" values=".2;1;.2" dur=".5s" repeatCount="indefinite"/></path>`, -25, 25, 4);
+  s += rot(0, -4, `<path d="M0,-4 L4.4,-10 L1.4,-15" fill="none" stroke="#2b2418" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M0,-4 L4.4,-10 L1.4,-15" fill="none" stroke="url(#gx-amber)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4.4" cy="-10" r="1.1" fill="url(#gx-dark)"/><rect x="0" y="-17.4" width="2.8" height="2.6" rx=".5" fill="url(#gx-dark)"/>${glow(1.4, -18.4, 2.2, "gx-heal", .6)}<path d="M1.4,-18 L-.6,-22 M1.4,-18 L3.4,-22" stroke="#7dffb1" stroke-width=".35" opacity=".8"><animate attributeName="opacity" values=".2;1;.2" dur=".5s" repeatCount="indefinite"/></path>`, -25, 25, 4);
   s += `<rect x="-2.6" y="-6.4" width="5.2" height="3" rx=".8" fill="#0b0d11"/><rect x="-2.2" y="-5.8" width="4.4" height="1" rx=".5" fill="url(#gx-visor)"/>`;
   s += `<line x1="-5" y1="6" x2="-5" y2="-2" stroke="#2b2418" stroke-width=".4"/>` + spin(-5, -2.4, `<circle cx="-5" cy="-2.4" r="1.2" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".25"/><rect x="-5.4" y="-3.8" width=".8" height="1" fill="#1a1712"/>`, 2);
   s += `<circle cx="2.6" cy="5.6" r="2" fill="#1a1712" stroke="#2dff7a" stroke-width=".5"/><path d="M1.6,5.6 h2 M2.6,4.6 v2" stroke="#2dff7a" stroke-width=".45"/>`;
-  return `<g transform="scale(1.3)">${s + stencil(-2, 7.6, "07", 1.4) + badge(-3, 3.4, 3, .6)}</g>`;
+  return `<g transform="scale(1.25)">${s + stencil(-2, 7.6, "07", 1.4) + badge(-3, 3.4, 3, .6)}</g>`;
 }
 
 /* ================= defences, redrawn ================= */
@@ -1247,13 +1253,14 @@ function laboratorio1() {
   return g(s + stencil(-11, 4, "LAB", 2.6));
 }
 function laboratorio2() {
-  let s = shadow("M-26,-20 h80 v40 h-80z", 4, 5, .45);
-  // the new wing: a toroidal particle accelerator in concrete, its beam running round
-  s += `<g transform="translate(40 0)"><rect x="-14" y="-20" width="28" height="40" rx="2" fill="#3a3936" stroke="#1d1c1a" stroke-width=".6"/><circle r="12" fill="none" stroke="url(#gx-con2)" stroke-width="5"/><circle r="12" fill="none" stroke="#d6d2ca" stroke-width="1.6" stroke-dasharray="3 1.2" opacity=".7"/>
-    <circle r="12" fill="none" stroke="#b57bff" stroke-width=".7" stroke-dasharray="3 72"><animate attributeName="stroke-dashoffset" from="0" to="-75" dur="1s" repeatCount="indefinite"/></circle>${glow(0, 0, 4, "gx-violet", 1)}${conBlock(-4, -4, 8, 8)}</g>`;
-  s += `<rect x="24" y="-3" width="4" height="6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`;
-  s += laboratorio1().replace(/^<g>/, "").replace(/<\/g>$/, "");
-  return g(s + badge(-11, 9, 2, 2));
+  let s = shadow("M-28,-24 h90 v48 h-90z", 4, 5, .45);
+  s += `<g transform="translate(44 0)"><rect x="-18" y="-23" width="36" height="46" rx="2" fill="#3a3936" stroke="#1d1c1a" stroke-width=".6"/><rect x="-18" y="-23" width="36" height="46" rx="2" fill="url(#gx-plate)"/>
+    <circle r="15" fill="none" stroke="url(#gx-con2)" stroke-width="6.4"/><circle r="15" fill="none" stroke="#d6d2ca" stroke-width="2" stroke-dasharray="3.4 1.4" opacity=".7"/>
+    <circle r="15" fill="none" stroke="#b57bff" stroke-width=".9" stroke-dasharray="4 90"><animate attributeName="stroke-dashoffset" from="0" to="-94" dur="1s" repeatCount="indefinite"/></circle>${glow(0, 0, 5, "gx-violet", 1)}${conBlock(-5, -5, 10, 10)}
+    ${[45, 135, 225, 315].map((a) => `<rect x="-2.4" y="-21.4" width="4.8" height="4.8" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3" transform="rotate(${a})"/>`).join("")}${seam("M-16,21 L16,21", .3, 3)}</g>`;
+  s += `<rect x="24" y="-4" width="4" height="8" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`;
+  s += `<g transform="scale(1.12)">${laboratorio1().replace(/^<g>/, "").replace(/<\/g>$/, "")}</g>`;
+  return g(s + badge(-12, 10, 2, 2.2));
 }
 
 function habitat1() {
@@ -1280,8 +1287,8 @@ function radar1() {
 }
 
 // ---- Tripulante: suit, exosuit, power armour
-const crewBase = (body, shoulder, gun, c = "#ff9f2e") => `${shadow("M-1.4,-1.4 h2.8 v2.8 h-2.8z", .5, .7, .5)}<rect x="-1.2" y=".1" width="2.4" height="1.4" rx=".45" fill="${body}"/>${shoulder}<circle cx="0" cy="-.35" r=".78" fill="#f4f6f8"/><path d="M-.5,-.75 Q0,-1.1 .5,-.75" stroke="${c}" stroke-width=".35" fill="none"/>${gun}`;
-function tripulante1() { return `<g transform="scale(4)">${crewBase("#9aa1ad", `<ellipse cx="0" cy=".2" rx="1.3" ry=".8" fill="#e6e9ee"/>`, `<rect x=".9" y="-2" width=".3" height="2.2" fill="#1a1712"/>`)}</g>`; }
+const crewBase = (body, shoulder, gun, c = "#ff9f2e") => `${shadow("M-1.4,-1.4 h2.8 v2.8 h-2.8z", .5, .7, .5)}<rect x="-1.2" y=".1" width="2.4" height="1.4" rx=".45" fill="${body}"/>${shoulder}<circle cx="0" cy="-.35" r=".78" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".1"/><path d="M-.55,-.7 Q0,-1.15 .55,-.7" stroke="#21140a" stroke-width=".42" fill="none"/><path d="M-.45,-.72 Q0,-1.05 .45,-.72" stroke="${c}" stroke-width=".2" fill="none"/>${gun}`;
+function tripulante1() { return `<g transform="scale(4)">${crewBase("url(#gx-olive)", `<ellipse cx="0" cy=".2" rx="1.35" ry=".85" fill="url(#gx-amber)" stroke="#5a2e00" stroke-width=".1"/><path d="M-1.2,.2 h2.4" stroke="#fff6d8" stroke-width=".18" opacity=".8"/>`, `<rect x=".9" y="-1.6" width=".3" height="1.8" fill="#1a1712"/>`)}</g>`; }
 function tripulante2() { return `<g transform="scale(4)">${crewBase("#6b6a44", `<rect x="-1.8" y="-.4" width="3.6" height="1.8" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".12"/><rect x="-1.2" y=".9" width="2.4" height=".8" rx=".3" fill="url(#gx-sand)"/>`, `<rect x="1.1" y="-2.6" width=".4" height="2.8" fill="#1a1712"/><rect x="1" y="-.6" width=".6" height=".6" fill="url(#gx-dark)"/>`)}${badge(-1.2, 1.2, 2, .18)}</g>`; }
 function tripulante3() { return `<g transform="scale(4)">${shield(2.6, 2.8, 0, -.2)}${crewBase("#6c7482", `<rect x="-2.1" y="-.6" width="4.2" height="2.2" rx=".7" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".12"/><rect x="-.9" y="1.2" width="1.8" height=".7" rx=".3" fill="url(#gx-olive)"/>${glow(0, 1.55, .35, "gx-cyan", 1.2)}`, `<rect x="1.2" y="-3" width=".45" height="3.2" fill="#1a1712"/>${glow(1.42, -3.2, .5, "gx-cyan", .6)}`)}${badge(-1.3, 1.3, 3, .18)}</g>`; }
 
