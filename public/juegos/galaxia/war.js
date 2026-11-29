@@ -372,7 +372,7 @@ export const CATALOG = [
     { id: "halconC", name: "Sable", role: "Ataque aire contra tierra", draw: sable1, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
       lv: M("Bombardero ancho: una losa pesada llevada de través entre dos motores cilíndricos, bahía con 1 bomba y cohetes en el borde de ataque.", "Más ancho, con cuatro motores cilíndricos, dos bahías con 4 bombas y más cohetes: daño 30.", "Anillo de salto dorsal, cuna con 2 bombas pesadas, bahías llenas y escudo de 60.") },
     { id: "avispa", name: "Estoque", role: "Caza aire contra aire", draw: avispaF1, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
-      lv: M("Cuña triangular pequeña en dos terrazas, costura de luz en el lomo, ranuras de cañón y dos propulsores. Caza Vigías y Cargueros.", "Cuña mayor en tres terrazas brutalistas, la hoja como espina, ranuras de cañón y la herradura del anillo de salto abrazando la cola. Velocidad 80.", "Cuña alargada y afilada con la cola en dos puntas, sobre un anillo de salto doble contrarrotante; lanza al frente y, al acelerar, desgarra el espacio. Cadencia 0,5 s.") },
+      lv: M("Cuña triangular pequeña en dos terrazas, costura de luz en el lomo, ranuras de cañón y dos propulsores. Caza Vigías y Cargueros.", "Cuña mayor en tres terrazas brutalistas, la hoja como espina, ranuras de cañón y un anillo de salto completo girando alrededor de la cola. Velocidad 80.", "Cuña azul, alargada y afilada, sobre un anillo de salto doble contrarrotante; bloque de propulsión pesado con cinco toberas, lanza al frente y, al acelerar, desgarra el espacio. Cadencia 0,5 s.") },
   ]},
   { group: "Transporte de tropas", units: [
     { id: "carguero", name: "Carguero", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
@@ -673,13 +673,11 @@ function avispaF1() {
 function avispaF2() {
   // the step between the knife and the ring: one monolithic wedge, built up in brutalist terraces like a
   // manta seen from above, the blade as its spine, gun slots cut into the leading edges, a slit exhaust,
-  // and a horseshoe of the jump ring already cradling the tail
-  let s = shadow("M0,-30 L17,10 L13,17 L-13,17 L-17,10 Z M-15,14 h30 v14 h-30z", 5, 7, 0.34);
-  // horseshoe ring segment behind (a toroid cut open at the front), clamps where it meets the hull
-  const arc = (r) => `M${(-r * Math.cos(.35)).toFixed(2)},${(15 + r * Math.sin(.35)).toFixed(2)} A${r},${r} 0 0 0 ${(r * Math.cos(.35)).toFixed(2)},${(15 + r * Math.sin(.35)).toFixed(2)}`;
-  s += `<path d="${arc(13.6)}" fill="none" stroke="url(#gx-con2)" stroke-width="4.4" stroke-linecap="butt"/><path d="${arc(13.6)}" fill="none" stroke="#d6d2ca" stroke-width="1.4" stroke-dasharray="4 1.4" opacity=".8"><animate attributeName="stroke-dashoffset" from="0" to="-10.8" dur="2.4s" repeatCount="indefinite"/></path>`;
-  s += `<path d="${arc(13.6)}" fill="none" stroke="#ffb347" stroke-width=".25" stroke-dasharray="1 5" opacity=".9"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="2.4s" repeatCount="indefinite"/></path>`;
-  for (const k of [-1, 1]) s += `<rect x="${k * 12.8 - 2}" y="17.4" width="4" height="3.6" rx=".4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>` + bolts([[k * 12.8, 19.2]]);
+  // and one full jump ring already turning around the tail
+  let s = shadow("M0,-30 L17,10 L13,17 L-13,17 L-17,10 Z M-20,-14 h40 v40 h-40z", 5, 7, 0.34);
+  // one full jump ring around the tail, spinning one way inside a fixed stator of four spokes
+  s += `<g transform="translate(0 6)"><circle cx="0" cy="0" r="23" fill="url(#gx-ion)" opacity=".08"/>${spin(0, 0, ringS(20.4, 3.8, "5 1.4"), 8)}` +
+    [45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 19.4).toFixed(2)}" y2="${(sn * 19.4).toFixed(2)}" stroke="#262624" stroke-width="1.8"/><rect x="${(c * 20.4 - 2).toFixed(2)}" y="${(sn * 20.4 - 2).toFixed(2)}" width="4" height="4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3" transform="rotate(${a} ${(c * 20.4).toFixed(2)} ${(sn * 20.4).toFixed(2)})"/>`; }).join("") + `</g>`;
   // slit exhaust across the stern
   s += `<rect x="-9" y="16.6" width="18" height="1.6" rx=".4" fill="#0b0b0a"/><rect x="-8.4" y="17.6" width="16.8" height="5" rx="2" fill="url(#gx-fire)" opacity=".9"><animate attributeName="height" values="3.6;6;3.6" dur=".25s" repeatCount="indefinite"/></rect>`;
   // the terraces: three stacked wedges, each inset and lighter, lit side and shaded side
@@ -853,7 +851,7 @@ function carguero3() {
   const pts = [[0, -46], [8, -36], [12, -30], [12, 34], [9, 38]];
   let s = shadow("M-22,-46 h44 v104 h-44z", 6, 8, .3);
   s += `<g transform="translate(0 44)"><circle cx="0" cy="0" r="20" fill="url(#gx-ion)" opacity=".12"/>${ringD(17, 4.4, "5 1.4", 9)}${ringD(12, 3, "3.4 1", 6, true)}
-    ${[45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 16.6).toFixed(2)}" y2="${(sn * 16.6).toFixed(2)}" stroke="#262624" stroke-width="1.8"/><rect x="${(c * 17 - 2.2).toFixed(2)}" y="${(sn * 17 - 2.2).toFixed(2)}" width="4.4" height="4.4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35" transform="rotate(${a} ${(c * 17).toFixed(2)} ${(sn * 17).toFixed(2)})"/>`; }).join("")}</g>` + slitExhaust(37.6, 14);
+    ${[45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 19.4).toFixed(2)}" y2="${(sn * 19.4).toFixed(2)}" stroke="#262624" stroke-width="1.8"/><rect x="${(c * 17 - 2.2).toFixed(2)}" y="${(sn * 17 - 2.2).toFixed(2)}" width="4.4" height="4.4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35" transform="rotate(${a} ${(c * 17).toFixed(2)} ${(sn * 17).toFixed(2)})"/>`; }).join("")}</g>` + slitExhaust(37.6, 14);
   // three pairs of heavy cargo blocks clamped along the hull
   for (const k of [-1, 1]) [-24, -4, 16].forEach((y, i) => { s += `<rect x="${k > 0 ? 11 : -13}" y="${y + 7}" width="2" height="3" fill="#262624"/>` + block(k > 0 ? 12.6 : -21, y, 8.4, 17, (i + (k > 0 ? 1 : 0)) % 2 === 0); });
   s += terr(pts, TONES) + grooves(8, -22, 32, 4.4) + liftSlots(11.2, [-26, -6, 14, 28]);
