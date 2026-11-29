@@ -50,7 +50,11 @@ html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Cha
 <div id="loading">ATERRIZANDO EN AURORA…</div>
 <script type="module">
 import { auroraSurface } from "./aurora-map.js?v=1";
-import { UNIT_DEFS, arcaM, halconM, perforadoraM, taladroM, segadoraM, automataM, mulaM, astilleroM } from "./units.js?v=13";
+import { UNIT_DEFS } from "./units.js?v=14";
+import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=17";
+// every machine is drawn from its R&D sheet, at level Mk I
+const SHEET = Object.fromEntries(CATALOG.flatMap((g) => g.units).map((u) => [u.id, u]));
+const mk1 = (id) => () => drawLevel(SHEET[id], 1);
 const $ = (s) => document.querySelector(s);
 const K = 0.75;                  // map units per metre of machine
 const BASE = { x: 410, y: 480 };
@@ -68,19 +72,20 @@ const DEPOS = [
   { id: "pl", mat: "plasma", x: 660, y: 702, r: 24, deep: true }, { id: "g1", mat: "combustible", x: 640, y: 880, r: 16 }, { id: "g2", mat: "combustible", x: 722, y: 905, r: 16 },
   { id: "g3", mat: "combustible", x: 760, y: 770, r: 16 }, { id: "food", mat: "alimentos", x: 150, y: 560, r: 120 },
 ].map((d) => ({ ...d, pile: 0 }));
+for (const d of DEPOS) { const same = DEPOS.filter((e) => e.mat === d.mat); d.name = MAT[d.mat].n + (same.length > 1 ? " " + (same.indexOf(d) + 1) : ""); }
 // the machines: how they look, how fast they go, what they can work and how fast
 const TYPES = {
-  arca: { n: "Arca", role: "Nave nodriza · tu base", draw: arcaM, speed: 0 },
-  astillero: { n: "Astillero", role: "Fábrica", draw: astilleroM, speed: 0 },
-  perforadora: { n: "Perforadora", role: "Extractor de superficie", draw: perforadoraM, speed: 24, works: ["hierro", "cobre", "silicio", "titanio"], rate: 2.2, cost: { hierro: 60, cobre: 20 }, time: 8 },
-  taladro: { n: "Taladro sísmico", role: "Extractor profundo", draw: taladroM, speed: 14, works: ["iridio", "plasma"], rate: 0.8, cost: { hierro: 80, titanio: 20, silicio: 15 }, time: 12 },
-  segadora: { n: "Segadora", role: "Cosechador", draw: segadoraM, speed: 22, works: ["alimentos"], rate: 2.5, cost: { hierro: 40, cobre: 30 }, time: 8 },
-  automata: { n: "Autómata", role: "Obrero sin tripulación", draw: automataM, speed: 16, works: ["hierro", "cobre", "silicio", "titanio", "combustible"], rate: 1.2, cost: { silicio: 30, titanio: 20, cobre: 20 }, time: 10 },
-  mula: { n: "Tolva", role: "Transporte de carga", draw: mulaM, speed: 30, cap: 40, cost: { hierro: 70, cobre: 20 }, time: 9 },
-  halcon: { n: "Vigía", role: "Explorador", draw: halconM, speed: 60, cost: { hierro: 30, cobre: 20 }, time: 6 },
+  arca: { n: "Arca", role: "Nave nodriza · tu base", draw: mk1("arca"), speed: 0 },
+  astillero: { n: "Astillero", role: "Fábrica", draw: mk1("astillero"), speed: 0 },
+  perforadora: { n: "Perforadora", role: "Extractor de superficie", draw: mk1("perforadora"), speed: 24, works: ["hierro", "cobre", "silicio", "titanio"], rate: 2.2, cost: { hierro: 60, cobre: 20 }, time: 8 },
+  taladro: { n: "Taladro profundo", role: "Extractor profundo", draw: mk1("taladro"), speed: 14, works: ["iridio", "plasma"], rate: 0.8, cost: { hierro: 80, titanio: 20, silicio: 15 }, time: 12 },
+  segadora: { n: "Segadora", role: "Cosechador", draw: mk1("segadora"), speed: 22, works: ["alimentos"], rate: 2.5, cost: { hierro: 40, cobre: 30 }, time: 8 },
+  automata: { n: "Autómata", role: "Obrero sin tripulación", draw: mk1("automata"), speed: 16, works: ["hierro", "cobre", "silicio", "titanio", "combustible"], rate: 1.2, cost: { silicio: 30, titanio: 20, cobre: 20 }, time: 10 },
+  mula: { n: "Tolva", role: "Transporte de carga", draw: mk1("mula"), speed: 30, cap: 40, cost: { hierro: 70, cobre: 20 }, time: 9 },
+  halcon: { n: "Vigía", role: "Explorador", draw: mk1("halcon"), speed: 60, cost: { hierro: 30, cobre: 20 }, time: 6 },
 };
 // small machines are drawn bigger than life so they read on the map
-const BOOST = { automata: 1.9, halcon: 1.7 };
+const BOOST = { automata: 1.9, halcon: 1.35 };
 const BUILDABLE = ["perforadora", "taladro", "segadora", "automata", "mula", "halcon"];
 const SPRITE = {};
 const sprite = (t) => SPRITE[t] || (SPRITE[t] = TYPES[t].draw());
@@ -146,14 +151,15 @@ function tap(x, y) {
   if (!t.speed) { sel = null; panel(); return; }
   const d = depoAt(x, y);
   if (d && t.works) {
-    if (!t.works.includes(d.mat)) { toast(d.deep ? `${t.n} no llega a la veta profunda: usa un Taladro sísmico` : `${t.n} no sirve para ${MAT[d.mat].n.toLowerCase()}`); return; }
+    if (!t.works.includes(d.mat)) { toast(d.deep ? `${t.n} no llega a la veta profunda: usa un Taladro profundo` : `${t.n} no sirve para ${MAT[d.mat].n.toLowerCase()}`); return; }
     const spot = spotNear(d);
     order(sel, { x: spot[0], y: spot[1] }, d); toast(`${t.n} → ${MAT[d.mat].n}`); return;
   }
-  if (d && sel.type === "mula") { sel.auto = false; sel.pickup = d; order(sel, { x: d.x, y: d.y + d.r * 0.6 }, null); toast(`Tolva → recoger ${MAT[d.mat].n.toLowerCase()}`); return; }
-  if (sel.type === "mula") sel.auto = true;
+  if (d && sel.type === "mula") { sel.auto = false; sel.route = d; sel.pickup = d; sel.load || (sel.state = "fetch", sel.target = pickSpot(d)); toast(`Tolva en ruta fija: ${d.name} ⇄ base`); panel(); return; }
+  if (sel.type === "mula") { sel.auto = false; sel.route = null; sel.pickup = null; toast("Tolva detenida. Toca Automático para que recoja sola."); }
   order(sel, { x, y }, null);
 }
+const pickSpot = (d) => ({ x: d.x + 6, y: d.y + d.r * 0.6 });
 const spotNear = (d) => { const n = units.filter((u) => u.job === d).length, a = n * 1.3 + 2.2, r = d.mat === "alimentos" ? Math.random() * 80 : d.r * 0.8; return [d.x + Math.cos(a) * r, d.y + Math.sin(a) * r * 0.7 + (d.mat === "alimentos" ? 0 : 8)]; };
 function order(u, to, job) { u.target = to; u.job = job; u.state = "moving"; marker(to.x, to.y); panel(); }
 let markers = [];
@@ -172,8 +178,14 @@ function panel() {
     return;
   }
   if (sel.type === "arca") { p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">Aterrizó y es tu cuartel. Aquí llega todo lo que traen las Tolvas.</div>`; return; }
-  const what = sel.state === "moving" ? (sel.job ? `En camino a ${MAT[sel.job.mat].n.toLowerCase()}` : "En camino") : sel.state === "working" ? `Trabajando: ${MAT[sel.job.mat].n.toLowerCase()}` : sel.state === "haul" ? `Llevando ${Math.round(sel.load)} de ${MAT[sel.loadMat].n.toLowerCase()} a la base` : sel.type === "mula" ? (sel.auto ? "Buscando carga" : "Esperando") : "Esperando órdenes";
-  const hint = sel.type === "mula" ? "Recoge sola lo que extraen las demás. Toca un depósito para mandarla ahí." : sel.type === "halcon" ? "Toca cualquier lugar para mandarlo a explorar." : `Toca un depósito: ${t.works.map((m) => MAT[m].n.toLowerCase()).join(", ")}.`;
+  const what = sel.state === "fetch" && sel.pickup ? `Yendo a buscar a ${sel.pickup.name}` : sel.state === "moving" ? (sel.job ? `En camino a ${MAT[sel.job.mat].n.toLowerCase()}` : "En camino") : sel.state === "working" ? `Trabajando: ${MAT[sel.job.mat].n.toLowerCase()}` : sel.state === "haul" ? `Llevando ${Math.round(sel.load)} de ${MAT[sel.loadMat].n.toLowerCase()} a la base` : sel.type === "mula" ? (sel.auto ? "Buscando carga" : "Esperando") : "Esperando órdenes";
+  if (sel.type === "mula") {
+    const mode = sel.route ? `Ruta fija: ${sel.route.name} ⇄ base` : sel.auto ? "Automático: elige el mejor montón cercano que nadie esté atendiendo" : "Detenida";
+    p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}${sel.load ? ` · carga ${Math.round(sel.load)}/${t.cap}` : ""}</div><div class="h"><b>${mode}</b><br>Toca un depósito para fijarle una ruta; toca el suelo para detenerla.</div>${sel.auto && !sel.route ? "" : `<div class="builds"><button id="auto"><b>Automático</b><small>que recoja sola</small></button></div>`}`;
+    const b = p.querySelector("#auto"); if (b) b.onclick = () => { sel.route = null; sel.auto = true; if (sel.state === "moving") sel.state = "idle"; toast("Tolva en automático"); panel(); };
+    return;
+  }
+  const hint = sel.type === "halcon" ? "Toca cualquier lugar para mandarlo a explorar." : `Toca un depósito: ${t.works.map((m) => MAT[m].n.toLowerCase()).join(", ")}.`;
   p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}${sel.load ? ` · carga ${Math.round(sel.load)}/${t.cap}` : ""}</div><div class="h">${hint}</div>`;
 }
 function build(k) {
@@ -202,10 +214,18 @@ function step(dt) {
       u.job.pile = Math.min(400, u.job.pile + t.rate * dt);
       // turn toward the deposit while working
       u.a = Math.atan2(u.job.x - u.x, -(u.job.y - u.y)) * 180 / Math.PI;
-    } else if (u.type === "mula" && u.state === "idle" && u.auto !== false) {
-      // a hauler looks for the biggest pile
-      const d = DEPOS.filter((d) => d.pile >= 8).sort((a, b) => b.pile - a.pile)[0];
-      if (d) { u.pickup = d; u.target = { x: d.x + 6, y: d.y + d.r * 0.6 }; u.state = "fetch"; }
+    } else if (u.type === "mula" && u.state === "idle" && u.route) {
+      // a fixed route: back to its deposit, and it waits there until there is something to carry
+      const sp = pickSpot(u.route);
+      if (Math.hypot(sp.x - u.x, sp.y - u.y) > 2) { u.pickup = u.route; u.target = sp; u.state = "fetch"; }
+      else if (u.route.pile >= 4) { u.pickup = u.route; arrive(Object.assign(u, { state: "fetch" })); }
+    } else if (u.type === "mula" && u.state === "idle" && u.auto) {
+      // automatic: the best pile for the trip (size against distance), one not already served by another Tolva
+      const taken = new Set(units.filter((o) => o !== u && o.type === "mula" && (o.route || o.pickup)).map((o) => o.route || o.pickup));
+      const score = (d) => d.pile / (Math.hypot(d.x - u.x, d.y - u.y) + Math.hypot(d.x - BASE.x, d.y - BASE.y) + 60);
+      const free = DEPOS.filter((d) => d.pile >= 8 && !taken.has(d)), any = DEPOS.filter((d) => d.pile >= 20);
+      const d = (free.length ? free : any).sort((a, b) => score(b) - score(a))[0];
+      if (d) { u.pickup = d; u.target = pickSpot(d); u.state = "fetch"; }
     }
   }
   // the shipyard builds; new machines roll out of the bay
@@ -220,7 +240,7 @@ function arrive(u) {
   if (u.state === "fetch" || (u.type === "mula" && u.pickup)) {
     const d = u.pickup; u.pickup = null;
     const take = Math.min(TYPES.mula.cap, d.pile);
-    if (take >= 1) { d.pile -= take; u.load = take; u.loadMat = d.mat; u.state = "haul"; u.target = { x: BASE.x + 30, y: BASE.y + 40 }; } else u.state = "idle";
+    if (take >= (u.route ? 4 : 1)) { d.pile -= take; u.load = take; u.loadMat = d.mat; u.state = "haul"; u.target = { x: BASE.x + 30, y: BASE.y + 40 }; } else u.state = "idle";
     if (sel === u) panel(); return;
   }
   u.state = u.job ? "working" : "idle";
@@ -245,6 +265,10 @@ function draw(dt) {
   for (const m of markers) under += `<circle cx="${m.x}" cy="${m.y}" r="${(1 - m.t / 0.8) * 12 + 3}" fill="none" stroke="#59d8ff" stroke-width="1.4" opacity="${1 - m.t / 0.8}"/>`;
   // the selected machine: a ring under it
   if (sel) { const big = sel.type === "arca" ? [46, 30] : sel.type === "astillero" ? [28, 20] : [15, 10]; under += `<ellipse cx="${sel.x}" cy="${sel.y + 2}" rx="${big[0]}" ry="${big[1]}" fill="none" stroke="#59d8ff" stroke-width="1.6" stroke-dasharray="4 3"/>`; }
+  if (sel && sel.type === "mula") {
+    const d = sel.route || sel.pickup;
+    if (d) { const sp = pickSpot(d); under += `<path d="M${sp.x},${sp.y} L${BASE.x + 30},${BASE.y + 40}" stroke="${sel.route ? "#ff9f2e" : "#59d8ff"}" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity=".85"><animate attributeName="stroke-dashoffset" from="0" to="-18" dur="1s" repeatCount="indefinite"/></path><circle cx="${sp.x}" cy="${sp.y}" r="5" fill="none" stroke="${sel.route ? "#ff9f2e" : "#59d8ff"}" stroke-width="1.4"/>`; }
+  }
   for (const u of units) {
     if (u.type === "halcon") under += `<ellipse cx="${u.x + 6}" cy="${u.y + 10}" rx="7" ry="4" fill="#000" opacity=".3"/>`;
     if (u.load) over += `<rect x="${u.x - 6}" y="${u.y - 22}" width="12" height="3" fill="#000" opacity=".6"/><rect x="${u.x - 6}" y="${u.y - 22}" width="${12 * u.load / TYPES.mula.cap}" height="3" fill="${MAT[u.loadMat].c}"/>`;
@@ -269,7 +293,7 @@ function loop(now) {
 /* ---------- landing ---------- */
 async function start() {
   await drawGround();
-  document.getElementById("udefs").innerHTML = UNIT_DEFS;
+  document.getElementById("udefs").innerHTML = UNIT_DEFS + WAR_DEFS;
   arca = add("arca", BASE.x, BASE.y); yard = add("astillero", 400, 588); yard.queue = [];
   $("#loading").remove();
   fitStart(); resources(); panel();
