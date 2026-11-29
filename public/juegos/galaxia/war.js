@@ -10,7 +10,11 @@ export const WAR_DEFS = `
 <radialGradient id="gx-cyan" r=".5"><stop offset="0" stop-color="#e9fdff"/><stop offset=".4" stop-color="#59d8ff"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>
 <radialGradient id="gx-violet" r=".5"><stop offset="0" stop-color="#f3e6ff"/><stop offset=".4" stop-color="#b57bff"/><stop offset="1" stop-color="#7b3dff" stop-opacity="0"/></radialGradient>
 <radialGradient id="gx-shield" r=".5"><stop offset="0" stop-color="#59d8ff" stop-opacity="0"/><stop offset=".78" stop-color="#59d8ff" stop-opacity=".06"/><stop offset=".96" stop-color="#9fe9ff" stop-opacity=".45"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>
-<radialGradient id="gx-heal" r=".5"><stop offset="0" stop-color="#c8ffd9"/><stop offset=".4" stop-color="#2dff7a"/><stop offset="1" stop-color="#2dff7a" stop-opacity="0"/></radialGradient>`;
+<radialGradient id="gx-heal" r=".5"><stop offset="0" stop-color="#c8ffd9"/><stop offset=".4" stop-color="#2dff7a"/><stop offset="1" stop-color="#2dff7a" stop-opacity="0"/></radialGradient>
+<linearGradient id="gx-wing" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f1e6cf" stop-opacity=".85"/><stop offset=".6" stop-color="#c9b48a" stop-opacity=".5"/><stop offset="1" stop-color="#8a7a58" stop-opacity=".2"/></linearGradient>
+<linearGradient id="gx-ivory" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4eee2"/><stop offset=".55" stop-color="#bdb3a0"/><stop offset="1" stop-color="#5b5446"/></linearGradient>
+<linearGradient id="gx-obsid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5650"/><stop offset=".5" stop-color="#26241f"/><stop offset="1" stop-color="#0c0b09"/></linearGradient>
+<radialGradient id="gx-ion" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#bff3ff"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".35"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>`;
 
 const g = (s) => `<g>${s}</g>`;
 const hull = (d, fill = "url(#gx-sand)") => `<path d="${d}" fill="${fill}" stroke="#2b2418" stroke-width=".4" stroke-linejoin="round"/>`;
@@ -364,8 +368,8 @@ export const CATALOG = [
       lv: M("Seis ruedas, palas clavadas atrás y un tubo largo: castiga de lejos, frágil de cerca.", "Tubo largo: alcance 240.", "Obuses guiados (radar y láser de puntería): salpicadura 30, distancia mínima 35.") },
     { id: "halconC", name: "Halcón de combate", role: "Ataque aire contra tierra", draw: halconC, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
       lv: M("El Halcón en grande con dos lanzacohetes; lleva 1 bomba.", "Cohetes de racimo (contenedores extra): daño 30.", "Carga 2 bombas y escudo de 60.") },
-    { id: "avispa", name: "Avispa", role: "Caza aire contra aire", draw: avispa, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
-      lv: M("Ala delta con láseres en las puntas: caza Halcones y Cargueros.", "Bimotor pesado multirrol: canards, tanques conformales y 8 misiles a la vista. Velocidad 80.", "Caza furtivo: planta facetada, toberas planas que orientan el empuje, bodegas internas y láseres en el ala. Cadencia 0,5 s.") },
+    { id: "avispa", name: "Avispa", role: "Caza aire contra aire", draw: avispa1, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
+      lv: M("Ornitóptero: dos pares de alas que baten, tórax blindado, abdomen segmentado e impulsores iónicos; dos mandíbulas láser. Caza Halcones y Cargueros.", "Avispa de asalto: alas largas blindadas con módulos en las puntas, torreta dorsal de plasma doble, misiles en los flancos y dos anillos iónicos. Velocidad 80.", "Ya no bate alas: casco monolítico de marfil sobre obsidiana, sostenido por un anillo impulsor que gira; cuatro cuchillas flotan sin soportes y dos lanzas de energía se cargan al frente. Cadencia 0,5 s.") },
   ]},
   { group: "Transporte de tropas", units: [
     { id: "carguero", name: "Carguero", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
@@ -495,53 +499,84 @@ function mula3() {
   return `<g transform="scale(1.6)">${s}</g>`;
 }
 
-// ---- Avispa Mk II: heavy twin-engine multirole, canards, conformal tanks, a full missile load
-function avispa2() {
-  const w = "M0,-21 L1.8,-15 L3.6,-8 L4.2,-3 L16,5 L16,8 L5.4,8 L5.6,13 L11,16.6 L11,18.4 L3.6,17.6 L3.4,19.4 L-3.4,19.4 L-3.6,17.6 L-11,18.4 L-11,16.6 L-5.6,13 L-5.4,8 L-16,8 L-16,5 L-4.2,-3 L-3.6,-8 L-1.8,-15 Z";
-  let s = shadow(w, 5, 7, 0.32);
-  for (const x of [-2, 2]) s += `<ellipse cx="${x}" cy="23" rx="1.7" ry="4" fill="url(#gx-fire)"><animate attributeName="ry" values="3.2;4.8;3.2" dur=".18s" repeatCount="indefinite"/></ellipse><ellipse cx="${x}" cy="21.6" rx="1" ry="2" fill="url(#gx-jet)"/>`;
-  s += hull(w) + `<path d="M0,-21 L1.8,-15 L4.2,-3 L16,5 L0,2 Z" fill="#fff" opacity=".12"/>`;
-  // splinter camouflage and panel lines
-  s += `<path d="M-16,5 L-9,1 L-7,6 L-12,8 Z M9,0.6 L14,4 L10,7 L7,4 Z M-4,10 L-6,13 L-9.4,15.4 L-5,16 Z M3,-11 L3.8,-6 L1.6,-4 Z" fill="url(#gx-olive)" opacity=".8"/>`;
-  s += `<path d="M-4.2,-3 L4.2,-3 M-5.4,8 L5.4,8 M-14,5.6 L-4.6,5.6 M14,5.6 L4.6,5.6" stroke="#2b2418" stroke-width=".2" opacity=".7"/>`;
-  // canards, intakes, conformal tanks, twin tails
-  for (const k of [-1, 1]) {
-    s += `<path d="M${k * 2.6},-11 L${k * 7.4},-8.6 L${k * 7.4},-7.6 L${k * 3},-8.4 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".3"/>`;
-    s += `<rect x="${k > 0 ? 3 : -4.6}" y="-6.6" width="1.6" height="3" fill="#0d0f13"/>`;
-    s += `<rect x="${k > 0 ? 3.4 : -5.2}" y="-2" width="1.8" height="10" rx=".9" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".2"/>`;
-    s += `<path d="M${k * 3.4},9 L${k * 5.2},16 L${k * 5.8},15.6 L${k * 4.2},9 Z" fill="#3a3324" stroke="#1a1712" stroke-width=".2"/>`;
-  }
-  // a missile truck: three under each wing, one on each tip
-  for (const k of [-1, 1]) { for (const x of [7, 10, 13]) s += missile(k * x, 3.8, 5.4); s += missile(k * 16.4, 4.4, 6); }
-  s += `<path d="M0,-18 Q1.3,-14 1.3,-9 L-1.3,-9 Q-1.3,-14 0,-18 Z" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".25"/>`;
-  s += `<rect x="-3.4" y="17.6" width="2.8" height="2.2" rx=".6" fill="#1a1712"/><rect x=".6" y="17.6" width="2.8" height="2.2" rx=".6" fill="#1a1712"/>`;
-  s += stencil(0, 4.6, "A5", 1.4) + blink(-16, 8, 1, "gx-red", 1) + blink(16, 8, 1, "gx-green", 1) + badge(0, 0, 2, .6);
+// ---- Avispa: insect-winged, beyond today's jets. Mk I and II are ornithopters (wings that beat, a segmented
+// armoured body); Mk III leaves wings behind: a seamless monolith carried by a ring drive, its blades floating.
+
+// one beating wing, hinged at (0,0), reaching out to the side k (-1 left, 1 right)
+const owing = (k, len, wid, sweep, dur, begin = 0) => {
+  const d = `M0,0 L${k * len * .35},${-wid * .55} L${k * len},${sweep - wid * .2} L${k * (len + 1)},${sweep + wid * .25} L${k * len * .4},${wid * .6} Z`;
+  let ribs = ""; for (const t of [.3, .55, .8]) ribs += `<path d="M0,0 L${k * len * t},${sweep * t - wid * .25 + wid * .4 * t}" stroke="#4a3f2a" stroke-width=".22" opacity=".8"/>`;
+  return `<g><path d="${d}" fill="url(#gx-wing)" stroke="#6b5634" stroke-width=".3"/>${ribs}<path d="M0,0 L${k * len},${sweep - wid * .2}" stroke="#e8dcc0" stroke-width=".35" opacity=".9"/>
+    <animateTransform attributeName="transform" type="scale" values="1 1;.55 1;1 1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/></g>`;
+};
+const wingPair = (y, len, wid, sweep, dur, begin) => [-1, 1].map((k) => `<g transform="translate(${k * 1.6} ${y})">${owing(k, len, wid, sweep, dur, begin)}</g>`).join("") +
+  [-1, 1].map((k) => `<ellipse cx="${k * (len * .55)}" cy="${y + sweep * .5}" rx="${len * .5}" ry="${wid * .9}" fill="#e8dcc0" opacity=".08"/>`).join("");
+const segs = (y0, n, w0, step) => { let s = ""; for (let i = 0; i < n; i++) { const w = w0 - i * (w0 / (n + 1.4)), y = y0 + i * step; s += `<path d="M${-w},${y} Q0,${y - 1.4} ${w},${y} L${w * .9},${y + step} Q0,${y + step - 1.2} ${-w * .9},${y + step} Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".35"/><path d="M${-w * .9},${y + step - .3} Q0,${y + step - 1.5} ${w * .9},${y + step - .3}" fill="none" stroke="#1a1712" stroke-width=".5" opacity=".6"/>`; } return s; };
+
+function avispa1() {
+  let s = shadow("M-14,-6 h28 v10 h-28z M-3,-14 h6 v30 h-6z", 5, 7, 0.3);
+  // ion exhausts under the abdomen
+  for (const x of [-1.6, 1.6]) s += `<ellipse cx="${x}" cy="17.4" rx="1.1" ry="2.6" fill="url(#gx-ion)"><animate attributeName="ry" values="2;3.2;2" dur=".2s" repeatCount="indefinite"/></ellipse>`;
+  // two pairs of wings, beating out of phase
+  s += wingPair(-4.6, 15, 3.4, 3, .16, 0) + wingPair(-1, 12, 3, 6, .16, .08);
+  // thorax, armoured, with the wing roots
+  s += `<path d="M-3.4,-8 Q0,-10 3.4,-8 L3.8,1 Q0,3 -3.8,1 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/><path d="M-3.4,-8 Q0,-10 3.4,-8 L0,-3 Z" fill="#fff" opacity=".18"/>`;
+  s += `<circle cx="-1.8" cy="-4.6" r=".8" fill="url(#gx-dark)"/><circle cx="1.8" cy="-4.6" r=".8" fill="url(#gx-dark)"/><circle cx="-1.8" cy="-1" r=".7" fill="url(#gx-dark)"/><circle cx="1.8" cy="-1" r=".7" fill="url(#gx-dark)"/>`;
+  // segmented abdomen
+  s += segs(1.4, 4, 3, 3.6);
+  // head: a long glass cockpit and two laser mandibles
+  s += `<path d="M-2.2,-8.4 Q-2.6,-14 0,-17 Q2.6,-14 2.2,-8.4 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".35"/><path d="M-1.4,-9 Q-1.6,-13.4 0,-15.6 Q1.6,-13.4 1.4,-9 Z" fill="url(#gx-visor)"/>`;
+  for (const k of [-1, 1]) s += `<path d="M${k * 1.8},-12 Q${k * 3.6},-15 ${k * 2.2},-18.4" fill="none" stroke="#2b2418" stroke-width=".8" stroke-linecap="round"/>` + glow(k * 2.2, -18.6, .9, "gx-cyan", .5);
+  s += stencil(0, 6.4, "A5", 1.1) + blink(0, 15, .7, "gx-red", 1);
   return g(s);
 }
 
-// ---- Avispa Mk III: faceted stealth air-superiority fighter, vectored flat nozzles, laser apertures
+function avispa2() {
+  let s = shadow("M-18,-8 h36 v14 h-36z M-4.4,-18 h8.8 v38 h-8.8z", 5, 7, 0.3);
+  // twin ion thruster rings at the tail
+  for (const x of [-3, 3]) s += `<ellipse cx="${x}" cy="23" rx="1.6" ry="3.6" fill="url(#gx-ion)"><animate attributeName="ry" values="2.8;4.4;2.8" dur=".18s" repeatCount="indefinite"/></ellipse><circle cx="${x}" cy="19.4" r="1.9" fill="url(#gx-dark)" stroke="#59d8ff" stroke-width=".4"/><circle cx="${x}" cy="19.4" r="1" fill="url(#gx-ion)"/>`;
+  // four long armoured wings with pods at the tips
+  s += wingPair(-6, 19, 4.2, 3, .14, 0) + wingPair(-1.4, 16, 3.8, 7.4, .14, .07);
+  for (const k of [-1, 1]) s += `<g transform="translate(${k * 1.6} -6)"><g><rect x="${k * 19.4 - 1}" y="1.6" width="2" height="4" rx=".9" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".25"/>${glow(k * 19.4, 1.6, .7, "gx-cyan", .6)}<animateTransform attributeName="transform" type="scale" values="1 1;.55 1;1 1" dur=".14s" repeatCount="indefinite"/></g></g>`;
+  // heavy thorax: armour plates, a dorsal twin plasma turret
+  s += `<path d="M-4.6,-10.6 Q0,-13 4.6,-10.6 L5.2,2 Q0,4.4 -5.2,2 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".45"/><path d="M-4.6,-10.6 Q0,-13 4.6,-10.6 L0,-4 Z" fill="#fff" opacity=".18"/>`;
+  s += armour([[-5.6, -8, 1.4, 7], [4.2, -8, 1.4, 7]]);
+  s += rot(0, -3.6, `<circle cx="0" cy="-3.6" r="2.4" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/><rect x="-1.1" y="-10" width=".7" height="5.4" fill="#1a1712"/><rect x=".4" y="-10" width=".7" height="5.4" fill="#1a1712"/>${glow(-.75, -10.2, .6, "gx-cyan", .4)}${glow(.75, -10.2, .6, "gx-cyan", .5)}`, -25, 25, 3);
+  // abdomen: bulkier armoured segments with missile racks on the flanks
+  s += segs(2, 5, 4.2, 3.4);
+  for (const k of [-1, 1]) for (const y of [4, 7.4, 10.8]) s += missile(k * 5.2, y, 3, 0);
+  // head with a long glass canopy and mandible lasers
+  s += `<path d="M-3,-11 Q-3.4,-17.6 0,-21.4 Q3.4,-17.6 3,-11 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/><path d="M-1.8,-11.6 Q-2,-16.8 0,-19.6 Q2,-16.8 1.8,-11.6 Z" fill="url(#gx-visor)"/>`;
+  for (const k of [-1, 1]) s += `<path d="M${k * 2.4},-15 Q${k * 4.8},-19 ${k * 2.8},-23.4" fill="none" stroke="#2b2418" stroke-width="1" stroke-linecap="round"/>` + glow(k * 2.8, -23.6, 1, "gx-cyan", .45);
+  s += stencil(0, 14, "A5-II", .9) + bolts([[-4, -8.6], [4, -8.6], [-4.4, .8], [4.4, .8]]) + blink(-1, 19, .6, "gx-red", 1) + badge(0, -1.4, 2, .55);
+  return g(s);
+}
+
 function avispa3() {
-  const w = "M0,-24 L2.4,-16 L5.2,-9 L18,4 L17,8 L7.4,7.4 L6.8,10.4 L13,15.6 L12,18.6 L4.4,17.6 L4,21 L-4,21 L-4.4,17.6 L-12,18.6 L-13,15.6 L-6.8,10.4 L-7.4,7.4 L-17,8 L-18,4 L-5.2,-9 L-2.4,-16 Z";
-  let s = shadow(w, 6, 8, 0.3);
-  // flat vectoring nozzles: the plume swings with them
-  s += `<g>${[-2.2, 2.2].map((x) => `<rect x="${x - 1.8}" y="22" width="3.6" height="5" rx=".4" fill="url(#gx-jet)" opacity=".9"/><rect x="${x - 1.2}" y="22" width="2.4" height="2.4" fill="url(#gx-fire)"/>`).join("")}<animateTransform attributeName="transform" type="skewX" values="-8;8;-8" dur="2.4s" repeatCount="indefinite"/></g>`;
-  s += `<path d="${w}" fill="#5e5442" stroke="#1a1712" stroke-width=".4" stroke-linejoin="round"/>`;
-  // facets: each plane catches the light differently
-  s += `<path d="M0,-24 L2.4,-16 L5.2,-9 L0,-6 Z" fill="#8a7b5e"/><path d="M0,-24 L-2.4,-16 L-5.2,-9 L0,-6 Z" fill="#a8977a"/>`;
-  s += `<path d="M-5.2,-9 L-18,4 L-17,8 L-7.4,7.4 L-4.4,1 Z" fill="#7d6f55"/><path d="M5.2,-9 L18,4 L17,8 L7.4,7.4 L4.4,1 Z" fill="#5a503e"/>`;
-  s += `<path d="M-6.8,10.4 L-13,15.6 L-12,18.6 L-4.4,17.6 Z" fill="#6e624b"/><path d="M6.8,10.4 L13,15.6 L12,18.6 L4.4,17.6 Z" fill="#4e4535"/>`;
-  // chines, sawtooth panel edges, caret intakes, canted tails
-  s += `<path d="M0,-24 L-5.2,-9 M0,-24 L5.2,-9 M-4.4,1 L4.4,1" stroke="#1a1712" stroke-width=".25"/>`;
-  s += `<path d="M-14,6.4 l1,-.8 l1,.8 l1,-.8 l1,.8 l1,-.8 l1,.8 M5,6.4 l1,-.8 l1,.8 l1,-.8 l1,.8 l1,-.8 l1,.8" fill="none" stroke="#2b2418" stroke-width=".2"/>`;
-  for (const k of [-1, 1]) {
-    s += `<path d="M${k * 2.6},-9 L${k * 5.4},-8 L${k * 5},-5 L${k * 2.6},-6 Z" fill="#0d0f13"/>`;
-    s += `<path d="M${k * 4.4},8.4 L${k * 7.6},15 L${k * 8.6},14.4 L${k * 5.6},8 Z" fill="#433b2d" stroke="#1a1712" stroke-width=".25"/>`;
-    s += `<rect x="${k * 9 - .5}" y="2.6" width="1" height=".6" fill="#1a1712"/>` + glow(k * 9, 2.4, 1, "gx-cyan", .45);
+  let s = shadow("M-3.6,-28 h7.2 v52 h-7.2z", 7, 9, 0.28);
+  // the ring drive: a halo round the hull, its segments turning, glowing
+  s += `<ellipse cx="0" cy="4" rx="13" ry="13" fill="url(#gx-ion)" opacity=".18"/>`;
+  s += spin(0, 4, `<circle cx="0" cy="4" r="11.4" fill="none" stroke="url(#gx-obsid)" stroke-width="2.4"/><circle cx="0" cy="4" r="11.4" fill="none" stroke="#bff3ff" stroke-width=".5" stroke-dasharray="4 2.4" opacity=".9"/>`, 6);
+  s += `<circle cx="0" cy="4" r="12.8" fill="none" stroke="#59d8ff" stroke-width=".25" opacity=".6"><animate attributeName="r" values="11.8;14;11.8" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0;.7" dur="2s" repeatCount="indefinite"/></circle>`;
+  for (const a of [45, 135, 225, 315]) s += `<line x1="0" y1="4" x2="${(Math.cos(a * Math.PI / 180) * 10.4).toFixed(2)}" y2="${(4 + Math.sin(a * Math.PI / 180) * 10.4).toFixed(2)}" stroke="#2b2824" stroke-width=".5" opacity=".7"/>`;
+  // four floating blades, held off the hull by fields (no struts)
+  for (const [k, y, len] of [[-1, -6, 15], [1, -6, 15], [-1, 12, 10], [1, 12, 10]]) {
+    const d = `M${k * 4.6},${y} L${k * (4.6 + len)},${y + 4} L${k * (4.6 + len)},${y + 5} L${k * 4.6},${y + 2.2} Z`;
+    s += `<g><path d="${d}" fill="url(#gx-ivory)" stroke="#3a352c" stroke-width=".3"/><path d="M${k * 5},${y + 1} L${k * (4.4 + len)},${y + 4.4}" stroke="#d9b45a" stroke-width=".2"/>${glow(k * (4.6 + len), y + 4.5, .7, "gx-cyan", 1)}
+      <animateTransform attributeName="transform" type="translate" values="0 0;${k * .5} -.4;0 0" dur="3s" repeatCount="indefinite"/></g>`;
   }
-  s += `<path d="M0,-20 Q1.5,-15 1.5,-10.4 L-1.5,-10.4 Q-1.5,-15 0,-20 Z" fill="url(#gx-visor)" stroke="#21140a" stroke-width=".25"/><path d="M-.6,-18 Q0,-17.4 .4,-15" stroke="#fff" stroke-opacity=".6" stroke-width=".25" fill="none"/>`;
-  // internal bay doors, closed (sawtooth seams)
-  s += `<path d="M-2.4,-2 L2.4,-2 L2.4,9 L-2.4,9 Z" fill="none" stroke="#2b2418" stroke-width=".22" stroke-dasharray=".8 .4"/>`;
-  s += stencil(0, 14, "A5", 1.2) + blink(-17.6, 6, .9, "gx-red", 1.4) + blink(17.6, 6, .9, "gx-green", 1.4) + badge(0, 4.6, 3, .6);
+  // the hull: one seamless monolith, ivory over obsidian, a single thin seam of light
+  const hullD = "M0,-28 C2.6,-22 3.8,-10 3.8,4 C3.8,14 3,20 1.6,24 L-1.6,24 C-3,20 -3.8,14 -3.8,4 C-3.8,-10 -2.6,-22 0,-28 Z";
+  s += `<path d="${hullD}" fill="url(#gx-obsid)" stroke="#0c0b09" stroke-width=".3"/>`;
+  s += `<path d="M0,-27 C1.6,-22 2.6,-10 2.6,4 C2.6,13 2,19 1,23 L-1,23 C-2,19 -2.6,13 -2.6,4 C-2.6,-10 -1.6,-22 0,-27 Z" fill="url(#gx-ivory)"/>`;
+  s += `<path d="M0,-25 V21" stroke="#59d8ff" stroke-width=".25" opacity=".9"><animate attributeName="opacity" values=".3;1;.3" dur="2.4s" repeatCount="indefinite"/></path>`;
+  s += `<path d="M-2.4,-6 Q0,-7.4 2.4,-6 M-2.6,8 Q0,6.6 2.6,8" fill="none" stroke="#d9b45a" stroke-width=".22"/>`;
+  s += `<path d="M-.9,-21 Q0,-23.6 .9,-21 L.7,-15 L-.7,-15 Z" fill="#0c0b09"/><path d="M-.5,-20.4 Q0,-22 .5,-20.4 L.4,-16 L-.4,-16 Z" fill="url(#gx-cyan)" opacity=".7"/>`;
+  // twin energy lances reaching ahead, charging
+  for (const k of [-1, 1]) s += `<rect x="${k * 2.8 - .3}" y="-34" width=".6" height="14" fill="#1a1814"/><rect x="${k * 2.8 - .25}" y="-34" width=".5" height="14" fill="#59d8ff" opacity=".7"><animate attributeName="height" values="0;14;14;0" keyTimes="0;.6;.9;1" dur="1.4s" repeatCount="indefinite"/></rect>` + glow(k * 2.8, -34.4, 1.2, "gx-cyan", .35);
+  // plasma bloom behind
+  s += `<ellipse cx="0" cy="27" rx="2.4" ry="4" fill="url(#gx-ion)"><animate attributeName="ry" values="3;5;3" dur=".5s" repeatCount="indefinite"/></ellipse>`;
+  s += shield(17, 31, 0, -1) + badge(0, 12, 3, .5);
   return g(s);
 }
 
@@ -602,4 +637,4 @@ function bateria3() {
   return g(s);
 }
 
-export const LEVEL_DRAW = { mula: { 2: mula2, 3: mula3 }, avispa: { 2: avispa2, 3: avispa3 }, bateria: { 2: bateria2, 3: bateria3 } };
+export const LEVEL_DRAW = { mula: { 2: mula2, 3: mula3 }, avispa: { 1: avispa1, 2: avispa2, 3: avispa3 }, bateria: { 2: bateria2, 3: bateria3 } };
