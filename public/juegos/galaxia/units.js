@@ -165,22 +165,27 @@ export function segadora() {
 
 /* ---------- 6. Autómata: works with no crew; radiation doesn't touch it ---------- */
 export function automata() {
-  let s = shadow("M-6,-6 h12 v12 h-12z", 1.4, 2, 0.4);
-  // four legs, stepping
-  for (const [x, y, d] of [[-1, -1, 0], [1, -1, 0.3], [1, 1, 0], [-1, 1, 0.3]]) {
-    s += `<g><line x1="${x * 3}" y1="${y * 3}" x2="${x * 7}" y2="${y * 6.5}" stroke="#2a2e35" stroke-width="1.6" stroke-linecap="round"/><circle cx="${x * 7}" cy="${y * 6.5}" r="1.1" fill="#4a505b"/>
-      <animateTransform attributeName="transform" type="translate" values="0 0;0 ${-y * 0.7};0 0" dur=".6s" begin="${d}s" repeatCount="indefinite"/></g>`;
-  }
-  // arms forward: a cutter and a gripper; the cutter sparks
-  s += `<path d="M-4,-2 L-5.5,-8" stroke="#3f454f" stroke-width="1.4" stroke-linecap="round"/><path d="M4,-2 L5.5,-8" stroke="#3f454f" stroke-width="1.4" stroke-linecap="round"/>`;
-  s += `<path d="M4.4,-8.6 L6.6,-8.6 M5.5,-8.6 V-9.8" stroke="#9aa1ad" stroke-width=".7"/>`;
-  s += `<circle cx="-5.6" cy="-9" r="1.6" fill="url(#gx-fire)"><animate attributeName="r" values=".6;2;.6" dur=".25s" repeatCount="indefinite"/></circle>`;
-  for (const [dx, dy] of [[-1.6, -1.4], [1.2, -1.8], [-.4, -2.4]]) s += `<line x1="-5.6" y1="-9" x2="${-5.6 + dx}" y2="${-9 + dy}" stroke="#ffd27a" stroke-width=".25"><animate attributeName="opacity" values="1;0;1" dur=".3s" begin="${dx * 0.05 + 0.1}s" repeatCount="indefinite"/></line>`;
-  // body: a rounded shell with amber shoulders and one eye
-  s += `<rect x="-4.6" y="-4.6" width="9.2" height="9.2" rx="3" fill="url(#gx-hull)" stroke="#2a2e35" stroke-width=".4"/>`;
-  s += `<rect x="-4.6" y="-1.2" width="1.6" height="3.6" rx=".5" fill="url(#gx-amber)"/><rect x="3" y="-1.2" width="1.6" height="3.6" rx=".5" fill="url(#gx-amber)"/>`;
-  s += `<rect x="-2.6" y="-3.6" width="5.2" height="1.6" rx=".8" fill="#0b0d11"/><rect x="-2.4" y="-3.4" width="1.4" height="1.2" rx=".6" fill="#59d8ff"><animate attributeName="x" values="-2.4;1;-2.4" dur="2s" repeatCount="indefinite"/></rect>`;
-  s += `<rect x="-2.2" y="1" width="4.4" height="2.6" rx=".5" fill="url(#gx-dark)"/>${vents(-1.6, 1.5, 3.2, 3, 0.7)}`;
+  // a small walking mech: two feet, broad armoured shoulders, a head with a visor, a cutter and a pick for arms
+  let s = shadow("M-6.5,-4 h13 v9 h-13z", 1.4, 2, 0.45);
+  // feet, stepping in turn
+  for (const [x, d] of [[-4.4, 0], [4.4, 0.4]]) s += `<g><rect x="${x - 1.4}" y="1" width="2.8" height="4.6" rx=".9" fill="#2a2e35" stroke="#000" stroke-width=".3"/><rect x="${x - 1}" y="4" width="2" height="1" fill="url(#gx-haz)"/>
+    <animateTransform attributeName="transform" type="translate" values="0 1.4;0 -1.4;0 1.4" dur=".8s" begin="${d}s" repeatCount="indefinite"/></g>`;
+  // right arm: a pick that swings down on the rock
+  s += `<g><path d="M5.6,-1 L7.2,-6.4" stroke="#3f454f" stroke-width="1.5" stroke-linecap="round"/><path d="M5.4,-7.4 L9.4,-6.4 L8.6,-5.6" fill="none" stroke="#c9cdd4" stroke-width=".9" stroke-linejoin="round"/>
+    <animateTransform attributeName="transform" type="rotate" values="0 5.6 -1;-28 5.6 -1;0 5.6 -1" dur=".7s" repeatCount="indefinite"/></g>`;
+  // left arm: a plasma cutter, sparking
+  s += `<path d="M-5.6,-1 L-6.6,-6.6" stroke="#3f454f" stroke-width="1.5" stroke-linecap="round"/><rect x="-7.6" y="-8.4" width="2" height="2.4" rx=".4" fill="url(#gx-dark)"/>`;
+  s += `<circle cx="-6.6" cy="-9" r="1.6" fill="url(#gx-fire)"><animate attributeName="r" values=".6;2;.6" dur=".25s" repeatCount="indefinite"/></circle>`;
+  for (const [dx, dy] of [[-1.6, -1.4], [1.2, -1.8], [-.4, -2.4]]) s += `<line x1="-6.6" y1="-9" x2="${-6.6 + dx}" y2="${-9 + dy}" stroke="#ffd27a" stroke-width=".25"><animate attributeName="opacity" values="1;0;1" dur=".3s" begin="${dx * 0.05 + 0.1}s" repeatCount="indefinite"/></line>`;
+  // back: the power pack with its vents and a short antenna
+  s += `<rect x="-3.4" y="1.6" width="6.8" height="3.6" rx=".8" fill="url(#gx-dark)" stroke="#000" stroke-width=".3"/>${vents(-2.6, 2.2, 5.2, 3, 0.9)}<line x1="2.6" y1="2" x2="3.6" y2="5.6" stroke="#9aa1ad" stroke-width=".3"/>`;
+  // shoulders: a broad armoured yoke, amber pads
+  s += `<path d="M-6.4,-2.6 L-4.4,-4 L4.4,-4 L6.4,-2.6 L6,1.4 L-6,1.4 Z" fill="url(#gx-hull)" stroke="#2a2e35" stroke-width=".4"/>`;
+  s += `<path d="M-6.4,-2.6 L-4.6,-3.8 L-4.2,1.4 L-6,1.4 Z" fill="url(#gx-amber)"/><path d="M6.4,-2.6 L4.6,-3.8 L4.2,1.4 L6,1.4 Z" fill="url(#gx-amber)"/>`;
+  // head: a small dome forward, its visor sweeping
+  s += `<circle cx="0" cy="-2.6" r="2.2" fill="url(#gx-hull2)" stroke="#1c1f25" stroke-width=".35"/><rect x="-1.6" y="-3.9" width="3.2" height=".9" rx=".45" fill="#0b0d11"/>`;
+  s += `<rect x="-1.5" y="-3.8" width="1" height=".7" rx=".35" fill="#59d8ff"><animate attributeName="x" values="-1.5;.5;-1.5" dur="2s" repeatCount="indefinite"/></rect>`;
+  s += `<rect x="-.6" y="0" width="1.2" height="1.2" fill="url(#gx-amber)"/>`;
   return `<g>${s}</g>`;
 }
 
