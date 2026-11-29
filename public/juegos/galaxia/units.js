@@ -73,24 +73,23 @@ export function arca() {
 
 /* ---------- 2. Halcón: the scout drone ---------- */
 export function halcon() {
-  // a slim fuselage between two fans: little body, all rotor
-  const body = "M0,-5.5 L2.2,-2 L2.2,3.5 L0,5.5 L-2.2,3.5 L-2.2,-2 Z";
-  let s = shadow("M-10,-3 h20 v6 h-20z M0,-5.5 L2.2,-2 L2.2,3.5 L0,5.5 L-2.2,3.5 L-2.2,-2 Z", 3, 5, 0.35);
+  const body = "M0,-7 L4,-2 L4,5 L0,8 L-4,5 L-4,-2 Z";
+  let s = shadow("M-10,-3 h20 v6 h-20z M0,-7 L4,-2 L4,5 L0,8 L-4,5 L-4,-2 Z", 3, 5, 0.35);
   // its scan, a cone of light ahead
-  s += `<path d="M-.8,-5.5 L-9,-26 L9,-26 L.8,-5.5 Z" fill="url(#gx-scan)"><animate attributeName="opacity" values=".35;.9;.35" dur="1.6s" repeatCount="indefinite"/></path>`;
+  s += `<path d="M-1,-7 L-9,-26 L9,-26 L1,-7 Z" fill="url(#gx-scan)"><animate attributeName="opacity" values=".35;.9;.35" dur="1.6s" repeatCount="indefinite"/></path>`;
   // arms to the ducted fans
-  s += `<rect x="-8" y="-.6" width="16" height="1.2" fill="url(#gx-dark)"/>`;
+  s += `<rect x="-9" y="-1" width="18" height="2" fill="url(#gx-dark)"/>`;
   for (const x of [-9, 9]) {
     s += `<circle cx="${x}" cy="0" r="4.6" fill="url(#gx-hull2)" stroke="#1c1f25" stroke-width=".5"/><circle cx="${x}" cy="0" r="3.6" fill="#101216"/>`;
     s += `<g><path d="M${x - 3.3},0 L${x + 3.3},0 M${x},-3.3 L${x},3.3" stroke="#8a919c" stroke-width=".9" opacity=".8"/><animateTransform attributeName="transform" type="rotate" from="0 ${x} 0" to="${x > 0 ? 360 : -360} ${x} 0" dur=".12s" repeatCount="indefinite"/></g>`;
     s += `<circle cx="${x}" cy="0" r="3.4" fill="#9aa1ad" opacity=".18"/>`;
   }
   s += `<path d="${body}" fill="url(#gx-hull)" stroke="#2a2e35" stroke-width=".4"/>`;
-  s += `<path d="M-1.4,2.2 L1.4,2.2 L1.2,3.6 L-1.2,3.6 Z" fill="url(#gx-amber)"/>`;
+  s += `<path d="M-2.4,3 L2.4,3 L2,5 L-2,5 Z" fill="url(#gx-amber)"/>`;
   // the eye
-  s += `<circle cx="0" cy="-2.6" r="1.2" fill="url(#gx-glass)"/><circle cx="0" cy="-2.6" r=".5" fill="#e9fdff"><animate attributeName="r" values=".35;.7;.35" dur="1.6s" repeatCount="indefinite"/></circle>`;
+  s += `<circle cx="0" cy="-3.4" r="1.7" fill="url(#gx-glass)"/><circle cx="0" cy="-3.4" r=".7" fill="#e9fdff"><animate attributeName="r" values=".5;.9;.5" dur="1.6s" repeatCount="indefinite"/></circle>`;
   s += blink(-13.6, 0, 1.4, "gx-red", 1) + blink(13.6, 0, 1.4, "gx-green", 1);
-  return `<g transform="scale(.6)">${s}</g>`;
+  return `<g>${s}</g>`;
 }
 
 /* ---------- 3. Perforadora: works the veins at the surface ---------- */
@@ -247,7 +246,7 @@ export function tripulante(c = "#ff9f2e") {
 // the roster, in the game's order, with each machine's size in metres (its widest side)
 export const HUMANS = [
   { id: "arca", name: "Arca", role: "Nave nodriza", job: "Te lleva entre planetas; al aterrizar se convierte en tu base y cuartel.", draw: arca, size: 70 },
-  { id: "halcon", name: "Halcón", role: "Explorador", job: "Dron rápido: vuela sobre la niebla y revela lo que hay.", draw: halcon, size: 17 },
+  { id: "halcon", name: "Halcón", role: "Explorador", job: "Dron rápido: vuela sobre la niebla y revela lo que hay.", draw: halcon, size: 28 },
   { id: "perforadora", name: "Perforadora", role: "Extractor de superficie", job: "Orugas y taladro frontal: trabaja las vetas a flor de tierra.", draw: perforadora, size: 32 },
   { id: "taladro", name: "Taladro sísmico", role: "Extractor profundo", job: "Se ancla con cuatro patas y llega a las vetas profundas.", draw: taladro, size: 50 },
   { id: "segadora", name: "Segadora", role: "Cosechador", job: "Flota sobre los suelos fértiles y cosecha alimentos.", draw: segadora, size: 46 },
