@@ -2,7 +2,7 @@
 // every unit. Same rules as units.js: drawn from above, facing up, light from the top left, centred on (0, 0),
 // in metres, in the military paint (desert sand, olive, amber visors).
 import { arcaM, halconM, perforadoraM, taladroM, segadoraM, automataM, mulaM, astilleroM, halcon, tripulante,
-  shadow, blink, track, wheel, vents, bolts, scuffs, stencil, jerry, redPulse, rollbar, sandbags, military } from "./units.js?v=15";
+  shadow, blink, track, wheel, vents, bolts, scuffs, stencil, jerry, redPulse, rollbar, sandbags, military } from "./units.js?v=16";
 
 // extra paint for this file: titanium (Mk III), energy and shields
 export const WAR_DEFS = `
@@ -66,7 +66,7 @@ export function rinoceronte() {
   return g(s);
 }
 
-// Túnel: six-wheeled long-range artillery; braces itself with two spades
+// Tunnel: six-wheeled long-range artillery; braces itself with two spades
 export function lanza() {
   let s = shadow("M-11,-13 h22 v32 h-22z", 2.4, 3.4, 0.45);
   for (const [x, y] of [[-8.8, -8], [8.8, -8], [-8.8, 2], [8.8, 2], [-8.8, 11], [8.8, 11]]) s += wheel(x, y, 3.6, 6.4, 0.6);
@@ -84,7 +84,7 @@ export function lanza() {
   return g(s);
 }
 
-// Cúbit: the scout made bigger and armed with rocket pods
+// Qubit: the scout made bigger and armed with rocket pods
 export const halconC = () => `<g transform="scale(1.3)">${military(halcon,
   `<rect x="-17.4" y="-3" width="3" height="7" rx="1" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>${tubes(-16.7, -1.6, 2, 3, .45, 1.4)}` +
   `<rect x="14.4" y="-3" width="3" height="7" rx="1" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>${tubes(15.1, -1.6, 2, 3, .45, 1.4)}` +
@@ -106,7 +106,7 @@ export function avispa() {
 
 /* ================= transport ================= */
 
-// Teleporte: heavy four-fan air transport; four crew slots, drops by a rear ramp
+// Teleporter: heavy four-fan air transport; four crew slots, drops by a rear ramp
 export function carguero() {
   let s = shadow("M-19,-19 h38 v38 h-38z", 5, 7, 0.35);
   for (const [x, y] of [[-13.6, -12], [13.6, -12], [-13.6, 12], [13.6, 12]]) s += `<line x1="0" y1="${y * 0.7}" x2="${x}" y2="${y}" stroke="#2b2418" stroke-width="2.2"/>` + fan(x, y, 6.2);
@@ -160,7 +160,7 @@ export function bateria() {
   return g(s);
 }
 
-// Coherencia: a pylon that throws a force field over everything near it
+// Coherence: a pylon that throws a force field over everything near it
 export function escudo(r = 24) {
   let s = shield(r) + shadow("M-7,-7 h14 v14 h-14z", 2, 3, 0.5);
   s += `<path d="M0,-8 L7,-4 L7,4 L0,8 L-7,4 L-7,-4 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/>`;
@@ -171,7 +171,7 @@ export function escudo(r = 24) {
   return g(s);
 }
 
-// Barrera: a wall segment, bolted plates over a core
+// Barrier: a wall segment, bolted plates over a core
 export function muro(w = 32) {
   let s = shadow(`M${-w / 2},-3 h${w} v6 h${-w}z`, 1.6, 2.4, 0.5);
   s += `<rect x="${-w / 2}" y="-3" width="${w}" height="6" rx=".6" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/><rect x="${-w / 2}" y="-3" width="${w}" height="1.6" fill="#fff" opacity=".2"/>`;
@@ -180,7 +180,7 @@ export function muro(w = 32) {
   return g(s);
 }
 
-// Colapso: buried disc that waits; a red light under the dust
+// Collapse: buried disc that waits; a red light under the dust
 export function mina() {
   let s = `<circle cx="0" cy="0" r="4.4" fill="#5a4a2c" opacity=".45" filter="url(#gx-blur)"/>`;
   s += `<circle cx="0" cy="0" r="3" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".35"/><circle cx="0" cy="0" r="1.8" fill="url(#gx-dark)"/>`;
@@ -357,25 +357,25 @@ export const CATALOG = [
       lv: M("Orugas, cortador de plasma y broca escalonada; construye torretas, muros y minas.", "Faldones, pinza pesada, soplete con manguera, pistones y portaherramientas: construye 50 % más rápido, velocidad 20.", "Cuatro módulos de oruga independientes, casco de titanio y grúa articulada con haz de reparación verde: repara máquinas a 5 por segundo.") },
     { id: "mula", name: "Tolva", role: "Transporte de carga", draw: mulaM, stats: "Vida 260 · Pesada · Carga 40 · 100 hierro, 30 cobre · 15 s",
       lv: M("Camión 6x6 con la carga bajo red.", "Todo terreno profesional: ejes pórtico, cabrestante, barras de roca, snorkel, parrilla con luces y tablas de rescate. Carga 60, vida 340.", "Camión blindado 8x8 antiminas: casco en cuña, jaula de listones, estación de armas remota, lanzahumo y tolva basculante. Carga 100, vida 480.") },
-    { id: "halcon", name: "Oráculo", role: "Explorador", draw: halconM, stats: "Vida 90 · Ligera, aire · Visión 220 · 60 hierro, 40 silicio, 20 combustible · 15 s",
+    { id: "halcon", name: "Oracle", role: "Explorador", draw: halconM, stats: "Vida 90 · Ligera, aire · Visión 220 · 60 hierro, 40 silicio, 20 combustible · 15 s",
       lv: M("Dron aguja que atraviesa un anillo de sensores; vuela sobre la niebla y revela el mapa.", "Anillo más grande con paneles de radar que giran, disco central y aletas en flecha: visión 300.", "Manto de fase: el casco parpadea hasta casi desaparecer y un contorno vibra a su alrededor; invisible mientras no se mueva.") },
-    { id: "tripulante", name: "Observador", role: "Piloto y defensa a pie", draw: () => `<g transform="scale(4)">${tripulante()}</g>`, stats: "Vida 45 · Ligera · Rifle 6 cinético, alcance 50 · 50 alimentos · 8 s",
+    { id: "tripulante", name: "Observer", role: "Piloto y defensa a pie", draw: () => `<g transform="scale(4)">${tripulante()}</g>`, stats: "Vida 45 · Ligera · Rifle 6 cinético, alcance 50 · 50 alimentos · 8 s",
       lv: M("Traje espacial y rifle.", "Exotraje con hombreras blindadas y rifle mayor: vida 70, rifle 9.", "Armadura de titanio con escudo personal y rifle de plasma: 14 de energía.") },
   ]},
   { group: "Ataque", units: [
     { id: "centinela", name: "Quark", role: "Infantería mecanizada", draw: centinela, stats: "Vida 140 · Ligera, blindaje 1 · Ametralladora 8 cinético cada 0,6 s, alcance 60 · Tierra y aire · 75 hierro, 25 cobre",
       lv: M("Caminante de dos patas con ametralladora y placa en el brazo; barato, pelea en grupo.", "Hombreras blindadas, ametralladora doble con cinta de munición perforante y lanzacohetes en el hombro: daño 11.", "Plataforma de cuatro patas en titanio, cañón rotativo, visor de barrido, lanzahumo y emisor de escudo de 30: vida 190.") },
-    { id: "rinoceronte", name: "Bosón", role: "Tanque pesado", draw: rinoceronte, stats: "Vida 520 · Pesada, blindaje 3 · Cañón 40 explosivo cada 2 s, alcance 80 · Tierra · 220 hierro, 80 titanio, 20 combustible",
+    { id: "rinoceronte", name: "Boson", role: "Tanque pesado", draw: rinoceronte, stats: "Vida 520 · Pesada, blindaje 3 · Cañón 40 explosivo cada 2 s, alcance 80 · Tierra · 220 hierro, 80 titanio, 20 combustible",
       lv: M("Orugas anchas y torreta con cañón largo: rompe defensas y tanques.", "Faldones sobre las orugas, ladrillos de blindaje reactivo en casco y torreta, cañón con freno de boca, lanzahumo y repuestos: blindaje 5.", "Cuatro orugas, casco en cuña, protección activa con sensores, jaula trasera y cañón de riel de bobinas celestes: 60 de energía, alcance 100.") },
-    { id: "lanza", name: "Túnel", role: "Artillería", draw: lanza, stats: "Vida 200 · Pesada · Obús 60 explosivo cada 3,5 s, alcance 200, salpicadura 20 · Tierra · 180 hierro, 60 titanio, 40 cobre",
+    { id: "lanza", name: "Tunnel", role: "Artillería", draw: lanza, stats: "Vida 200 · Pesada · Obús 60 explosivo cada 3,5 s, alcance 200, salpicadura 20 · Tierra · 180 hierro, 60 titanio, 40 cobre",
       lv: M("Seis ruedas, palas clavadas atrás y un tubo largo: castiga de lejos, frágil de cerca.", "Autopropulsado 8x8: torreta blindada con cargador automático, tubo más largo con freno de boca y palas reforzadas: alcance 240.", "Sobre orugas, con radar de contrabatería giratorio, láser de puntería, protección activa y módulo de munición guiada: salpicadura 30.") },
-    { id: "halconC", name: "Cúbit", role: "Ataque aire contra tierra", draw: sable1, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
+    { id: "halconC", name: "Qubit", role: "Ataque aire contra tierra", draw: sable1, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
       lv: M("Bombardero ancho: una losa pesada llevada de través entre dos motores cilíndricos, bahía con 1 bomba y cohetes en el borde de ataque.", "Más ancho, con cuatro motores cilíndricos, dos bahías con 4 bombas y más cohetes: daño 30.", "Anillo de salto dorsal, cuna con 2 bombas pesadas, bahías llenas y escudo de 60.") },
-    { id: "avispa", name: "Fotón", role: "Caza aire contra aire", draw: avispaF1, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
-      lv: M("Cuña triangular pequeña en dos terrazas, costura de luz en el lomo, ranuras de cañón y dos propulsores. Caza Oráculos y Teleportes.", "Cuña mayor en tres terrazas brutalistas, la hoja como espina, ranuras de cañón y un anillo de salto completo girando alrededor de la cola. Velocidad 80.", "Cuña azul, alargada y afilada, sobre un anillo de salto doble contrarrotante; bloque de propulsión pesado con cinco toberas, lanza al frente y, al acelerar, desgarra el espacio. Cadencia 0,5 s.") },
+    { id: "avispa", name: "Photon", role: "Caza aire contra aire", draw: avispaF1, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
+      lv: M("Cuña triangular pequeña en dos terrazas, costura de luz en el lomo, ranuras de cañón y dos propulsores. Caza Oracles y Teleporters.", "Cuña mayor en tres terrazas brutalistas, la hoja como espina, ranuras de cañón y un anillo de salto completo girando alrededor de la cola. Velocidad 80.", "Cuña azul, alargada y afilada, sobre un anillo de salto doble contrarrotante; bloque de propulsión pesado con cinco toberas, lanza al frente y, al acelerar, desgarra el espacio. Cadencia 0,5 s.") },
   ]},
   { group: "Transporte de tropas", units: [
-    { id: "carguero", name: "Teleporte", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
+    { id: "carguero", name: "Teleporter", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
       lv: M("Bloque monolítico con proa de hoja, terrazas brutalistas, ranuras de sustentación en los costados y escape en rendija; lleva 4 cupos o 3 bombas.", "Más largo, con la hoja como espina, bloques de carga apernados a los costados y la herradura del anillo de salto en la popa: 6 cupos.", "Portacarga pesado: seis bloques de carga apernados y anillo de salto doble en la popa; escudo de 150 y suelta tropas sin aterrizar.") },
     { id: "oruga", name: "Ancilla", role: "Transporte terrestre", draw: oruga, stats: "Vida 450 · Pesada, blindaje 2 · Ametralladora 8 cinético · 6 cupos · 160 hierro, 60 titanio",
       lv: M("Orugas, escotillas y troneras: las tropas disparan desde dentro.", "Blindado 8x8 con ejes pórtico, estación de armas giratoria, lanzahumo, barra de luces y rampa trasera: daño 14.", "Sobre orugas con jaula de listones, torreta con protección activa y módulo médico trasero: 8 cupos y repara a sus tropas.") },
@@ -385,11 +385,11 @@ export const CATALOG = [
       lv: M("Cañón doble giratorio tras sacos de arena.", "Plataforma octogonal con anillo de sacos, torreta blindada con ladrillos reactivos, cañón triple y lanzahumo: daño 20.", "Búnker de concreto con muros antiexplosión, cañón triple de titanio, protección activa y lanzamisiles antiaéreo integrado: también dispara a aire.") },
     { id: "bateria", name: "Batería antiaérea", role: "Tierra contra aire", draw: bateria, stats: "Vida 320 · Estructura, blindaje 1 · Misiles 22 explosivo cada 1,2 s, alcance 130 · Aire · 120 hierro, 60 silicio",
       lv: M("Caja de seis misiles y radar de seguimiento.", "Sistema móvil de largo alcance: lanzador de 4 contenedores con gatos, radar de barrido electrónico y generador. Alcance 160.", "Plataforma blindada 10x10 desplegada sobre gatos: módulo de 12 celdas de lanzamiento vertical, radar giratorio de cuatro caras, dos pods de 15 interceptores en brazos y cañón de defensa cercana. Salva de 3.") },
-    { id: "escudo", name: "Coherencia", role: "Escudo de fuerza", draw: () => escudo(24), stats: "Vida 350 · Estructura · +150 de escudo en radio 90 · 1 combustible cada 10 s · 150 hierro, 80 silicio, 30 iridio",
+    { id: "escudo", name: "Coherence", role: "Escudo de fuerza", draw: () => escudo(24), stats: "Vida 350 · Estructura · +150 de escudo en radio 90 · 1 combustible cada 10 s · 150 hierro, 80 silicio, 30 iridio",
       lv: M("Un pilar que lanza una cúpula de fuerza sobre todo lo cercano.", "Tres pilones en triángulo unidos por arcos de energía: cúpula de radio 120.", "Núcleo hexagonal de concreto con seis emisores de titanio y doble cúpula; sin combustible: escudo extra de 250.") },
-    { id: "muro", name: "Barrera", role: "Bloquea el paso", draw: () => muro(32), stats: "Vida 600 · Estructura, blindaje 3 · 40 hierro por tramo · 8 s",
+    { id: "muro", name: "Barrier", role: "Bloquea el paso", draw: () => muro(32), stats: "Vida 600 · Estructura, blindaje 3 · 40 hierro por tramo · 8 s",
       lv: M("Tramo de placas apernadas.", "Doble capa con troneras, contrafuertes y sacos de arena encima: vida 900.", "Segmentos de concreto con paneles reflectantes y emisores en cada junta: devuelve 10 % del daño recibido.") },
-    { id: "mina", name: "Colapso", role: "Trampa", draw: mina, stats: "Vida 30 · Explosión 120 en radio 25, una vez · Tierra · 30 hierro, 10 plasma",
+    { id: "mina", name: "Collapse", role: "Trampa", draw: mina, stats: "Vida 30 · Explosión 120 en radio 25, una vez · Tierra · 30 hierro, 10 plasma",
       lv: M("Disco enterrado; invisible hasta que lo descubren.", "Camuflada bajo tierra y piedras, placa de presión de seis espigas y luz tenue: invisible también al radar.", "Hexágono de titanio con lanzador de rebote, tres sensores y anillo ámbar: se rearma una vez.") },
     { id: "radar", name: "Torre de radar", role: "Vigilancia", draw: radar, stats: "Vida 250 · Estructura · Visión 300; revela minas · 100 hierro, 60 cobre",
       lv: M("Torre de concreto con un radar plano de barrido electrónico que gira.", null, null) },
@@ -754,7 +754,7 @@ const liftPad = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#141413
 const cylinder = (x, y, w, h, tint = "#a9a59d") => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".35"/><rect x="${x - w / 2}" y="${y}" width="${w}" height="${h / 2}" rx="${h / 2}" fill="#000" opacity=".25"/>` + [-.3, 0, .3].map((k) => `<rect x="${x + k * w - .5}" y="${y - h / 2}" width="1" height="${h}" fill="#2b2a27"/>`).join("") + `<rect x="${x - w / 2 + 2}" y="${y - h / 2 + 1}" width="${w - 4}" height="1" rx=".5" fill="${tint}" opacity=".7"/>`;
 const scanCone = (y, len, wd, op = .35) => `<path d="M-1.4,${y} L${-wd},${y - len} L${wd},${y - len} L1.4,${y} Z" fill="url(#gx-scan)" opacity="${op}"><animate attributeName="opacity" values="${op * .5};${op};${op * .5}" dur="1.8s" repeatCount="indefinite"/></path>`;
 
-// ---- Oráculo (scout drone): a needle through a sensor ring
+// ---- Oracle (scout drone): a needle through a sensor ring
 function vigia1() {
   let s = shadow("M-8,-8 h16 v16 h-16z M-1.5,-16 h3 v30 h-3z", 3, 5, 0.3) + scanCone(-14, 26, 9) + plume(0, 12.5, .8, 4);
   s += `<g>${ringD(6.4, 1.8, "2.2 1", 4)}</g>`;
@@ -781,7 +781,7 @@ function vigia3() {
   return g(s + badge(0, 5.6, 3, .5));
 }
 
-// ---- Cúbit (air-to-ground bomber): never a blade or a wedge, so it can't be mistaken for the Fotón. A wide,
+// ---- Qubit (air-to-ground bomber): never a blade or a wedge, so it can't be mistaken for the Photon. A wide,
 // heavy slab carried crosswise between cylinder engines (the O'Neill-cylinder idea), bomb-bay doors in its belly
 // line, rocket racks on its leading edge; Mk III gets a single jump ring and a shield
 const slabBody = (w, d) => `<path d="M${-w},${-d * .55} L${-w * .82},${-d} L${w * .82},${-d} L${w},${-d * .55} L${w},${d * .7} L${w * .86},${d} L${-w * .86},${d} L${-w},${d * .7} Z" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".4"/>` +
@@ -818,7 +818,7 @@ function sable3() {
   return g(s + stencil(0, 10.8, "S-3", .9) + badge(0, -14, 3, .6));
 }
 
-// ---- Teleporte: the same family as the Fotón (a blade prow, brutalist terraces, slit exhaust, the jump ring
+// ---- Teleporter: the same family as the Photon (a blade prow, brutalist terraces, slit exhaust, the jump ring
 // growing from a horseshoe to a full double ring), stretched into a long monolithic cargo block
 const horseshoe = (cy, r, w) => { const a = .35, A = (rr) => `M${(-rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)} A${rr},${rr} 0 0 0 ${(rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`;
   return `<path d="${A(r)}" fill="none" stroke="url(#gx-con2)" stroke-width="${w}"/><path d="${A(r)}" fill="none" stroke="#d6d2ca" stroke-width="${w * .32}" stroke-dasharray="4 1.4" opacity=".8"><animate attributeName="stroke-dashoffset" from="0" to="-10.8" dur="2.4s" repeatCount="indefinite"/></path><path d="${A(r)}" fill="none" stroke="#ffb347" stroke-width=".25" stroke-dasharray="1 5" opacity=".9"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="2.4s" repeatCount="indefinite"/></path>` +
@@ -926,7 +926,7 @@ function centinela3() {
   return g(s + stencil(-1.6, 3.4, "C3", 1) + badge(1.2, 2.4, 3, .5));
 }
 
-// ---- Bosón (tank)
+// ---- Boson (tank)
 function ariete2() {
   let s = shadow("M-16,-20 h32 v40 h-32z", 2.6, 3.6, .5);
   s += track(-15, -17, 6, 35, .8) + track(9, -17, 6, 35, .8) + skirt(-16.4, -14, 3, 29) + skirt(13.4, -14, 3, 29);
@@ -957,7 +957,7 @@ function ariete3() {
   return g(s + badge(-5, 15, 3, .9));
 }
 
-// ---- Túnel (artillery)
+// ---- Tunnel (artillery)
 function lanza2() {
   let s = shadow("M-12,-16 h24 v42 h-24z", 2.6, 3.6, .45);
   for (const [x, y] of [[-10, -10], [10, -10], [-10, 0], [10, 0], [-10, 10], [10, 10], [-10, 18], [10, 18]]) s += tyre(x, y, 4, 7, .55);
@@ -1306,7 +1306,7 @@ function radar1() {
   return g(s + `<circle r="1.8" fill="url(#gx-con2)"/>` + blink(7.6, 7.6, 1, "gx-red", 1));
 }
 
-// ---- Observador: suit, exosuit, power armour
+// ---- Observer: suit, exosuit, power armour
 const crewBase = (body, shoulder, gun, c = "#ff9f2e") => `${shadow("M-1.4,-1.4 h2.8 v2.8 h-2.8z", .5, .7, .5)}<rect x="-1.2" y=".1" width="2.4" height="1.4" rx=".45" fill="${body}"/>${shoulder}<circle cx="0" cy="-.35" r=".78" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".1"/><path d="M-.55,-.7 Q0,-1.15 .55,-.7" stroke="#21140a" stroke-width=".42" fill="none"/><path d="M-.45,-.72 Q0,-1.05 .45,-.72" stroke="${c}" stroke-width=".2" fill="none"/>${gun}`;
 function tripulante1() { return `<g transform="scale(4)">${crewBase("url(#gx-olive)", `<ellipse cx="0" cy=".2" rx="1.35" ry=".85" fill="url(#gx-amber)" stroke="#5a2e00" stroke-width=".1"/><path d="M-1.2,.2 h2.4" stroke="#fff6d8" stroke-width=".18" opacity=".8"/>`, `<rect x=".9" y="-1.6" width=".3" height="1.8" fill="#1a1712"/>`)}</g>`; }
 function tripulante2() { return `<g transform="scale(4)">${crewBase("#6b6a44", `<rect x="-1.8" y="-.4" width="3.6" height="1.8" rx=".6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".12"/><rect x="-1.2" y=".9" width="2.4" height=".8" rx=".3" fill="url(#gx-sand)"/>`, `<rect x="1.1" y="-2.6" width=".4" height="2.8" fill="#1a1712"/><rect x="1" y="-.6" width=".6" height=".6" fill="url(#gx-dark)"/>`)}${badge(-1.2, 1.2, 2, .18)}</g>`; }

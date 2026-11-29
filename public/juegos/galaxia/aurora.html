@@ -100,8 +100,8 @@ html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Cha
 import { W, H, C, GW, GH, T, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=2";
 import { COLMENA_DEFS, criadero } from "./colmena.js?v=4";
 const P = makePlanet(11);
-import { UNIT_DEFS } from "./units.js?v=15";
-import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=22";
+import { UNIT_DEFS } from "./units.js?v=16";
+import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=23";
 // every machine is drawn from its R&D sheet, at level Mk I
 const SHEET = Object.fromEntries(CATALOG.flatMap((g) => g.units).map((u) => [u.id, u]));
 const mk1 = (id) => () => drawLevel(SHEET[id], 1);
@@ -129,17 +129,17 @@ const TYPES = {
   segadora: { n: "Segadora", role: "Cosechador", draw: mk1("segadora"), speed: 22, works: ["alimentos"], rate: 2.5, cost: { hierro: 40, cobre: 30 }, time: 8 },
   automata: { n: "Autómata", role: "Obrero constructor", draw: mk1("automata"), speed: 16, works: ["combustible"], rate: 1.6, builder: true, cost: { silicio: 30, titanio: 20, cobre: 20 }, time: 10 },
   mula: { n: "Tolva", role: "Transporte de carga", draw: mk1("mula"), speed: 30, cap: 40, cost: { hierro: 70, cobre: 20 }, time: 9 },
-  halcon: { n: "Oráculo", role: "Explorador", draw: mk1("halcon"), speed: 60, cost: { hierro: 30, cobre: 20 }, time: 6 },
+  halcon: { n: "Oracle", role: "Explorador", draw: mk1("halcon"), speed: 60, cost: { hierro: 30, cobre: 20 }, time: 6 },
   // what an Autómata builds (r: the space it takes on the ground)
   torreta: { n: "Torreta", role: "Defensa tierra-tierra", draw: mk1("torreta"), speed: 0, struct: true, r: 13, cost: { hierro: 120, cobre: 40 }, time: 20, note: "Disparará sola a lo que se acerque por tierra." },
-  muro: { n: "Barrera", role: "Bloquea el paso", draw: mk1("muro"), speed: 0, struct: true, r: 15, cost: { hierro: 40 }, time: 8, note: "Un tramo de muro." },
-  mina: { n: "Colapso", role: "Trampa", draw: mk1("mina"), speed: 0, struct: true, r: 6, cost: { hierro: 30, plasma: 10 }, time: 5, note: "Invisible para el enemigo hasta que lo pisa." },
+  muro: { n: "Barrier", role: "Bloquea el paso", draw: mk1("muro"), speed: 0, struct: true, r: 15, cost: { hierro: 40 }, time: 8, note: "Un tramo de muro." },
+  mina: { n: "Collapse", role: "Trampa", draw: mk1("mina"), speed: 0, struct: true, r: 6, cost: { hierro: 30, plasma: 10 }, time: 5, note: "Invisible para el enemigo hasta que lo pisa." },
   bateria: { n: "Batería antiaérea", role: "Defensa tierra-aire", draw: mk1("bateria"), speed: 0, struct: true, r: 13, cost: { hierro: 120, silicio: 60 }, time: 22, note: "Disparará sola a lo que vuele cerca." },
-  escudo: { n: "Coherencia", role: "Escudo de fuerza", draw: mk1("escudo"), speed: 0, struct: true, r: 13, cost: { hierro: 150, silicio: 80, iridio: 30 }, time: 30, note: "Cubre con su cúpula todo lo cercano." },
+  escudo: { n: "Coherence", role: "Escudo de fuerza", draw: mk1("escudo"), speed: 0, struct: true, r: 13, cost: { hierro: 150, silicio: 80, iridio: 30 }, time: 30, note: "Cubre con su cúpula todo lo cercano." },
   laboratorio: { n: "Laboratorio", role: "Investigación (R&D)", draw: mk1("laboratorio"), speed: 0, struct: true, r: 26, cost: { hierro: 250, silicio: 150, iridio: 40 }, time: 45, note: "Aquí se investigarán las mejoras Mk II y Mk III." },
   habitat: { n: "Hábitat", role: "Tripulación", draw: mk1("habitat"), speed: 0, struct: true, r: 22, cost: { hierro: 150, alimentos: 100 }, time: 30, note: "Más tripulación para una flota mayor." },
 };
-const SHORTB = { bateria: "Antiaérea", escudo: "Coherencia", laboratorio: "Laboratorio" };
+const SHORTB = { bateria: "Antiaérea", escudo: "Coherence", laboratorio: "Laboratorio" };
 const STRUCTS = ["torreta", "muro", "mina", "bateria", "escudo", "laboratorio", "habitat"];
 let buildMode = null;   // { type, x, y, ok } while placing a building
 // small machines are drawn bigger than life so they read on the map
@@ -525,7 +525,7 @@ async function start() {
   add("perforadora", ...o(-50, -40)); add("perforadora", ...o(60, 50)); add("segadora", ...o(-110, 65)); add("automata", ...o(35, -60)); add("automata", ...o(45, 65));
   const m = add("mula", ...o(-60, 40)); m.auto = true; add("halcon", ...o(60, -25));
   updateFog(); drawMini();
-  toast("Aterrizaste en Aurora. Explora con el Oráculo: los depósitos aparecen al descubrirlos.");
+  toast("Aterrizaste en Aurora. Explora con el Oracle: los depósitos aparecen al descubrirlos.");
   requestAnimationFrame(loop);
 }
 start();
