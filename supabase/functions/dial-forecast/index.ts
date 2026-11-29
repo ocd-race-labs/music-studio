@@ -206,6 +206,17 @@ async function loadLuck() {
   }
   return m;
 }
+// lo que se juega cada equipo (simulador de temporada, dial-fc-sim): cambio en su probabilidad de playoffs si gana o pierde
+async function loadStake() {
+  const m = new Map<string, any>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("dial_fc_stake").select("game_id,p_po_h,p_po_a,lev_h,lev_a").eq("sport", SPORT).order("game_id").range(from, from + 999);
+    if (error) throw error;
+    for (const r of data!) m.set(r.game_id, r);
+    if (data!.length < 1000) break;
+  }
+  return m;
+}
 // actualiza el rating de jugadores con los partidos recién terminados (función dial-fc-players)
 async function stepPlayers(adminKey: string) {
   try {
@@ -226,7 +237,7 @@ for (const [d, ts] of Object.entries({ atl: "BOS BKN NY PHI TOR", cen: "CHI CLE 
 // luck = fracción de la suerte de tiro que se descuenta del margen antes de actualizar el rating y la forma
 const DEF_ELO: any = { k: 20, hca: 70, revert: 0.75, mean: 1505, pts_per_elo: 28, luck: 0 };
 type Team = { elo: number; season: number; pf: number; pa: number; lastDay: number; recent: number[]; gp: number; w: number; l: number; name: string | null };
-function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl?: Map<string, { m: number; v: number }>, luck?: Map<string, number>) {
+function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl?: Map<string, { m: number; v: number }>, luck?: Map<string, number>, stake?: Map<string, any>) {
   const S = new Map<string, Team>();
   let league = 215; // promedio móvil del total de puntos de la liga
   const feats = new Map<string, any>();
@@ -261,6 +272,9 @@ function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl
       abs_h: abs?.get(g.id)?.home_abs || [], abs_a: abs?.get(g.id)?.away_abs || [],
       plm: pl?.get(g.id)?.m ?? 0, plv: pl?.get(g.id)?.v ?? 0, has_pl: pl?.has(g.id) ? 1 : 0,
       fin: g.season_type === 2 && Math.max(h.gp, a.gp) >= 72 ? 1 : 0,   // cierre de temporada regular: más incierto
+      // motivación: cuánto cambia la probabilidad de playoffs de cada uno según el resultado, y equipos sin nada en juego
+      stk: stake?.has(g.id) ? Number(stake.get(g.id).lev_h) - Number(stake.get(g.id).lev_a) : 0,
+      dead: stake?.has(g.id) ? ((Number(stake.get(g.id).p_po_h) < 0.02 || Number(stake.get(g.id).p_po_h) > 0.98) ? 1 : 0) - ((Number(stake.get(g.id).p_po_a) < 0.02 || Number(stake.get(g.id).p_po_a) > 0.98) ? 1 : 0) : 0,
     };
     feats.set(g.id, f);
     h.lastDay = day; a.lastDay = day;
@@ -299,7 +313,9 @@ const VARIANTS: Record<string, string[]> = {
   "jugadores+incertidumbre": [...ABS_VARS, "plm"],
   // fase de temporada: la diferencia de fuerza pesa más al cierre de la regular; localía propia de playoffs
   "fase": [...ABS_VARS, "plm", "dl"],
-  "fase+playoffs": [...ABS_VARS, "plm", "dl", "poh"],
+  // ("fase+playoffs" descartada: sin mejora frente a "fase"; se retira para liberar cálculo)
+  // motivación (simulador de temporada, 2026-11-28)
+  "jugadores+incertidumbre+motivacion": [...ABS_VARS, "plm", "stk", "dead"],
 };
 // (total por fase, segunda mitad y enero, probado el 2026-11-09: sin mejora, descartado;
 //  total por ritmo × eficiencia, probado el 2026-11-14: no agrega sobre puntos a favor y en contra, descartado)
@@ -312,7 +328,7 @@ const TOTAL_SETS: Record<string, string[]> = {
 // sin incertidumbre extra en el cierre de temporada
 const NO_FIN = new Set<string>();
 // variantes cuya dispersión depende del partido: erraticidad de los jugadores y cierre de temporada
-const VAR_TERMS = new Set(["jugadores+incertidumbre", "fase", "fase+playoffs"]);
+const VAR_TERMS = new Set(["jugadores+incertidumbre", "fase", "jugadores+incertidumbre+motivacion"]);
 // ausencias: suma ponderada (w = probabilidad de no jugar; 1 si ya se sabe), visita menos local
 const absW = (l: any[], fn: (x: any) => boolean) => (l || []).reduce((s, x) => s + (fn(x) ? (x.w ?? 1) : 0), 0);
 const absD = (f: any, fn: (x: any) => boolean) => absW(f.abs_a, fn) - absW(f.abs_h, fn);
@@ -558,9 +574,9 @@ function predRow(g: Game, f: any, P: any, version: string, kind: string, outs?: 
 // y modelo activo con la variante ganadora y toda la historia.
 async function rebuild(force?: string | null, dry = false, luckL?: number | null) {
   const games = await loadGames();
-  const [abs, pl, luck] = await Promise.all([loadAbs(), loadPl(), loadLuck()]);
+  const [abs, pl, luck, stake] = await Promise.all([loadAbs(), loadPl(), loadLuck(), loadStake()]);
   const eloP = { ...DEF_ELO, luck: luckL ?? DEF_ELO.luck };
-  const { feats, teams } = features(games, eloP, abs, pl, luck);
+  const { feats, teams } = features(games, eloP, abs, pl, luck, stake);
   const done = games.filter(completed).filter((g) => g.season >= 2018 && abs.has(g.id) && pl.has(g.id)); // solo partidos con planilla
   const train = done.filter((g) => g.season <= 2023).map((g) => toRow(g, feats.get(g.id)));
   const test = done.filter((g) => g.season >= 2024);
@@ -643,8 +659,8 @@ async function auto(adminKey: string) {
   try { boxes = await refreshBoxes(season); } catch (_) { /* sin planillas nuevas: se sigue con lo que hay */ }
   const plSteps = await stepPlayers(adminKey);
   try { await db.rpc("dial_fc_luck_refresh"); } catch (_) { /* sin cambios */ }
-  const [abs, pl, luck] = await Promise.all([loadAbs(), loadPl(), loadLuck()]);
-  const { feats, teams } = features(games, model.params.elo || DEF_ELO, abs, pl, luck);
+  const [abs, pl, luck, stake] = await Promise.all([loadAbs(), loadPl(), loadLuck(), loadStake()]);
+  const { feats, teams } = features(games, model.params.elo || DEF_ELO, abs, pl, luck, stake);
   const byId = new Map(games.map((g) => [g.id, g]));
 
   // 1) evaluar pronósticos vencidos

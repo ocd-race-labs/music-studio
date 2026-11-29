@@ -151,8 +151,8 @@ const qbValue = (q: any) => -2.2 * q.att + 3.7 * q.cmp + (q.yds || 0) / 5 + 11.3
 const TZ: Record<string, number> = { ARI: -2, LAC: -3, LAR: -3, LV: -3, SEA: -3, SF: -3, DEN: -2, CHI: -1, DAL: -1, GB: -1, HOU: -1, KC: -1, MIN: -1, NO: -1, TEN: -1 };
 const DOME = new Set(["ARI", "ATL", "DAL", "DET", "HOU", "IND", "LV", "LAR", "LAC", "MIN", "NO"]);
 const DEF: any = { k: 20, hca: 48, revert: 2 / 3, mean: 1505, ppe: 25, luck: 0, qa: 0.1, qnew: -25 };
-type Team = { elo: number; season: number; last: number; pf: number; pa: number; qbase: number; starter: string | null; gp: number; w: number; l: number; name: string | null };
-function features(games: Game[], P: any, starters: Map<string, Record<string, string>>, qbv: Map<string, number>, tos: Map<string, any>, info: Map<string, any>) {
+type Team = { elo: number; season: number; last: number; pf: number; pa: number; qbase: number; qr?: number; starter: string | null; gp: number; w: number; l: number; name: string | null };
+function features(games: Game[], P: any, starters: Map<string, Record<string, string>>, qbv: Map<string, number>, tos: Map<string, any>, info: Map<string, any>, stake?: Map<string, any>) {
   const S = new Map<string, Team>(), Q = new Map<string, { r: number; n: number }>(), feats = new Map<string, any>();
   let league = 44, lqb = 60; // total medio de la liga; VALUE medio de un titular
   const team = (t: string, season: number, name: string | null) => {
@@ -176,7 +176,10 @@ function features(games: Game[], P: any, starters: Map<string, Record<string, st
       tza: hca ? Math.abs((TZ[g.home] || 0) - (TZ[g.away] || 0)) : 0, west: hca && (TZ[g.away] || 0) <= -2 && (TZ[g.home] || 0) === 0 && new Date(g.start_time).getUTCHours() < 19 ? 1 : 0,
       qbd: (qr(sh) - h.qbase) - (qr(sa) - a.qbase), qba: qr(sh) - qr(sa), qb_h: sh, qb_a: sa, qbn_h: sh && !Q.has(sh) ? 1 : 0, qbn_a: sa && !Q.has(sa) ? 1 : 0,
       exp_total: (h.pf + a.pa) / 2 + (a.pf + h.pa) / 2, league, po: g.season_type === 3 ? 1 : 0, indoor: DOME.has(g.home) && !g.neutral ? 1 : 0,
-      gp_h: h.gp, gp_a: a.gp, week1: h.gp === 0 && a.gp === 0 ? 1 : 0 };
+      gp_h: h.gp, gp_a: a.gp, week1: h.gp === 0 && a.gp === 0 ? 1 : 0,
+      // motivación (simulador de temporada): cambio en la probabilidad de playoffs según el resultado; equipos sin nada en juego
+      stk: stake?.has(g.id) ? Number(stake.get(g.id).lev_h) - Number(stake.get(g.id).lev_a) : 0,
+      dead: stake?.has(g.id) ? ((Number(stake.get(g.id).p_po_h) < 0.02 || Number(stake.get(g.id).p_po_h) > 0.98) ? 1 : 0) - ((Number(stake.get(g.id).p_po_a) < 0.02 || Number(stake.get(g.id).p_po_a) > 0.98) ? 1 : 0) : 0 };
     feats.set(g.id, f);
     h.last = t0; a.last = t0;
     if (g.status === "post" && g.home_score != null && g.away_score != null) {
@@ -203,7 +206,7 @@ function features(games: Game[], P: any, starters: Map<string, Record<string, st
         if (v == null) continue;
         const q = Q.get(id) || { r: lqb + P.qnew, n: 0 };
         q.r += Math.max(P.qa, 1 / (q.n + 2)) * (v - q.r); q.n++; Q.set(id, q);
-        T.qbase += 0.1 * (q.r - T.qbase); T.starter = id;
+        T.qbase += 0.1 * (q.r - T.qbase); T.starter = id; T.qr = q.r;
         lqb += 0.01 * (v - lqb);
       }
     }
@@ -219,6 +222,7 @@ const VARIANTS: Record<string, string[]> = {
   "qb": [...BASE, "qbd"],
   "qb+nivel": [...BASE, "qbd", "qba"],
   "qb+nivel+viaje": [...BASE, "qbd", "qba", "tza", "west"],
+  "qb+nivel+motivacion": [...BASE, "qbd", "qba", "stk", "dead"],
 };
 const TVARS = ["const", "exp_total", "league", "po", "indoor", "week1"];
 const val = (f: any, v: string) => (v === "const" ? 1 : Number(f[v] ?? 0));
@@ -288,6 +292,8 @@ async function loadAllData() {
   const qbRows = await loadAll("dial_fc_nfl_qb", "game_id,team,athlete_id,name,cmp,att,yds,td,ints,sacks,rush_att,rush_yds,rush_td");
   const tRows = await loadAll("dial_fc_nfl_team", "game_id,team,home,fumbles_lost,ints");
   const iRows = await loadAll("dial_fc_nfl_info", "game_id,indoor,spread,ou,hml,aml");
+  const sRows = await loadAll("dial_fc_stake", "game_id,p_po_h,p_po_a,lev_h,lev_a", (q) => q.eq("sport", SPORT));
+  const stake = new Map(sRows.map((r: any) => [r.game_id, r]));
   const starters = new Map<string, Record<string, string>>(), qbv = new Map<string, number>(), names = new Map<string, string>();
   const best = new Map<string, any>();
   for (const q of qbRows) {
@@ -299,14 +305,14 @@ async function loadAllData() {
   for (const t of tRows) { const o = tos.get(t.game_id) || {}; if (t.home) { o.fl_h = t.fumbles_lost || 0; o.in_h = t.ints || 0; } else { o.fl_a = t.fumbles_lost || 0; o.in_a = t.ints || 0; } tos.set(t.game_id, o); }
   for (const [k, o] of tos) if (o.fl_h == null || o.fl_a == null) tos.delete(k);
   const info = new Map(iRows.map((r: any) => [r.game_id, r]));
-  return { games, starters, qbv, names, tos, info, qbRows };
+  return { games, starters, qbv, names, tos, info, qbRows, stake };
 }
 
 // Prueba: ajuste 2017 a 2022 (2016 solo calienta el Elo), prueba desde 2023.
 async function rebuild(force: string | null, dry: boolean, luckL: number | null) {
   const D = await loadAllData();
   const P0 = { ...DEF, luck: luckL ?? DEF.luck };
-  const { feats, teams } = features(D.games, P0, D.starters, D.qbv, D.tos, D.info);
+  const { feats, teams } = features(D.games, P0, D.starters, D.qbv, D.tos, D.info, D.stake);
   const done = D.games.filter(completed).filter((g) => g.season >= 2017 && D.starters.has(g.id));
   const train = done.filter((g) => g.season <= 2022).map((g) => toRow(g, feats.get(g.id)));
   const test = done.filter((g) => g.season >= 2023);
@@ -351,7 +357,7 @@ async function rebuild(force: string | null, dry: boolean, luckL: number | null)
   return { elegido: best.vn, version, variantes, mercado };
 }
 const ratingsRows = (teams: Map<string, Team>) => [...teams.entries()].map(([t, x]) => ({ sport: SPORT, team: t, team_name: x.name, elo: r1(x.elo), season: x.season,
-  games: x.gp, wins: x.w, losses: x.l, extra: { pts_favor: r1(x.pf), pts_contra: r1(x.pa) }, updated_at: new Date().toISOString() }));
+  games: x.gp, wins: x.w, losses: x.l, extra: { pts_favor: r1(x.pf), pts_contra: r1(x.pa), qbr: x.qr != null ? r1(x.qr) : null, qbase: r1(x.qbase) }, updated_at: new Date().toISOString() }));
 
 // reporte de lesiones: estado de cada jugador por equipo
 async function injuries() {
@@ -382,7 +388,7 @@ async function auto() {
   const model = await activeModel();
   if (!model) return { ingested, boxes: bx, nota: "sin modelo activo" };
   const D = await loadAllData();
-  const { feats, teams, Q, lqb } = features(D.games, model.params.elo || DEF, D.starters, D.qbv, D.tos, D.info);
+  const { feats, teams, Q, lqb } = features(D.games, model.params.elo || DEF, D.starters, D.qbv, D.tos, D.info, D.stake);
   const byId = new Map(D.games.map((g) => [g.id, g]));
   // 1) evaluar lo vencido
   const { data: pend } = await db.from("dial_fc_predictions").select("*").eq("sport", SPORT).eq("kind", "live").is("evaluated_at", null).lt("start_time", new Date(now).toISOString());
