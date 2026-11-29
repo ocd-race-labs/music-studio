@@ -125,7 +125,7 @@ const blob = (cx, cy, r, R, n = 14, wob = 0.3) => { const p = []; for (let i = 0
   ${tex("t-low", 0.018, "#2e1f18", "#7a5640", 3, 6, 0.4)}
   ${tex("t-high", 0.024, "#5e4a3a", "#b89a76", 7, 6, 0.4)}
   ${tex("t-ice", 0.02, "#9fb6c4", "#eef6fa", 11, 4, 0.2)}
-  ${tex("t-grass", 0.03, "#1c3a2c", "#3d6a4a", 13, 5, 0.3)}
+  ${tex("t-grass", 0.035, "#14301a", "#4e8a3a", 13, 6, 0.35)}
   ${tex("t-sand", 0.02, "#9a6e38", "#f4cf8a", 17, 5, 0.25)}
   ${tex("t-basalt", 0.03, "#0a0706", "#4a3026", 19, 5, 0.5)}
   ${tex("t-cliff", 0.05, "#1e1814", "#5a4a3c", 23, 4, 0.3)}
@@ -231,14 +231,40 @@ const blob = (cx, cy, r, R, n = 14, wob = 0.3) => { const p = []; for (let i = 0
   // fuel: gas geysers with raised rims, venting plumes
   for (const [x, y, d] of [[640, 880, 0], [722, 905, 0.9], [760, 770, 1.7]]) put(y, prism(Array.from({ length: 10 }, (_, k) => [x + Math.cos(k * 0.628) * 11, y + Math.sin(k * 0.628) * 8]), 5, "#2a2220", "#4a3a32", "#1a1412") + `<ellipse cx="${f(x - 1)}" cy="${f(y - 2.6)}" rx="6" ry="4.4" fill="url(#glowO)"/>` +
     [0, 0.7, 1.4].map((k) => `<circle cx="${x}" cy="${y - 3}" r="6" fill="#ffcf9a" opacity=".5" filter="url(#soft2)"><animate attributeName="cy" values="${y - 3};${y - 60}" dur="2.4s" begin="${d + k}s" repeatCount="indefinite"/><animate attributeName="r" values="5;20" dur="2.4s" begin="${d + k}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".55;0" dur="2.4s" begin="${d + k}s" repeatCount="indefinite"/></circle>`).join(""));
-  // food: alien trees in the valley, fungal caps with glowing spots
-  { const r = rng(41); for (let i = 0; i < 40; i++) { const x = 40 + r() * 230, y = 430 + r() * 260; if (Math.hypot(x - 150, (y - 560) * 1.15) > 165) continue; const rr = 6 + r() * 9, h = 8 + r() * 14, c = r() < 0.5 ? ["#4fd0a0", "#2a8a6a", "#14402e"] : ["#9fe36a", "#4a8a2a", "#1e3a10"];
-    const tx = x - OX * h, ty = y - OY * h;
-    put(y, `<ellipse cx="${f(x + h * 0.3)}" cy="${f(y + 2)}" rx="${f(rr * 1.1)}" ry="${f(rr * 0.6)}" fill="#000" opacity=".4"/><path d="M${f(x)},${f(y)} L${f(tx)},${f(ty)}" stroke="#2a1e14" stroke-width="2"/>
-      <g><ellipse cx="${f(tx)}" cy="${f(ty)}" rx="${f(rr)}" ry="${f(rr * 0.78)}" fill="${c[1]}"/><ellipse cx="${f(tx - rr * 0.25)}" cy="${f(ty - rr * 0.25)}" rx="${f(rr * 0.6)}" ry="${f(rr * 0.45)}" fill="${c[0]}" opacity=".8"/><ellipse cx="${f(tx)}" cy="${f(ty)}" rx="${f(rr)}" ry="${f(rr * 0.78)}" fill="none" stroke="${c[2]}" stroke-width=".8"/>
-      ${[0, 1, 2].map((k) => `<circle cx="${f(tx + Math.cos(k * 2.1 + i) * rr * 0.5)}" cy="${f(ty + Math.sin(k * 2.1 + i) * rr * 0.4)}" r="${f(0.9 + r() * 0.8)}" fill="#f4ffc8"><animate attributeName="opacity" values=".3;1;.3" dur="${f(1.5 + r() * 2)}s" repeatCount="indefinite"/></circle>`).join("")}
-      <animateTransform attributeName="transform" type="rotate" values="-1.5 ${f(x)} ${f(y)};1.5 ${f(x)} ${f(y)};-1.5 ${f(x)} ${f(y)}" dur="${f(3 + r() * 2)}s" repeatCount="indefinite"/></g>`); } }
-  s += `<ellipse cx="150" cy="560" rx="150" ry="110" fill="url(#glowG)" opacity=".25"/>`;
+  // food: the fertile valley. A carpet of alien moss and low plants, rosettes of blade leaves, fern trees whose
+  // layered fronds catch the light, hanging seed pods that glow, violet blooms; a small spring pond.
+  { const r = rng(41), inV = (x, y, k = 1) => Math.hypot(x - 150, (y - 560) * 1.15) < 165 * k && Math.hypot(x - 410, (y - 480) * 1.2) > 165 && !(x > 270 && y > 520 && y < 640);
+    // the pond, fed by the river
+    s += `<path d="${smooth(blobPts(205, 560, 26, rng(43), 12, 0.25, 0.7))}" fill="#0c2a30" stroke="#3f7a6a" stroke-width="3" stroke-opacity=".6"/><path d="${smooth(blobPts(205, 560, 18, rng(44), 10, 0.2, 0.7))}" fill="#14505a" opacity=".7"/><ellipse cx="200" cy="556" rx="8" ry="2" fill="#bff4ff" opacity=".35"><animate attributeName="opacity" values=".15;.45;.15" dur="3s" repeatCount="indefinite"/></ellipse>`;
+    // moss: thousands of tiny tufts in two greens
+    let moss = "";
+    for (let i = 0; i < 1600; i++) { const x = r() * 330 - 15, y = 400 + r() * 320; if (!inV(x, y, 0.98)) continue; const c = ["#2f6a4a", "#3f8a5a", "#1e4a34", "#5aa86a"][Math.floor(r() * 4)], a = r() * 6.283, l = 1.4 + r() * 2.2; moss += `<path d="M${f(x)},${f(y)} l${f(Math.cos(a) * l)},${f(Math.sin(a) * l * 0.6 - l * 0.6)}" stroke="${c}" stroke-width="1" stroke-linecap="round"/>`; }
+    s += `<g opacity=".9">${moss}</g>`;
+    const leaf = (x, y, a, len, w, c1, c2) => { const ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len * 0.75, nx = -Math.sin(a) * w, ny = Math.cos(a) * w * 0.75;
+      return `<path d="M${f(x)},${f(y)} Q${f((x + ex) / 2 + nx)},${f((y + ey) / 2 + ny)} ${f(ex)},${f(ey)} Q${f((x + ex) / 2 - nx)},${f((y + ey) / 2 - ny)} ${f(x)},${f(y)} Z" fill="${Math.cos(a + 2.36) > 0 ? c1 : c2}"/><path d="M${f(x)},${f(y)} L${f(ex)},${f(ey)}" stroke="#d8ffd0" stroke-opacity=".3" stroke-width=".35"/>`; };
+    // rosettes: low star plants of blade leaves, some tipped with light
+    for (let i = 0; i < 90; i++) { const x = r() * 300, y = 410 + r() * 300; if (!inV(x, y, 0.95)) continue; const n = 7, L = 4 + r() * 4, rot = r(); let g = `<ellipse cx="${f(x + 1.5)}" cy="${f(y + 1.5)}" rx="${f(L)}" ry="${f(L * 0.6)}" fill="#000" opacity=".35"/>`;
+      for (let k = 0; k < n; k++) g += leaf(x, y, k / n * 6.283 + rot, L, L * 0.18, "#6ad08a", "#1f5a3a");
+      if (r() < 0.4) g += `<circle cx="${f(x)}" cy="${f(y)}" r="1.3" fill="#e8ffc8" filter="url(#glow)"><animate attributeName="opacity" values=".4;1;.4" dur="${f(1.6 + r() * 2)}s" repeatCount="indefinite"/></circle>`;
+      put(y, g); }
+    // violet blooms in clusters
+    for (let i = 0; i < 14; i++) { const cx = r() * 300, cy = 420 + r() * 280; if (!inV(cx, cy, 0.9)) continue; let g = ""; for (let k = 0; k < 6; k++) { const x = cx + (r() - 0.5) * 14, y = cy + (r() - 0.5) * 9; g += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(1.2 + r())}" fill="#c08aff"/><circle cx="${f(x - 0.4)}" cy="${f(y - 0.4)}" r=".5" fill="#fff" opacity=".8"/>`; } put(cy, `<g filter="url(#glow)" opacity=".9">${g}</g>`); }
+    // fern trees: a trunk leaning with the view, two layers of fronds, glowing pods hanging under
+    for (let i = 0; i < 60; i++) { const x = 10 + r() * 280, y = 420 + r() * 280; if (!inV(x, y, 0.85) || Math.hypot(x - 205, y - 560) < 34) continue;
+      const h = 18 + r() * 20, R2 = 11 + r() * 11, tx = x - OX * h, ty = y - OY * h, rot = r() * 6.283, sway = f(1 + r() * 1.5);
+      let g = `<ellipse cx="${f(x + R2 * 0.5)}" cy="${f(y + R2 * 0.25)}" rx="${f(R2 * 1.1)}" ry="${f(R2 * 0.6)}" fill="#000" opacity=".45" filter="url(#soft1)"/>`;
+      g += `<path d="M${f(x)},${f(y)} Q${f((x + tx) / 2 + 2)},${f((y + ty) / 2)} ${f(tx)},${f(ty)}" stroke="#2a1c12" stroke-width="2.6" fill="none"/><path d="M${f(x - 0.6)},${f(y)} Q${f((x + tx) / 2 + 1.4)},${f((y + ty) / 2)} ${f(tx - 0.6)},${f(ty)}" stroke="#6a4a30" stroke-width=".8" fill="none"/>`;
+      let fr = "";
+      for (let k = 0; k < 9; k++) fr += leaf(tx, ty, k / 9 * 6.283 + rot, R2, R2 * 0.22, "#4fbf7a", "#153e2a");
+      for (let k = 0; k < 7; k++) fr += leaf(tx, ty, k / 7 * 6.283 + rot + 0.4, R2 * 0.62, R2 * 0.2, "#8ae89a", "#2a6a44");
+      fr += `<circle cx="${f(tx)}" cy="${f(ty)}" r="${f(R2 * 0.16)}" fill="#1e4a30"/>`;
+      for (let k = 0; k < 3; k++) { const a = rot + k * 2.1; fr += `<circle cx="${f(tx + Math.cos(a) * R2 * 0.42)}" cy="${f(ty + Math.sin(a) * R2 * 0.32)}" r="${f(1.1 + r() * 0.6)}" fill="#f4ffb0" filter="url(#glow)"><animate attributeName="opacity" values=".35;1;.35" dur="${f(1.8 + r() * 1.8)}s" begin="${f(r() * 2)}s" repeatCount="indefinite"/></circle>`; }
+      g += `<g>${fr}<animateTransform attributeName="transform" type="rotate" values="-${sway} ${f(x)} ${f(y)};${sway} ${f(x)} ${f(y)};-${sway} ${f(x)} ${f(y)}" dur="${f(3 + r() * 2.5)}s" repeatCount="indefinite"/></g>`;
+      put(y, g); }
+    // a soft green glow over the valley at night-light level, and fireflies drifting
+    s += `<ellipse cx="150" cy="560" rx="150" ry="110" fill="url(#glowG)" opacity=".18"/>`;
+    for (let i = 0; i < 18; i++) { const x = 40 + r() * 230, y = 440 + r() * 240; if (!inV(x, y, 0.9)) continue; put(1000, `<circle cx="${f(x)}" cy="${f(y)}" r="1" fill="#eaffb0" filter="url(#glow)"><animate attributeName="cx" values="${f(x)};${f(x + 12)};${f(x - 6)};${f(x)}" dur="${f(5 + r() * 5)}s" repeatCount="indefinite"/><animate attributeName="cy" values="${f(y)};${f(y - 8)};${f(y + 5)};${f(y)}" dur="${f(4 + r() * 5)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="${f(2 + r() * 3)}s" repeatCount="indefinite"/></circle>`); }
+  }
   // ice spikes on the ice plateau
   put(110, cluster(120, 110, 10, 4.4, 20, "ic", 51, 50));
   // rocks and boulders everywhere off the base
