@@ -372,7 +372,7 @@ export const CATALOG = [
     { id: "halconC", name: "Halcón de combate", role: "Ataque aire contra tierra", draw: halconC, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
       lv: M("El Halcón en grande con dos lanzacohetes; lleva 1 bomba.", "Cohetes de racimo (contenedores extra): daño 30.", "Carga 2 bombas y escudo de 60.") },
     { id: "avispa", name: "Avispa", role: "Caza aire contra aire", draw: avispaF1, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
-      lv: M("Caza cuchillo: una hoja larga y delgada de gris concreto con dos alas rectas, costura de luz ámbar en el lomo y láseres en las puntas. Caza Halcones y Cargueros.", "Hoja pesada con guarda de alas en flecha fundidas al casco: góndolas de motor en la raíz, cañón doble en cada punta, bahía de misiles empotrada en cada ala y aletas de cola. Velocidad 80.", "La hoja atraviesa un anillo de salto doble que gira en sentidos opuestos; alas plegadas sobre el lomo y, al acelerar, desgarra el espacio dejando una singularidad oscura con estela de humo. Cadencia 0,5 s.") },
+      lv: M("Caza cuchillo: una hoja larga y delgada de gris concreto con dos alas rectas, costura de luz ámbar en el lomo y láseres en las puntas. Caza Halcones y Cargueros.", "Monolito en cuña, armado en terrazas brutalistas como una manta vista desde arriba: la hoja corre como espina, ranuras de cañón en los bordes, escape en rendija y una herradura del anillo de salto abrazando la cola. Velocidad 80.", "La hoja atraviesa un anillo de salto doble que gira en sentidos opuestos; alas plegadas sobre el lomo y, al acelerar, desgarra el espacio dejando una singularidad oscura con estela de humo. Cadencia 0,5 s.") },
   ]},
   { group: "Transporte de tropas", units: [
     { id: "carguero", name: "Carguero", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
@@ -674,33 +674,32 @@ function avispaF1() {
 }
 
 function avispaF2() {
-  // a heavier blade with a swept cross-guard of wings grown into the hull: root nacelles, guns in the tips,
-  // a recessed missile bay in each wing, a second pair of short swept fins at the tail
-  let s = shadow("M0,-30 L9,-2 L19,6 L18,12 L6,16 L5,24 L-5,24 L-6,16 L-18,12 L-19,6 L-9,-2 Z", 5, 7, 0.32);
-  s += engines(20, 8, 3, 8);
+  // the step between the knife and the ring: one monolithic wedge, built up in brutalist terraces like a
+  // manta seen from above, the blade as its spine, gun slots cut into the leading edges, a slit exhaust,
+  // and a horseshoe of the jump ring already cradling the tail
+  let s = shadow("M0,-30 L17,10 L13,17 L-13,17 L-17,10 Z M-15,14 h30 v14 h-30z", 5, 7, 0.34);
+  // horseshoe ring segment behind (a toroid cut open at the front), clamps where it meets the hull
+  const arc = (r) => `M${(-r * Math.cos(.35)).toFixed(2)},${(15 + r * Math.sin(.35)).toFixed(2)} A${r},${r} 0 0 0 ${(r * Math.cos(.35)).toFixed(2)},${(15 + r * Math.sin(.35)).toFixed(2)}`;
+  s += `<path d="${arc(13.6)}" fill="none" stroke="url(#gx-con2)" stroke-width="4.4" stroke-linecap="butt"/><path d="${arc(13.6)}" fill="none" stroke="#d6d2ca" stroke-width="1.4" stroke-dasharray="4 1.4" opacity=".8"><animate attributeName="stroke-dashoffset" from="0" to="-10.8" dur="2.4s" repeatCount="indefinite"/></path>`;
+  s += `<path d="${arc(13.6)}" fill="none" stroke="#ffb347" stroke-width=".25" stroke-dasharray="1 5" opacity=".9"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="2.4s" repeatCount="indefinite"/></path>`;
+  for (const k of [-1, 1]) s += `<rect x="${k * 12.8 - 2}" y="17.4" width="4" height="3.6" rx=".4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>` + bolts([[k * 12.8, 19.2]]);
+  // slit exhaust across the stern
+  s += `<rect x="-9" y="16.6" width="18" height="1.6" rx=".4" fill="#0b0b0a"/><rect x="-8.4" y="17.6" width="16.8" height="5" rx="2" fill="url(#gx-fire)" opacity=".9"><animate attributeName="height" values="3.6;6;3.6" dur=".25s" repeatCount="indefinite"/></rect>`;
+  // the terraces: three stacked wedges, each inset and lighter, lit side and shaded side
+  const wedge = (t, y0) => { const sc = 1 - t * .16, oy = t * 2.2; return [`M0,${-30 + oy * 1.4} L${-17 * sc},${10 - oy * .2} L${-13 * sc},${17 - oy * .6} L0,${17 - oy * .6} Z`, `M0,${-30 + oy * 1.4} L${17 * sc},${10 - oy * .2} L${13 * sc},${17 - oy * .6} L0,${17 - oy * .6} Z`]; };
+  const tones = [["#8c8880", "#3e3d3a"], ["#a9a59d", "#4f4d49"], ["#c9c5bd", "#64625d"]];
+  for (let t = 0; t < 3; t++) { const [l, r] = wedge(t); s += `<path d="${l}" fill="${tones[t][0]}" stroke="#1d1c1a" stroke-width=".3" stroke-linejoin="round"/><path d="${r}" fill="${tones[t][1]}" stroke="#1d1c1a" stroke-width=".3" stroke-linejoin="round"/>`; }
+  // light seams running in the step between terraces
+  s += seam("M-14.2,9.6 L-1,-24.6 M14.2,9.6 L1,-24.6", .3, 2.6) + seam("M-11.4,14.6 L11.4,14.6", .28, 3.2);
+  // gun slots cut into the leading edges, glowing
   for (const k of [-1, 1]) {
-    const L = k < 0;
-    // main wing: thick, swept, its leading edge armoured
-    s += `<path d="M${k * 3.6},-4 L${k * 18.6},5 L${k * 18},11 L${k * 3.6},13 Z" fill="url(#${L ? "gx-con" : "gx-con2"})" stroke="#1d1c1a" stroke-width=".4"/>`;
-    s += `<path d="M${k * 3.6},-4 L${k * 18.6},5 L${k * 18.2},6.8 L${k * 3.6},-1.6 Z" fill="${L ? "#e4e0d8" : "#6e6b65"}" opacity=".7"/>`;
-    // gun pod in the wingtip, two barrels forward
-    s += `<path d="M${k * 16.2},3 L${k * 19.6},4.4 L${k * 19.6},10.6 L${k * 16.6},11 Z" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`;
-    for (const dx of [-.6, .6]) s += `<rect x="${k * 18 + dx - .4}" y="-3.6" width=".8" height="7.6" fill="#1d1c1a"/>`;
-    s += flash(k * 18, -4.2, 1.4, .8);
-    // recessed missile bay, two missiles showing
-    s += `<path d="M${k * 7},3 L${k * 14},6.6 L${k * 13.8},9.6 L${k * 7},9.8 Z" fill="#141413" stroke="#0b0b0a" stroke-width=".3"/>`;
-    s += missile(k * 9.2, 6.6, 4.6, k * 8) + missile(k * 11.8, 7.6, 4.2, k * 8);
-    // root nacelle: an intake ahead, a nozzle behind, merged into the wing
-    s += `<path d="M${k * 3.4},-7 L${k * 7.4},-5 L${k * 7.4},15 L${k * 3.4},16 Z" fill="url(#${L ? "gx-con" : "gx-con2"})" stroke="#1d1c1a" stroke-width=".35"/>`;
-    s += `<path d="M${k * 4},-6.6 L${k * 7},-5 L${k * 7},-3.6 L${k * 4},-4.8 Z" fill="#0b0b0a"/><rect x="${k * 5.4 - 1.1}" y="15.4" width="2.2" height="1.4" rx=".3" fill="#0b0b0a"/>` + plume(k * 5.4, 16.6, 1.1, 6, .22);
-    // tail fins, short and swept
-    s += `<path d="M${k * 4},15 L${k * 10.6},19.6 L${k * 10},21.6 L${k * 4},20 Z" fill="url(#${L ? "gx-con" : "gx-con2"})" stroke="#1d1c1a" stroke-width=".3"/>`;
-    s += seam(`M${k * 5},-1 L${k * 17},6.4`, .28, 2.4 + k * .3) + seam(`M${k * 5.4},-3 L${k * 5.4},13`, .25, 3) + bolts([[k * 6, 0], [k * 6, 11], [k * 15, 8]]);
+    s += `<path d="M${k * 8.6},-8.6 L${k * 11.4},-2 L${k * 10.4},-1.6 L${k * 7.8},-8 Z" fill="#0b0b0a"/>` + glow(k * 9.4, -6.4, 1, "gx-orange", .8);
+    s += `<path d="M${k * 3},4 L${k * 9},6 L${k * 9},11 L${k * 3},11 Z" fill="none" stroke="#1d1c1a" stroke-width=".3" stroke-dasharray=".8 .5"/>`;
   }
-  s += blade(30, 16, 4.6, 3.2) + shoulders(-12, 10, 3.4, 1.6);
-  s += seam("M0,-27 L0,17");
-  s += `<path d="M-1.1,-20 L1.1,-20 L1.6,-12 L-1.6,-12 Z" fill="#0b0b0a"/><path d="M-.65,-19.3 L.65,-19.3 L1,-12.8 L-1,-12.8 Z" fill="url(#gx-visor)"/>`;
-  s += stencil(-2.2, 14, "E-2", 1, -90) + blink(-19.4, 11, .9, "gx-red", 1.2) + blink(19.4, 11, .9, "gx-green", 1.2) + badge(0, 0, 2, .7);
+  // the blade spine on top, and its narrow canopy
+  s += blade(30, 12, 2.8, 2) + seam("M0,-27 L0,14", .32);
+  s += `<path d="M-.9,-20 L.9,-20 L1.3,-13 L-1.3,-13 Z" fill="#0b0b0a"/><path d="M-.55,-19.3 L.55,-19.3 L.8,-13.8 L-.8,-13.8 Z" fill="url(#gx-visor)"/>`;
+  s += bolts([[-12, 12], [12, 12], [-7, 0], [7, 0]]) + stencil(-6, 9, "E-2", 1.1) + blink(-16.4, 10.6, .9, "gx-red", 1.2) + blink(16.4, 10.6, .9, "gx-green", 1.2) + badge(0, 4, 2, .7);
   return g(s);
 }
 
