@@ -455,7 +455,8 @@ body{display:flex;flex-direction:column;min-height:100dvh}body>*{flex-shrink:0;w
 #upc{display:grid;gap:6px}
 
 /* Pronósticos NBA (piloto) */
-.sp-pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .fc-tier{font-size:12px;color:var(--muted);margin:4px 0 2px;text-align:center;letter-spacing:.01em}
+.sp-pills{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .fc-st img{width:18px;height:18px;vertical-align:-4px;margin-right:6px;object-fit:contain}.fc-st td,.fc-st th{white-space:nowrap}.fc-sgrid{display:grid;gap:12px}
+.fc-tier{font-size:12px;color:var(--muted);margin:4px 0 2px;text-align:center;letter-spacing:.01em}
 .fc-on>:not(.sp-head):not(#fcWrap){display:none!important}
 button.phase.spb{cursor:pointer;background:none;opacity:.6}
 button.phase.spb[aria-pressed="true"]{opacity:1;background:color-mix(in srgb,currentColor 16%,transparent)}
@@ -3798,7 +3799,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-11-29sim";
+const APP_VERSION="2026-11-29sim2";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
@@ -4730,9 +4731,9 @@ async function fcSeason(tok,K,names){const b=$("fcS");if(!b)return;
     const nfl=K==="nfl",confs=[...new Set(rows.map(r=>r.conf))].sort(),upd=rows[0].updated_at,sims=rows[0].sims;
     const cols=nfl?[["div","Gana división"],["po","Playoffs"],["seed1","1.º (descanso)"],["fin","Llega al Super Bowl"],["champ","Campeón"]]:[["po","Playoffs"],["top","Top 6 (sin play-in)"],["seed1","1.º de conferencia"],["fin","Llega a la final"],["champ","Campeón"]];
     const rec=r=>nfl&&(r.w%1||r.l%1)?`${Math.floor(r.w)}-${Math.floor(r.l)}-1`:`${r.w}-${r.l}`;
-    const tbl=cf=>`<div class="sp-card"><div class="sp-ct">${esc(nfl?cf:"Conferencia "+cf)}</div><div class="tw"><table class="st"><thead><tr><th class="l">Equipo</th><th>Récord</th><th>Victorias proy.</th>${cols.map(c=>`<th>${esc(c[1])}</th>`).join("")}</tr></thead><tbody>`+
+    const tbl=cf=>`<div class="sp-card"><div class="sp-ct">${esc(nfl?cf:"Conferencia "+cf)}</div><div class="tw"><table class="st fc-st"><thead><tr><th class="l">Equipo</th><th>Récord</th><th>Victorias proy.</th>${cols.map(c=>`<th>${esc(c[1])}</th>`).join("")}</tr></thead><tbody>`+
       rows.filter(r=>r.conf===cf).map(r=>`<tr><td class="l">${fcLogo(r.team)}${esc(names[r.team]||r.team)}</td><td>${esc(rec(r))}</td><td>${fcN1(r.proj_w)}</td>${cols.map(c=>`<td>${fcP((r.probs||{})[c[0]])}</td>`).join("")}</tr>`).join("")+`</tbody></table></div></div>`;
-    b.innerHTML=`<div class="topic-head"><div><h2 class="sph">Probabilidades de temporada</h2><p class="meta">${Number(sims||0).toLocaleString("es-CL")} temporadas simuladas con las reglas reales de ${nfl?"clasificación y playoffs":"clasificación, play-in y playoffs"} · ${esc(fcWhen(upd))}</p></div></div><div class="sp-grid">${confs.map(tbl).join("")}</div><p class="fc-src">Cada temporada virtual juega los partidos que faltan con la fuerza actual de cada equipo según el modelo, y la deja variar con los resultados virtuales.</p>`}
+    b.innerHTML=`<div class="topic-head"><div><h2 class="sph">Probabilidades de temporada</h2><p class="meta">${Number(sims||0).toLocaleString("es-CL")} temporadas simuladas con las reglas reales de ${nfl?"clasificación y playoffs":"clasificación, play-in y playoffs"} · ${esc(fcWhen(upd))}</p></div></div><div class="fc-sgrid">${confs.map(tbl).join("")}</div><p class="fc-src">Cada temporada virtual juega los partidos que faltan con la fuerza actual de cada equipo según el modelo, y la deja variar con los resultados virtuales.</p>`}
   catch(e){if(tok===sportTok)b.innerHTML=""}}
 let fcKick=-1;
 async function fcLoad(tok){const K=FCK,win=K==="nfl"?8*24:36;const bN=$("fcN"),bH=$("fcH");if(!bN||!bH)return;
