@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080c">
+<title>Galaxia · Máquinas humanas</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07080c;color:#f1e9dc;font-family:'Chakra Petch',system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 12px 40px;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 0%,#1a1610,#07080c 60%) fixed}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:3px;font-size:20px;margin:4px 2px 2px;color:#ff9f2e}
+.sub{color:#9a8f80;font-size:13px;margin:0 2px 14px;line-height:1.5}
+.lbl{font-family:Orbitron,sans-serif;font-size:10px;letter-spacing:3px;color:#ff9f2e;text-transform:uppercase;font-weight:800;margin:18px 2px 8px}
+.p{background:linear-gradient(160deg,rgba(32,28,22,.95),rgba(12,13,17,.95));clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 0 0 1px rgba(255,159,46,.35)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.card{padding:10px 10px 12px;display:flex;flex-direction:column;gap:6px}
+.card svg{width:100%;height:190px;display:block;background:radial-gradient(circle at 50% 45%,#2b2620,#121214 75%)}
+.card .n{font-family:Orbitron,sans-serif;font-weight:800;letter-spacing:2px;font-size:14px;text-transform:uppercase}
+.card .r{font-size:10px;letter-spacing:2px;color:#59d8ff;text-transform:uppercase;font-weight:700}
+.card .j{font-size:12.5px;color:#b9ae9e;line-height:1.4}
+.scene svg{width:100%;height:auto;display:block}
+.note{font-size:12px;color:#9a8f80;margin:8px 2px;line-height:1.5}
+</style>
+</head>
+<body><div class="wrap">
+<h1>GALAXIA · HUMANOS</h1>
+<p class="sub">Primera civilización: nuestras máquinas de hoy, trescientos años después. Orugas y patas hidráulicas, propulsores, franjas de seguridad y cabina con piloto. Todas vistas desde arriba, como se verán en el juego.</p>
+<div class="lbl">Escala de juego</div>
+<div class="p scene" id="scene"></div>
+<p class="note">Así de pequeñas se ven en la base, junto a un tripulante (el punto blanco con visor naranjo, al lado de la Mula).</p>
+<div class="lbl">Las 8 máquinas</div>
+<div class="grid" id="grid"></div>
+</div>
+<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
+<script type="module">
+import { UNIT_DEFS, HUMANS, tripulante, mula } from "./units.js?v=1";
+document.getElementById("defs").innerHTML = UNIT_DEFS;
+const grid = document.getElementById("grid");
+for (const u of HUMANS) {
+  const c = document.createElement("div"); c.className = "p card";
+  c.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg"><g class="u">${u.draw()}</g></svg><div class="r">${u.role}</div><div class="n">${u.name}</div><div class="j">${u.job}</div>`;
+  grid.appendChild(c);
+  const svg = c.querySelector("svg"), b = svg.querySelector(".u").getBBox(), m = Math.max(b.width, b.height) * 0.1;
+  svg.setAttribute("viewBox", `${b.x - m} ${b.y - m} ${b.width + 2 * m} ${b.height + 2 * m}`);
+}
+// a patch of rocky ground with everything at the same scale
+const W = 420, H = 300;
+let g = `<defs><filter id="rock" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 .23  0 0 0 0 .16  0 0 0 0 .11  0 0 0 .9 .1"/></filter>
+  <radialGradient id="crater" r=".5"><stop offset="0" stop-color="#140d08"/><stop offset=".75" stop-color="#2a1d14"/><stop offset="1" stop-color="#5a4232" stop-opacity="0"/></radialGradient>
+  <radialGradient id="vein" r=".5"><stop offset="0" stop-color="#fff3e0"/><stop offset=".4" stop-color="#d9d4cc"/><stop offset="1" stop-color="#d9d4cc" stop-opacity="0"/></radialGradient></defs>
+  <rect width="${W}" height="${H}" fill="#3a271d"/><rect width="${W}" height="${H}" filter="url(#rock)"/>`;
+for (const [x, y, r] of [[360, 60, 26], [60, 250, 18], [300, 260, 12], [170, 30, 9]]) g += `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#crater)"/>`;
+// an iron vein: bright crystals in the rock
+for (const [x, y, r] of [[330, 175, 7], [342, 168, 5], [336, 188, 6], [352, 180, 4], [322, 186, 4]]) g += `<polygon points="${x},${y - r} ${x + r * 0.7},${y} ${x},${y + r * 0.8} ${x - r * 0.6},${y}" fill="#d9d4cc" stroke="#fff" stroke-opacity=".6" stroke-width=".5"/>`;
+g += `<circle cx="338" cy="180" r="26" fill="url(#vein)" opacity=".25"/>`;
+const at = (x, y, rot, inner) => `<g transform="translate(${x} ${y}) rotate(${rot})">${inner}</g>`;
+const U = Object.fromEntries(HUMANS.map((u) => [u.id, u.draw]));
+g += at(90, 110, 0, U.arca());
+g += at(205, 70, 0, U.astillero());
+g += at(300, 188, 90, U.perforadora());
+g += at(180, 200, 0, U.taladro());
+g += at(250, 140, -60, mula());
+g += at(258, 122, 0, tripulante());
+g += at(262, 126, 0, tripulante());
+g += at(120, 255, 90, U.segadora());
+g += at(350, 120, 30, U.automata());
+g += at(370, 110, 10, U.automata());
+g += at(330, 30, 135, U.halcon());
+document.getElementById("scene").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+</script>
+</body></html>
