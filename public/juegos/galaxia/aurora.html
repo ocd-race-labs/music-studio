@@ -79,6 +79,8 @@ const TYPES = {
   mula: { n: "Mula", role: "Transporte de carga", draw: mulaM, speed: 30, cap: 40, cost: { hierro: 70, cobre: 20 }, time: 9 },
   halcon: { n: "Halcón", role: "Explorador", draw: halconM, speed: 60, cost: { hierro: 30, cobre: 20 }, time: 6 },
 };
+// small machines are drawn bigger than life so they read on the map
+const BOOST = { automata: 1.9, halcon: 1.7 };
 const BUILDABLE = ["perforadora", "taladro", "segadora", "automata", "mula", "halcon"];
 const SPRITE = {};
 const sprite = (t) => SPRITE[t] || (SPRITE[t] = TYPES[t].draw());
@@ -92,7 +94,7 @@ const add = (type, x, y, extra = {}) => {
   u.el = document.createElementNS(NS, "g"); u.el.innerHTML = sprite(type); document.getElementById("layer").appendChild(u.el);
   units.push(u); place(u); return u;
 };
-const place = (u) => u.el.setAttribute("transform", `translate(${u.x.toFixed(1)} ${(u.y - (u.type === "halcon" ? 8 : 0)).toFixed(1)}) rotate(${u.a.toFixed(0)}) scale(${u.type === "halcon" ? K * 1.1 : K})`);
+const place = (u) => u.el.setAttribute("transform", `translate(${u.x.toFixed(1)} ${(u.y - (u.type === "halcon" ? 8 : 0)).toFixed(1)}) rotate(${u.a.toFixed(0)}) scale(${K * (BOOST[u.type] || 1)})`);
 let arca, yard;
 
 /* ---------- the ground: drawn once into a picture ---------- */
@@ -133,8 +135,8 @@ function zoomAt(f, px, py) { const [wx, wy] = toWorld(px, py); cam.z *= f; clamp
 let sel = null;
 let toastT;
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); };
-const unitAt = (x, y) => { let best = null, bd = 1e9; for (const u of units) { const r = u.type === "arca" ? 40 : u.type === "astillero" ? 26 : 16, d = Math.hypot(u.x - x, u.y - y); if (d < r && d < bd) { bd = d; best = u; } } return best; };
-const depoAt = (x, y) => DEPOS.find((d) => Math.hypot(d.x - x, d.y - y) < d.r);
+const unitAt = (x, y) => { let best = null, bd = 1e9; for (const u of units) { const r = u.type === "arca" ? 40 : u.type === "astillero" ? 26 : 13, d = Math.hypot(u.x - x, u.y - y); if (d < r && d < bd) { bd = d; best = u; } } return best; };
+const depoAt = (x, y) => DEPOS.find((d) => Math.hypot(d.x - x, d.y - y) < d.r + 6 || (d.mat !== "alimentos" && Math.hypot(d.x - 8 - x, d.y - 20 - y) < d.r + 10));
 function tap(x, y) {
   const u = unitAt(x, y);
   // a tap on a machine selects it, unless a machine is already selected and the tap is meant for a deposit under it
