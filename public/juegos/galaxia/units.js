@@ -204,9 +204,9 @@ export function automata() {
   // a whip antenna with a small flag, and a stencil number
   s += `<line x1="-3.6" y1="5" x2="-5.6" y2="9.6" stroke="#2b2418" stroke-width=".25"/><path d="M-5.6,9.6 l1.2,-.2 l-.4,.9 z" fill="#ff9f2e"/>`;
   s += `<text x="0" y="1.6" font-size="1.7" font-weight="800" fill="#3a2f1e" text-anchor="middle" font-family="Orbitron,sans-serif" opacity=".75">07</text>`;
-  // a pink light pulsing at the back right corner
-  s += `<circle cx="4" cy="5.7" r="1.6" fill="#ff5fc8" opacity=".5" filter="url(#gx-blur)"><animate attributeName="opacity" values=".1;.75;.1" dur="1.3s" repeatCount="indefinite"/><animate attributeName="r" values="1;2.2;1" dur="1.3s" repeatCount="indefinite"/></circle>`;
-  s += `<circle cx="4" cy="5.7" r=".45" fill="#ffd6f2"><animate attributeName="opacity" values=".35;1;.35" dur="1.3s" repeatCount="indefinite"/></circle>`;
+  // a red light pulsing at the back right corner
+  s += `<circle cx="4" cy="5.7" r="1.6" fill="#ff2d2d" opacity=".5" filter="url(#gx-blur)"><animate attributeName="opacity" values=".1;.75;.1" dur="1.3s" repeatCount="indefinite"/><animate attributeName="r" values="1;2.2;1" dur="1.3s" repeatCount="indefinite"/></circle>`;
+  s += `<circle cx="4" cy="5.7" r=".45" fill="#ff9a9a"><animate attributeName="opacity" values=".35;1;.35" dur="1.3s" repeatCount="indefinite"/></circle>`;
   return `<g>${s}</g>`;
 }
 
