@@ -27,7 +27,7 @@ export function makePlanet(seed = 11, base = { x: 2000, y: 2650 }) {
     e[k] = fbm(x / 1100, y / 1100, seed, 5) * 0.75 + fbm(x / 380, y / 380, seed + 50, 3) * 0.25;
     m[k] = fbm(x / 1500 + 9, y / 1500, seed + 99, 4);
     // a flat plateau for the landing zone
-    const db = Math.hypot(x - base.x, (y - base.y) * 1.1); FL[k] = Math.max(0, Math.min(1, (330 - db) / 120));
+    const db = Math.hypot(x - base.x, (y - base.y) * 1.1); FL[k] = Math.max(0, Math.min(1, (480 - db) / 140));
   }
   // terrace thresholds from percentiles, so every planet has the same mix of water, low, high and peaks
   const sorted = Float32Array.from(e).sort(), pc = (p) => sorted[Math.floor(p * (n - 1))];
@@ -43,7 +43,7 @@ export function makePlanet(seed = 11, base = { x: 2000, y: 2650 }) {
     if (L <= 1 && riverAt(x, y)) { L = WATER; river[k] = 1; if (vnoise(x / 90, y / 90, seed + 3) > 0.8) ford[k] = 1; }
     lv[k] = L;
     const lat = y / H + (vnoise(x / 400, y / 400, seed + 5) - 0.5) * 0.06;
-    if (Math.hypot(x - base.x, y - base.y) < 300) { bio[k] = B.ROCK; continue; }
+    if (Math.hypot(x - base.x, y - base.y) < 440) { bio[k] = B.ROCK; continue; }
     bio[k] = lat < 0.13 ? B.ICE : lat > 0.87 ? B.LAVA : L >= 2 && L !== WATER ? (m[k] < 0.45 ? B.BASALT : B.HIGH) : m[k] > 0.6 ? B.VALLEY : m[k] < 0.42 ? B.DUNES : B.ROCK;
   }
   // ramps: patches along terrace edges where a machine can climb one level
@@ -54,7 +54,7 @@ export function makePlanet(seed = 11, base = { x: 2000, y: 2650 }) {
   }
   // the landing plateau always has three ways down
   const bi = Math.floor(base.x / C), bj = Math.floor(base.y / C);
-  for (const [dx, dy] of [[-1, 0.6], [1, 0.3], [0.2, -1]]) for (let r = 12; r < 24; r++) for (let w = -2; w <= 2; w++) { const i = Math.round(bi + dx * r - dy * w), j = Math.round(bj + dy * r + dx * w), q = at(i, j); if (q >= 0 && lv[q] !== WATER && lv[q] !== PEAK) ramp[q] = 1; }
+  for (const [dx, dy] of [[-1, 0.6], [1, 0.3], [0.2, -1]]) for (let r = 19; r < 32; r++) for (let w = -2; w <= 2; w++) { const i = Math.round(bi + dx * r - dy * w), j = Math.round(bj + dy * r + dx * w), q = at(i, j); if (q >= 0 && lv[q] !== WATER && lv[q] !== PEAK) ramp[q] = 1; }
   // per-cell ground colour, blended between cells when painted
   const col = new Float32Array(n * 3);
   for (let k = 0; k < n; k++) { const c = BCOL[bio[k]]; col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2]; }
@@ -83,14 +83,14 @@ function placeDeposits(P) {
     for (let t = 0, done = 0; t < 400 && done < n && pool.length; t++) {
       const k = pool[Math.floor(R() * pool.length)], [x, y] = xy(k);
       if (!far(x, y, extra.gap || 220)) continue;
-      out.push({ mat, x, y, r: extra.r || 34, deep: !!extra.deep, rich: !!extra.rich, pile: 0 }); done++;
+      out.push({ mat, x, y, r: (extra.r || 34) * 1.25, deep: !!extra.deep, rich: !!extra.rich, pile: 0 }); done++;
     }
   };
   const any = () => true, notIce = (k) => bio[k] !== 4 && bio[k] !== 5;
   // starting ring
-  put("hierro", 2, 170, 330, notIce, { gap: 120, r: 36 }); put("cobre", 1, 180, 380, notIce, { gap: 120, r: 30 });
-  put("alimentos", 1, 250, 900, (k) => bio[k] === 2, { r: 90, gap: 200 }); put("combustible", 1, 200, 600, notIce, { r: 16, gap: 140 });
-  put("silicio", 1, 260, 700, notIce, { r: 34 });
+  put("hierro", 2, 300, 560, notIce, { gap: 220, r: 44 }); put("cobre", 1, 320, 620, notIce, { gap: 220, r: 38 });
+  put("alimentos", 1, 420, 1100, (k) => bio[k] === 2, { r: 90, gap: 200 }); put("combustible", 1, 360, 800, notIce, { r: 18, gap: 200 });
+  put("silicio", 1, 420, 900, notIce, { r: 40 });
   // the middle distance
   put("hierro", 3, 600, 1500, notIce); put("cobre", 2, 600, 1600, notIce); put("silicio", 2, 600, 1800, (k) => bio[k] === 1 || bio[k] === 0);
   put("titanio", 2, 500, 1600, (k) => lv[k] >= 2); put("combustible", 3, 500, 1800, any, { r: 16, gap: 160 }); put("alimentos", 2, 700, 2200, (k) => bio[k] === 2, { r: 90, gap: 400 });
@@ -221,10 +221,10 @@ export function renderTile(P, tx, ty, ps) {
   }
   // the landing pad
   const { base } = P;
-  if (base.x > x0 - 120 && base.x < x0 + T + 120 && base.y > y0 - 120 && base.y < y0 + T + 120) {
-    const gr = ctx.createRadialGradient(base.x, base.y, 10, base.x, base.y, 120); gr.addColorStop(0, "#5a5044"); gr.addColorStop(0.8, "#4a4238"); gr.addColorStop(1, "rgba(42,36,30,0)");
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(base.x, base.y, 120, 100, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = "rgba(255,159,46,.85)"; ctx.lineWidth = 2.4; ctx.setLineDash([14, 9]); ctx.beginPath(); ctx.ellipse(base.x, base.y, 98, 82, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  if (base.x > x0 - 200 && base.x < x0 + T + 200 && base.y > y0 - 200 && base.y < y0 + T + 200) {
+    const gr = ctx.createRadialGradient(base.x, base.y, 10, base.x, base.y, 190); gr.addColorStop(0, "#5a5044"); gr.addColorStop(0.8, "#4a4238"); gr.addColorStop(1, "rgba(42,36,30,0)");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(base.x, base.y, 190, 160, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(255,159,46,.85)"; ctx.lineWidth = 2.4; ctx.setLineDash([14, 9]); ctx.beginPath(); ctx.ellipse(base.x, base.y, 150, 125, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.restore();
   return cv;
