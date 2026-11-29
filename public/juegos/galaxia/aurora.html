@@ -76,6 +76,16 @@ html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Cha
   .builds button{flex:0 0 auto;min-width:118px}
   .panel .s{font-size:14px}.panel .h{font-size:12.5px}
 }
+/* the builder's tray: one compact row of small tiles with a picture, a name and the cost */
+.tray{display:flex;gap:6px;overflow-x:auto;margin-top:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tray::-webkit-scrollbar{display:none}
+.tray button{flex:0 0 auto;width:82px;padding:4px 3px 5px;background:rgba(20,28,34,.9);border:1px solid rgba(89,216,255,.45);color:#f1e9dc;font-family:'Chakra Petch',sans-serif;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.tray button:disabled{opacity:.35}
+.tray svg{width:40px;height:40px;display:block}
+.tray b{font-size:12px;font-weight:600;line-height:1.1}
+.tray small{font-size:10.5px;color:#c9bfae;white-space:nowrap}
+.tray i{font-style:normal;font-size:8px;margin-right:1px}
+@media (min-width:700px){.tray button{width:96px}.tray svg{width:48px;height:48px}.tray b{font-size:13.5px}.tray small{font-size:12px}}
 </style>
 </head>
 <body>
@@ -129,6 +139,7 @@ const TYPES = {
   laboratorio: { n: "Laboratorio", role: "Investigación (R&D)", draw: mk1("laboratorio"), speed: 0, struct: true, r: 26, cost: { hierro: 250, silicio: 150, iridio: 40 }, time: 45, note: "Aquí se investigarán las mejoras Mk II y Mk III." },
   habitat: { n: "Hábitat", role: "Tripulación", draw: mk1("habitat"), speed: 0, struct: true, r: 22, cost: { hierro: 150, alimentos: 100 }, time: 30, note: "Más tripulación para una flota mayor." },
 };
+const SHORTB = { bateria: "Antiaérea", escudo: "Escudo", laboratorio: "Laboratorio" };
 const STRUCTS = ["torreta", "muro", "mina", "bateria", "escudo", "laboratorio", "habitat"];
 let buildMode = null;   // { type, x, y, ok } while placing a building
 // small machines are drawn bigger than life so they read on the map
@@ -367,8 +378,8 @@ function panel() {
   }
   if (t.builder) {
     const doing = sel.state === "building" && sel.site ? `Construyendo ${TYPES[sel.site.type].n}: ${Math.floor(sel.site.prog * 100)} %` : sel.state === "toBuild" ? "Yendo a la obra" : what;
-    p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${doing}${sel.state === "working" ? ` · +${(t.rate).toFixed(1).replace(".", ",")} gas/s` : ""}</div><div class="h">Elige qué construir, o toca un géiser para sacar gas.</div>
-      <div class="builds">${STRUCTS.map((k) => { const c = TYPES[k].cost, ok = Object.entries(c).every(([m, v]) => store[m] >= v); return `<button data-s="${k}" ${ok ? "" : "disabled"}><b>${TYPES[k].n}</b><small>${Object.entries(c).map(([m, v]) => v + " " + MAT[m].n.toLowerCase()).join(", ")}</small></button>`; }).join("")}</div>`;
+    p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${doing}${sel.state === "working" ? ` · +${(t.rate).toFixed(1).replace(".", ",")} gas/s` : ""}</div><div class="h">Construir, o toca un géiser para sacar gas:</div>
+      <div class="tray">${STRUCTS.map((k) => { const c = TYPES[k].cost, ok = Object.entries(c).every(([m, v]) => store[m] >= v), v = TYPES[k].r / 0.75 * 0.95; return `<button data-s="${k}" ${ok ? "" : "disabled"} title="${TYPES[k].n}"><svg viewBox="${-v} ${-v} ${2 * v} ${2 * v}">${sprite(k)}</svg><b>${SHORTB[k] || TYPES[k].n}</b><small>${Object.entries(c).map(([m, n]) => `<i style="color:${MAT[m].c}">◆</i>${n}`).join(" ")}</small></button>`; }).join("")}</div>`;
     p.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { buildMode = { type: b.dataset.s, x: null, y: null, ok: false }; panel(); });
     return;
   }
