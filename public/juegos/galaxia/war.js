@@ -370,7 +370,7 @@ export const CATALOG = [
     { id: "lanza", name: "Lanza", role: "Artillería", draw: lanza, stats: "Vida 200 · Pesada · Obús 60 explosivo cada 3,5 s, alcance 200, salpicadura 20 · Tierra · 180 hierro, 60 titanio, 40 cobre",
       lv: M("Seis ruedas, palas clavadas atrás y un tubo largo: castiga de lejos, frágil de cerca.", "Autopropulsado 8x8: torreta blindada con cargador automático, tubo más largo con freno de boca y palas reforzadas: alcance 240.", "Sobre orugas, con radar de contrabatería giratorio, láser de puntería, protección activa y módulo de munición guiada: salpicadura 30.") },
     { id: "halconC", name: "Sable", role: "Ataque aire contra tierra", draw: sable1, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
-      lv: M("Cuña corta en terrazas, ranuras de cohetes en los bordes y bahía con 1 bomba.", "Cuña mayor con cuatro baterías de cohetes y aletas en las puntas: daño 30.", "Cuna dorsal con 2 bombas, anillo de salto en la cola y escudo de 60.") },
+      lv: M("Bombardero ancho: una losa pesada llevada de través entre dos motores cilíndricos, bahía con 1 bomba y cohetes en el borde de ataque.", "Más ancho, con cuatro motores cilíndricos, dos bahías con 4 bombas y más cohetes: daño 30.", "Anillo de salto dorsal, cuna con 2 bombas pesadas, bahías llenas y escudo de 60.") },
     { id: "avispa", name: "Estoque", role: "Caza aire contra aire", draw: avispaF1, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
       lv: M("Caza cuchillo: una hoja larga y delgada de gris concreto con dos alas rectas, costura de luz ámbar en el lomo y láseres en las puntas. Caza Vigías y Cargueros.", "Monolito en cuña, armado en terrazas brutalistas como una manta vista desde arriba: la hoja corre como espina, ranuras de cañón en los bordes, escape en rendija y una herradura del anillo de salto abrazando la cola. Velocidad 80.", "La hoja atraviesa un anillo de salto doble que gira en sentidos opuestos; alas plegadas sobre el lomo y, al acelerar, desgarra el espacio dejando una singularidad oscura con estela de humo. Cadencia 0,5 s.") },
   ]},
@@ -771,33 +771,43 @@ function vigia3() {
   return g(s + badge(0, 5.6, 3, .5));
 }
 
-// ---- Sable (air-to-ground): a short terraced wedge with rocket slots and a bomb bay
-const sablePts = (k) => [[0, -22 * k], [14 * k, 9 * k], [10 * k, 15 * k]];
-function sableBase(k, t, slots) {
-  let s = engines(15 * k, 12 * k, 2 + (k > 1.1 ? 1 : 0), 6);
-  s += terr(sablePts(k), TONES.slice(0, t));
-  s += seam(`M${-12 * k},${8.4 * k} L-1,${-18 * k} M${12 * k},${8.4 * k} L1,${-18 * k}`, .28, 2.6) + seam(`M${-8 * k},${13 * k} L${8 * k},${13 * k}`, .25, 3.2);
-  for (const [x, y] of slots) for (const kk of [-1, 1]) s += `<g transform="translate(${kk * x} ${y}) rotate(${kk * -24})"><rect x="-1.9" y="-3.4" width="3.8" height="6.8" rx=".5" fill="#0b0b0a"/>${tubes(-1, -2.2, 2, 3, .5, 2.1, true)}</g>`;
-  s += `<rect x="${-3.4 * k}" y="${1 * k}" width="${6.8 * k}" height="${9 * k}" rx=".6" fill="#141413" stroke="#0b0b0a" stroke-width=".3"/>` + `<g transform="translate(0 ${5.5 * k}) scale(${.42 * k})">${bombs.perforante()}</g>`;
-  s += `<path d="M-.8,${-16 * k} L.8,${-16 * k} L1.2,${-10 * k} L-1.2,${-10 * k} Z" fill="#0b0b0a"/><path d="M-.45,${-15.4 * k} L.45,${-15.4 * k} L.75,${-10.8 * k} L-.75,${-10.8 * k} Z" fill="url(#gx-visor)"/>`;
-  return s + blink(-13.6 * k, 9.6 * k, .9, "gx-red", 1.2) + blink(13.6 * k, 9.6 * k, .9, "gx-green", 1.2);
+// ---- Sable (air-to-ground bomber): never a blade or a wedge, so it can't be mistaken for the Estoque. A wide,
+// heavy slab carried crosswise between cylinder engines (the O'Neill-cylinder idea), bomb-bay doors in its belly
+// line, rocket racks on its leading edge; Mk III gets a single jump ring and a shield
+const slabBody = (w, d) => `<path d="M${-w},${-d * .55} L${-w * .82},${-d} L${w * .82},${-d} L${w},${-d * .55} L${w},${d * .7} L${w * .86},${d} L${-w * .86},${d} L${-w},${d * .7} Z" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".4"/>` +
+  `<path d="M${-w},${-d * .55} L${-w * .82},${-d} L0,${-d} L0,${d} L${-w * .86},${d} L${-w},${d * .7} Z" fill="url(#gx-con)" opacity=".85"/>` +
+  `<rect x="${-w * .78}" y="${-d * .7}" width="${w * 1.56}" height="${d * 1.3}" rx=".6" fill="#a9a59d" opacity=".32" stroke="#1d1c1a" stroke-width=".25"/>`;
+const nacelle = (x, y, len, r) => `<rect x="${x - r}" y="${y - len / 2}" width="${2 * r}" height="${len}" rx="${r}" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".35"/><rect x="${x}" y="${y - len / 2}" width="${r}" height="${len}" rx="${r * .5}" fill="#000" opacity=".25"/>` +
+  [-.3, 0, .3].map((k) => `<rect x="${x - r}" y="${y + k * len - .4}" width="${2 * r}" height=".8" fill="#2b2a27"/>`).join("") + `<ellipse cx="${x}" cy="${y - len / 2 + .6}" rx="${r * .7}" ry=".9" fill="#0b0b0a"/>` + plume(x, y + len / 2, r * .7, 6, .22);
+const bombBay = (w, y, n) => `<rect x="${-w / 2}" y="${y}" width="${w}" height="5" rx=".4" fill="#141413" stroke="#0b0b0a" stroke-width=".3"/>` + Array.from({ length: n }, (_, i) => `<g transform="translate(${-w / 2 + (i + .5) * w / n} ${y + 2.5}) scale(.32)">${bombs.perforante()}</g>`).join("") + `<path d="M${-w / 2},${y + 2.5} H${w / 2}" stroke="#1d1c1a" stroke-width=".3" stroke-dasharray="1 .6"/>`;
+const rackRow = (x0, x1, y) => { let s = ""; for (let x = x0; x <= x1; x += 2.6) s += `<circle cx="${x}" cy="${y}" r=".8" fill="#0d0f13" stroke="#6b5634" stroke-width=".25"/><circle cx="${x}" cy="${y}" r=".35" fill="#ff9f2e"><animate attributeName="opacity" values=".3;1;.3" dur="1.2s" begin="${x * .05}s" repeatCount="indefinite"/></circle>`; return s; };
+const cockpit = (y) => `<path d="M-3,${y} L3,${y} L2.2,${y - 4} L-2.2,${y - 4} Z" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".3"/><path d="M-1.8,${y - .6} L1.8,${y - .6} L1.3,${y - 3.4} L-1.3,${y - 3.4} Z" fill="url(#gx-visor)"/>`;
+function sable1() {
+  let s = shadow("M-18,-8 h36 v16 h-36z", 5, 7, .32);
+  for (const k of [-1, 1]) s += nacelle(k * 15, 1, 16, 3.2);
+  s += slabBody(12.6, 7) + cockpit(-7) + bombBay(12, -1.4, 1) + rackRow(-10, -4, -5) + rackRow(4, 10, -5);
+  s += seam("M-11.6,6 L11.6,6", .3, 2.6) + seam("M-12,-3.6 L-12,4 M12,-3.6 L12,4", .25, 3) + bolts([[-11, 4.6], [11, 4.6]]);
+  return g(s + stencil(0, 5, "S-1", .9) + blink(-18.2, 1, .8, "gx-red", 1.2) + blink(18.2, 1, .8, "gx-green", 1.2));
 }
-function sable1() { return g(shadow("M0,-22 L14,9 L10,16 L-10,16 L-14,9 Z", 5, 7, .32) + sableBase(1, 2, [[7.2, -2]]) + stencil(-7, 6, "S-1", 1)); }
 function sable2() {
-  let s = shadow("M0,-27 L18,11 L13,19 L-13,19 L-18,11 Z", 5, 7, .32) + sableBase(1.25, 3, [[7.6, -5], [11.2, 3.6]]);
-  for (const k of [-1, 1]) s += `<path d="M${k * 15.6},8 L${k * 18.6},11 L${k * 18},16 L${k * 15.4},14 Z" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>` + bolts([[k * 16.8, 12]]);
-  return g(s + stencil(-8.4, 8, "S-2", 1.1) + badge(0, -5, 2, .7));
+  let s = shadow("M-26,-11 h52 v22 h-52z", 5, 7, .32);
+  for (const [x, len] of [[-22, 18], [-16, 20], [16, 20], [22, 18]]) s += nacelle(x, 1.6, len, 3);
+  s += slabBody(13.6, 9) + `<rect x="-19" y="-5" width="38" height="2.6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`;
+  s += cockpit(-9) + bombBay(14, -2.6, 2) + bombBay(14, 3.6, 2) + rackRow(-12, -5, -7) + rackRow(5, 12, -7);
+  s += seam("M-12.6,8 L12.6,8", .3, 2.6) + seam("M-19,-3.7 L19,-3.7", .25, 3) + bolts([[-12, -6], [12, -6], [-12, 7], [12, 7]]);
+  return g(s + stencil(0, 9.6, "S-2", .9) + badge(0, -12.6, 2, .6) + blink(-25.2, 2, .8, "gx-red", 1.2) + blink(25.2, 2, .8, "gx-green", 1.2));
 }
 function sable3() {
-  let s = shadow("M-16,-30 h32 v62 h-32z", 5, 7, .3) + `<g transform="translate(0 24)">${ringD(9.4, 3, "3.4 1.2", 4)}</g>` + sableBase(1.35, 3, [[8, -6], [12, 3.6]]);
-  for (const k of [-1, 1]) s += `<path d="M${k * 16.8},8.6 L${k * 20},12 L${k * 19.4},17.4 L${k * 16.6},15 Z" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`;
-  // dorsal cradle with two heavy bombs
-  s += `<rect x="-5.4" y="-10" width="10.8" height="11" rx=".8" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35"/>` + [-2.6, 2.6].map((x) => `<g transform="translate(${x} -4.6) scale(.5)">${bombs.crater()}</g>`).join("");
-  s += shield(22, 30, 0, 0);
-  return g(s + stencil(-9, 9, "S-3", 1.1) + badge(0, 4, 3, .7));
+  let s = shield(30, 20, 0, 1) + shadow("M-30,-14 h60 v28 h-60z", 5, 7, .32);
+  s += `<g transform="translate(0 1)">${ringD(15, 3.6, "4 1.2", 6)}</g>`;
+  for (const [x, len] of [[-26, 20], [-19, 23], [19, 23], [26, 20]]) s += nacelle(x, 2, len, 3.4);
+  s += slabBody(15, 10) + `<rect x="-22" y="-6" width="44" height="3" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`;
+  s += cockpit(-10) + bombBay(16, -3, 2) + bombBay(16, 4.2, 2);
+  s += `<rect x="-6" y="-9.6" width="12" height="4" rx=".6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>` + [-3, 3].map((x) => `<g transform="translate(${x} -7.6) scale(.42) rotate(90)">${bombs.crater()}</g>`).join("");
+  s += rackRow(-13.6, -7, -8.4) + rackRow(7, 13.6, -8.4) + seam("M-14,9 L14,9", .3, 2.6) + seam("M-22,-4.5 L22,-4.5", .25, 3);
+  return g(s + stencil(0, 10.8, "S-3", .9) + badge(0, -14, 3, .6));
 }
 
-// ---- Carguero (transport): the bread loaf, then a container hauler on a spine with a jump ring
 // ---- Carguero: the same family as the Estoque (a blade prow, brutalist terraces, slit exhaust, the jump ring
 // growing from a horseshoe to a full double ring), stretched into a long monolithic cargo block
 const horseshoe = (cy, r, w) => { const a = .35, A = (rr) => `M${(-rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)} A${rr},${rr} 0 0 0 ${(rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`;
