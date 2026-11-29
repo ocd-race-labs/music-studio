@@ -348,13 +348,13 @@ export const CATALOG = [
     { id: "astillero", name: "Astillero", role: "Fábrica", draw: astilleroM, stats: "Vida 900 · Estructura, blindaje 1 · 300 hierro, 100 cobre · 60 s",
       lv: M("Una bahía de montaje con grúa puente; fabrica una máquina a la vez.", "Segunda bahía: fabrica dos máquinas a la vez.", "Línea automática: cinta y brazos robóticos; tiempos 30 % menores.") },
     { id: "perforadora", name: "Perforadora", role: "Extractor de superficie", draw: perforadoraM, stats: "Vida 220 · Pesada · Hierro, cobre, silicio, titanio · 120 hierro, 40 cobre · 20 s",
-      lv: M("Orugas y broca frontal: 2,2 por segundo.", "Broca templada (anillos ámbar) y faldones de blindaje: 40 % más rápida.", "Triple broca de diamante (puntas celestes): +80 % y vida 300.") },
+      lv: M("Orugas y broca frontal: 2,2 por segundo.", "Doble broca con rociadores, faldones, cinta transportadora a la tolva trasera, jaula antivuelco y barra de luces: 40 % más rápida.", "Cuatro orugas y un tambor de corte ancho con dientes de diamante; cinta central a una tolva grande y cabina enjaulada: +80 % y vida 300.") },
     { id: "taladro", name: "Taladro profundo", role: "Extractor profundo", draw: taladroM, stats: "Vida 300 · Pesada, blindaje 1 · Iridio y plasma · 200 hierro, 60 titanio · 35 s",
-      lv: M("Se ancla con cuatro patas: 0,8 por segundo de iridio o plasma.", "Refrigeración (tubos celestes): +40 %.", "Taladro de plasma (anillo violeta): +90 % y abre vetas profundas nuevas.") },
+      lv: M("Se ancla con cuatro patas: 0,8 por segundo de iridio o plasma.", "Plataforma hexagonal de seis patas, dos torres de enfriamiento y tubos celestes: +40 %.", "Taladro de plasma: seis patas articuladas, núcleo violeta en anillos de contención que giran y aletas de intercambio de calor: +90 % y abre vetas profundas nuevas.") },
     { id: "segadora", name: "Segadora", role: "Cosechador", draw: segadoraM, stats: "Vida 180 · Ligera · Alimentos · 80 hierro, 40 silicio · 18 s",
-      lv: M("Seis ruedas y un cabezal ancho: 2,5 por segundo.", "Cuchillas dobles (segundo cabezal): +40 %.", "Invernadero móvil (cúpula sobre el tanque): +80 %; la parcela crece el doble de rápido.") },
+      lv: M("Seis ruedas y un cabezal ancho: 2,5 por segundo.", "Ocho ruedas, cabezal doble, tanque mayor y brazo de descarga lateral: +40 %.", "Sobre orugas, cabezal triple de titanio e invernadero móvil con cúpula de paneles sobre el cultivo: +80 %; la parcela crece el doble de rápido.") },
     { id: "automata", name: "Autómata", role: "Obrero sin tripulación", draw: automataM, stats: "Vida 120 · Ligera · Construye defensas; 1,2 por segundo · 60 hierro, 20 silicio · 12 s",
-      lv: M("Orugas, cortador de plasma y broca escalonada; construye torretas, muros y minas.", "Servos (pistones ámbar) e impulsores: construye 50 % más rápido, velocidad 20.", "Brazo de reparación (luz verde): repara máquinas a 5 por segundo.") },
+      lv: M("Orugas, cortador de plasma y broca escalonada; construye torretas, muros y minas.", "Faldones, pinza pesada, soplete con manguera, pistones y portaherramientas: construye 50 % más rápido, velocidad 20.", "Cuatro módulos de oruga independientes, casco de titanio y grúa articulada con haz de reparación verde: repara máquinas a 5 por segundo.") },
     { id: "mula", name: "Tolva", role: "Transporte de carga", draw: mulaM, stats: "Vida 260 · Pesada · Carga 40 · 100 hierro, 30 cobre · 15 s",
       lv: M("Camión 6x6 con la carga bajo red.", "Todo terreno profesional: ejes pórtico, cabrestante, barras de roca, snorkel, parrilla con luces y tablas de rescate. Carga 60, vida 340.", "Camión blindado 8x8 antiminas: casco en cuña, jaula de listones, estación de armas remota, lanzahumo y tolva basculante. Carga 100, vida 480.") },
     { id: "halcon", name: "Vigía", role: "Explorador", draw: halconM, stats: "Vida 90 · Ligera, aire · Visión 220 · 60 hierro, 40 silicio, 20 combustible · 15 s",
@@ -1001,6 +1001,133 @@ function bastion3() {
   return g(s + badge(0, 11.4, 3, .8));
 }
 
+/* ================= harvesting evolutions, redrawn ================= */
+const cone = (x, y, len, w, tip = false) => `<path d="M${x - w},${y} L${x},${y - len} L${x + w},${y} Z" fill="url(#${tip ? "gx-ti" : "gx-olive"})" stroke="#1c1f25" stroke-width=".35"/>` + Array.from({ length: 5 }, (_, i) => `<line x1="${x - w * (1 - i * .18)}" y1="${y - 1 - i * len / 6}" x2="${x + w * (1 - i * .18) - .6}" y2="${y - i * len / 6}" stroke="#1c1f25" stroke-width=".45"><animate attributeName="opacity" values="1;.2;1" dur=".3s" begin="${i * .05}s" repeatCount="indefinite"/></line>`).join("") + (tip ? `<path d="M${x - w * .3},${y - len * .78} L${x},${y - len} L${x + w * .3},${y - len * .78} Z" fill="#bff3ff"/>` + glow(x, y - len, 1.3, "gx-cyan", .4) : "");
+const conveyor = (x, y0, y1, w) => `<rect x="${x - w / 2}" y="${y0}" width="${w}" height="${y1 - y0}" rx=".4" fill="#1a1712" stroke="#2b2418" stroke-width=".3"/><line x1="${x}" y1="${y0 + .4}" x2="${x}" y2="${y1 - .4}" stroke="#4b5059" stroke-width="${w - .8}" stroke-dasharray=".6 .8"><animate attributeName="stroke-dashoffset" from="0" to="1.4" dur=".4s" repeatCount="indefinite"/></line>` + Array.from({ length: Math.floor((y1 - y0) / 3) }, (_, i) => `<rect x="${x - w * .28}" y="${y0 + 1 + i * 3}" width="${w * .56}" height="1.2" fill="#b59a68"><animate attributeName="y" values="${y0 + 1 + i * 3};${y0 + 4 + i * 3}" dur=".9s" repeatCount="indefinite"/></rect>`).join("");
+const cabin = (x, y, w, hh) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="1" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".4"/><rect x="${x + .6}" y="${y + .6}" width="${w - 1.2}" height="${hh * .38}" rx=".4" fill="url(#gx-visor)"/><path d="M${x + .6},${y + .6 + hh * .19} h${w - 1.2}" stroke="#1a1712" stroke-width=".2"/>` + Array.from({ length: 3 }, (_, i) => `<path d="M${x + .6 + (i + 1) * (w - 1.2) / 4},${y + .6} v${hh * .38}" stroke="#1a1712" stroke-width=".18"/>`).join("");
+
+// ---- Perforadora
+function perforadora2() {
+  let s = shadow("M-19,-18 h38 v40 h-38z M-10,-36 h20 v18 h-20z", 2.4, 3.4, .45);
+  s += `<path d="M-12,-17 L-20,-46 L-2,-46 L-5,-17 Z M12,-17 L20,-46 L2,-46 L5,-17 Z" fill="url(#gx-beam)" opacity=".7"/>`;
+  s += track(-19, -17, 6, 38, .7) + track(13, -17, 6, 38, .7) + skirt(-20, -12, 2.6, 28) + skirt(17.4, -12, 2.6, 28);
+  s += cone(-5, -18, 17, 4.2) + cone(5, -18, 17, 4.2) + `<rect x="-11" y="-20" width="22" height="3.6" rx=".6" fill="url(#gx-dark)"/>`;
+  for (const x of [-9.6, 9.6]) s += `<circle cx="${x}" cy="-20.6" r=".8" fill="#59d8ff"/><path d="M${x},-21 l${x > 0 ? 2 : -2},-4" stroke="#bff3ff" stroke-width=".3" stroke-dasharray=".4 .4" opacity=".8"/>`;
+  s += hull("M-12,-16 L12,-16 L13,-13 L13,18 L10,21 L-10,21 L-13,18 L-13,-13 Z") + `<rect x="-13" y="-13" width="26" height="2.2" fill="url(#gx-haz)"/>`;
+  s += cabin(-11.4, -10, 9, 9) + rollbar(-11, -11, 9, 3) + lightbar(-11, -17.6, 22, 8);
+  s += conveyor(5, -10, 7, 3.6) + `<rect x="1.4" y="7" width="10.4" height="11" rx=".6" fill="#1a1712" stroke="#2b2418" stroke-width=".35"/>` + heap(1.4, 7, 10.4, 11, ["#d9d4cc", "#c9864f", "#9fb8c8"]);
+  s += plate(-11.4, 2, 10, 13) + vents(-10.6, 3, 8.4, 7, 1.6) + jerry(-12, 16) + bolts([[-12.4, -6], [12.4, -6], [-12.4, 14], [12.4, 14]]) + stencil(-6, 0, "P-2", 1.6) + redPulse(10, 19.6, 1.1);
+  return g(s + badge(-6.4, 16.6, 2, 1));
+}
+function perforadora3() {
+  let s = shadow("M-24,-22 h48 v50 h-48z M-18,-40 h36 v18 h-36z", 2.8, 3.8, .45);
+  s += `<path d="M-16,-22 L-26,-54 L26,-54 L16,-22 Z" fill="url(#gx-beam)" opacity=".5"/>`;
+  s += track(-24, -20, 5, 46, .8) + track(-18.6, -20, 5, 46, .8) + track(13.6, -20, 5, 46, .8) + track(19, -20, 5, 46, .8);
+  // the cutting drum: a wide rotor of teeth across the front, diamond-tipped
+  s += `<rect x="-19" y="-40" width="38" height="11" rx="4" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".5"/>`;
+  s += `<line x1="-18" y1="-34.5" x2="18" y2="-34.5" stroke="#2a2f38" stroke-width="9" stroke-dasharray="1.2 1.6"><animate attributeName="stroke-dashoffset" from="0" to="2.8" dur=".18s" repeatCount="indefinite"/></line>`;
+  for (let x = -17; x <= 17; x += 3.4) s += `<path d="M${x - .8},-40 L${x},-42.4 L${x + .8},-40 Z" fill="#bff3ff"/>`;
+  s += glow(-12, -42, 1.4, "gx-cyan", .3) + glow(12, -42, 1.4, "gx-cyan", .35) + `<rect x="-21" y="-39" width="3" height="9" rx=".8" fill="url(#gx-amber)"/><rect x="18" y="-39" width="3" height="9" rx=".8" fill="url(#gx-amber)"/>`;
+  for (let i = 0; i < 6; i++) s += `<circle cx="${-14 + i * 5.6}" cy="-28" r="1.6" fill="#c9b48a" opacity=".4" filter="url(#gx-blur)"><animate attributeName="r" values="1;3.4;1" dur=".7s" begin="${i * .1}s" repeatCount="indefinite"/></circle>`;
+  s += `<path d="M-13,-28 L13,-28 L13.6,26 L-13.6,26 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/><rect x="-13" y="-28" width="26" height="2" fill="url(#gx-haz)"/>`;
+  s += conveyor(0, -26, 8, 5) + `<rect x="-12" y="8" width="24" height="16" rx=".8" fill="#1a1712" stroke="#2b2418" stroke-width=".4"/>` + heap(-12, 8, 24, 16, ["#d9d4cc", "#c9864f", "#9fb8c8", "#b59a68"]);
+  s += `<g transform="translate(-12.6 -24)">${cabin(0, 0, 8, 10)}</g>` + slats(-13.4, -25, 1.4, 12);
+  for (const [x, y] of [[8, -20], [8, -12]]) s += `<circle cx="${x}" cy="${y}" r="3" fill="#1a1712" stroke="url(#gx-olive)" stroke-width="1"/>` + spin(x, y, `<path d="M${x - 2.4},${y} H${x + 2.4} M${x},${y - 2.4} V${y + 2.4}" stroke="#8a7a58" stroke-width=".6"/>`, .4);
+  s += bolts([[-12.6, -2], [12.6, -2], [-12.8, 22], [12.8, 22]]) + stencil(0, 3, "P-3", 1.8) + redPulse(11, 24.6, 1.2);
+  return g(s + badge(-6, -3, 3, 1));
+}
+
+// ---- Taladro (deep drill)
+function taladro2() {
+  let s = shadow("M-18,-18 h36 v36 h-36z", 2.6, 3.6, .45);
+  for (let i = 0; i < 3; i++) s += `<circle cx="0" cy="0" r="8" fill="none" stroke="#59d8ff" stroke-width=".8"><animate attributeName="r" values="8;36" dur="2.4s" begin="${i * .8}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="2.4s" begin="${i * .8}s" repeatCount="indefinite"/></circle>`;
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6, x = Math.cos(a), y = Math.sin(a); s += `<line x1="${x * 13}" y1="${y * 13}" x2="${x * 27}" y2="${y * 27}" stroke="#2b2418" stroke-width="3.2"/><line x1="${x * 13}" y1="${y * 13}" x2="${x * 27}" y2="${y * 27}" stroke="#9a8a6a" stroke-width="1.4"/><rect x="${x * 27 - 3.4}" y="${y * 27 - 3.4}" width="6.8" height="6.8" rx="1" fill="url(#gx-olive)" stroke="#000" stroke-width=".4"/><rect x="${x * 27 - 1.6}" y="${y * 27 - 1.6}" width="3.2" height="3.2" fill="url(#gx-haz)"/>`; }
+  s += `<path d="M-9,-16 L9,-16 L16,-6 L16,6 L9,16 L-9,16 L-16,6 L-16,-6 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/>`;
+  s += `<rect x="-8" y="-8" width="16" height="16" fill="url(#gx-dark)" stroke="#000" stroke-width=".4"/><path d="M-8,-8 L8,8 M8,-8 L-8,8 M-8,0 H8 M0,-8 V8" stroke="#ff9f2e" stroke-width=".7"/>`;
+  s += `<circle cx="0" cy="0" r="3.4" fill="#0a1a22"/><circle cx="0" cy="0" r="2.6" fill="url(#gx-cyan)"><animate attributeName="r" values="1.8;3.2;1.8" dur=".8s" repeatCount="indefinite"/></circle>`;
+  // two cooling towers and their pipes
+  for (const k of [-1, 1]) s += `<circle cx="${k * 11}" cy="-9" r="3.6" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".4"/><circle cx="${k * 11}" cy="-9" r="2.2" fill="#1a1712"/>` + puff(k * 11, -9, 1.3) + `<path d="M${k * 8},-6 Q${k * 9},-2 ${k * 8},2" fill="none" stroke="#59d8ff" stroke-width=".9"/>`;
+  s += `<g transform="translate(-14 9)">${cabin(0, 0, 9, 5)}</g><rect x="5" y="9" width="9" height="5" rx=".8" fill="url(#gx-dark)"/>${vents(6, 9.6, 7, 3, 1.3)}`;
+  s += sandbags(-10, 16, 7) + bolts([[-14, -4], [14, -4], [-14, 4], [14, 4]]) + stencil(0, 12, "T-2", 1.6) + redPulse(14, 12, 1.1);
+  return g(s + badge(0, -12.4, 2, 1));
+}
+function taladro3() {
+  let s = shadow("M-22,-22 h44 v44 h-44z", 2.8, 3.8, .45);
+  for (let i = 0; i < 3; i++) s += `<circle cx="0" cy="0" r="10" fill="none" stroke="#b57bff" stroke-width="1"><animate attributeName="r" values="10;44" dur="2s" begin="${i * .66}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="2s" begin="${i * .66}s" repeatCount="indefinite"/></circle>`;
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a), y = Math.sin(a); s += `<path d="M${x * 15},${y * 15} L${x * 26 - y * 3},${y * 26 + x * 3} L${x * 32},${y * 32}" fill="none" stroke="#2b2418" stroke-width="3"/><path d="M${x * 15},${y * 15} L${x * 26 - y * 3},${y * 26 + x * 3} L${x * 32},${y * 32}" fill="none" stroke="url(#gx-amber)" stroke-width="1.2"/><circle cx="${x * 32}" cy="${y * 32}" r="3.6" fill="url(#gx-ti)" stroke="#000" stroke-width=".4"/>`; }
+  s += `<path d="M-10,-18 L10,-18 L20,0 L10,18 L-10,18 L-20,0 Z" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".6"/><path d="M-10,-18 L10,-18 L20,0 L-20,0 Z" fill="#fff" opacity=".12"/>`;
+  // heat-exchanger fins round the core
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; s += `<rect x="-1" y="-15.6" width="2" height="4" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".2" transform="rotate(${i * 30})"/>`; }
+  s += glow(0, 0, 12, "gx-violet", 1.2) + spin(0, 0, `<circle r="9" fill="none" stroke="#b57bff" stroke-width="1.2" stroke-dasharray="2 1.4"/>`, 2) + spin(0, 0, `<circle r="6" fill="none" stroke="#e9d6ff" stroke-width=".8" stroke-dasharray="1.4 1"/>`, 1.3).replace('to="360 0 0"', 'to="-360 0 0"');
+  s += `<circle r="3.4" fill="#f3e6ff"><animate attributeName="r" values="2.6;4;2.6" dur=".6s" repeatCount="indefinite"/></circle>`;
+  s += coil(-14, -6, 6, 2) + coil(14, -6, 6, 2) + `<g transform="translate(-6 12.4)">${cabin(0, 0, 12, 5)}</g>`;
+  s += bolts([[-9, -16], [9, -16], [-18, 0], [18, 0]]) + stencil(0, -12, "T-3", 1.6) + redPulse(16, 8, 1.2);
+  return g(s + badge(13, -10, 3, 1));
+}
+
+// ---- Segadora (harvester)
+function segadora2() {
+  let s = shadow("M-28,-28 h56 v14 h-56z M-13,-14 h26 v38 h-26z", 2.4, 3.4, .4);
+  for (const [x, y] of [[-14, -6], [14, -6], [-14, 4], [14, 4], [-14, 14], [14, 14], [-14, 22], [14, 22]]) s += tyre(x, y, 5, 8.4, .45);
+  for (const y of [-27, -20.6]) s += `<rect x="-28" y="${y}" width="56" height="6.4" rx="2" fill="url(#gx-dark)" stroke="#000" stroke-width=".4"/><line x1="-27" y1="${y + 3.2}" x2="27" y2="${y + 3.2}" stroke="#c9d26a" stroke-width="4.4" stroke-dasharray=".8 1.6" opacity=".85"><animate attributeName="stroke-dashoffset" from="0" to="-2.4" dur=".25s" repeatCount="indefinite"/></line>`;
+  s += `<rect x="-29" y="-27.6" width="3" height="14" rx=".8" fill="url(#gx-amber)"/><rect x="26" y="-27.6" width="3" height="14" rx=".8" fill="url(#gx-amber)"/><rect x="-28" y="-27.6" width="56" height="1.6" fill="url(#gx-haz)"/>`;
+  s += hull("M-10,-14 L10,-14 L12,-11 L12,24 L9,27 L-9,27 L-12,24 L-12,-11 Z");
+  s += `<g transform="translate(-6 -12)">${cabin(0, 0, 12, 7)}</g>` + rollbar(-6, -13, 12, 2.6) + lightbar(-8, -15.6, 16, 6);
+  s += `<circle cx="0" cy="9" r="9" fill="#20251a" stroke="url(#gx-olive)" stroke-width="1.6"/><circle cx="0" cy="9" r="7.2" fill="#9fbf4a"/>`;
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 1 + (i % 4) * 1.6; s += `<circle cx="${(Math.cos(a) * r).toFixed(2)}" cy="${(9 + Math.sin(a) * r).toFixed(2)}" r=".6" fill="#e2ec8a"/>`; }
+  // unloading auger swung out to the side
+  s += `<path d="M-9,9 L-24,2" stroke="url(#gx-olive)" stroke-width="2.2" stroke-linecap="round"/><circle cx="-24" cy="2" r="1.6" fill="#9fbf4a" opacity=".8"><animate attributeName="opacity" values="0;.9;0" dur=".6s" repeatCount="indefinite"/></circle>`;
+  s += jerry(-11, 22) + jerry(9, 22) + bolts([[-11, -8], [11, -8], [-11, 20], [11, 20]]) + stencil(0, 23, "S-2", 1.6) + redPulse(10, 25.6, 1.1);
+  return g(s + badge(8, 0, 2, .9));
+}
+function segadora3() {
+  let s = shadow("M-34,-34 h68 v16 h-68z M-16,-18 h32 v46 h-32z", 2.6, 3.6, .4);
+  s += track(-17.6, -16, 5.6, 44, .7) + track(12, -16, 5.6, 44, .7) + skirt(-18.6, -12, 2.6, 34) + skirt(16, -12, 2.6, 34);
+  for (const y of [-34, -27.6, -21.2]) s += `<rect x="-34" y="${y}" width="68" height="6.4" rx="2" fill="url(#gx-ti)" stroke="#000" stroke-width=".4"/><line x1="-33" y1="${y + 3.2}" x2="33" y2="${y + 3.2}" stroke="#c9d26a" stroke-width="4.4" stroke-dasharray=".8 1.6" opacity=".85"><animate attributeName="stroke-dashoffset" from="0" to="-2.4" dur=".2s" repeatCount="indefinite"/></line>`;
+  s += `<rect x="-35" y="-34.6" width="3" height="20" rx=".8" fill="url(#gx-amber)"/><rect x="32" y="-34.6" width="3" height="20" rx=".8" fill="url(#gx-amber)"/>`;
+  s += `<path d="M-12,-15 L12,-15 L13,28 L-13,28 Z" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".5"/>` + `<g transform="translate(-7 -13)">${cabin(0, 0, 14, 7)}</g>`;
+  // the mobile greenhouse: a hex-panelled dome over the crop tank, glowing
+  s += `<circle cx="0" cy="10" r="11.4" fill="#20251a" stroke="url(#gx-olive)" stroke-width="1.4"/><circle cx="0" cy="10" r="10" fill="#7fae3a"/>`;
+  for (let i = 0; i < 18; i++) { const a = i * 2.39, r = 1.4 + (i % 5) * 1.8; s += `<circle cx="${(Math.cos(a) * r).toFixed(2)}" cy="${(10 + Math.sin(a) * r).toFixed(2)}" r=".9" fill="#c9e06a"/>`; }
+  s += `<circle cx="0" cy="10" r="10" fill="url(#gx-glass)" opacity=".3"/>`;
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; s += `<line x1="0" y1="10" x2="${(Math.cos(a) * 10).toFixed(2)}" y2="${(10 + Math.sin(a) * 10).toFixed(2)}" stroke="#bff3ff" stroke-width=".35" opacity=".8"/>`; }
+  s += `<circle cx="0" cy="10" r="5" fill="none" stroke="#bff3ff" stroke-width=".35" opacity=".8"/>` + glow(0, 10, 6, "gx-heal", 2.2);
+  s += `<path d="M-12,10 L-30,4" stroke="url(#gx-olive)" stroke-width="2.4" stroke-linecap="round"/>` + bolts([[-12, -4], [12, -4], [-12, 24], [12, 24]]) + stencil(0, 25.4, "S-3", 1.6) + redPulse(11, 26.6, 1.2);
+  return g(s + badge(9, -6, 3, .9));
+}
+
+// ---- Autómata (unmanned worker)
+function automata2() {
+  let s = shadow("M-10,-7 h20 v16 h-20z", 1.8, 2.4, .5);
+  for (const x of [-10.2, 6.4]) s += `<rect x="${x}" y="-7" width="3.8" height="15" rx="1.3" fill="#1a1712"/><line x1="${x + 1.9}" y1="-6.6" x2="${x + 1.9}" y2="7.6" stroke="#5a5040" stroke-width="3.2" stroke-dasharray=".55 .65"><animate attributeName="stroke-dashoffset" from="0" to="-1.2" dur=".45s" repeatCount="indefinite"/></line>` + skirt(x + (x < 0 ? -.6 : 1.6), -4, 2.8, 9);
+  // right: a heavy gripper claw; left: a welding torch with its hose
+  s += `<path d="M5.4,-3 L7.6,-8.4" stroke="url(#gx-olive)" stroke-width="1.8" stroke-linecap="round"/><path d="M6.4,-9 L8.8,-9 L9.6,-12 L8.6,-11.4 L8,-9.8 L7.2,-9.8 L6.6,-11.4 L5.6,-12 Z" fill="url(#gx-dark)" stroke="#000" stroke-width=".25"/>`;
+  s += `<path d="M-5.4,-3 L-7.4,-8.4" stroke="url(#gx-olive)" stroke-width="1.8" stroke-linecap="round"/><rect x="-8.6" y="-10.6" width="2.4" height="2.8" rx=".4" fill="url(#gx-dark)"/><circle cx="-7.4" cy="-11.4" r="1.8" fill="url(#gx-fire)"><animate attributeName="r" values=".6;2.2;.6" dur=".25s" repeatCount="indefinite"/></circle><path d="M-7,-6 Q-10,-2 -7,3" fill="none" stroke="#2b2418" stroke-width=".5"/>`;
+  for (const x of [-5.6, 5.6]) s += `<rect x="${x - .5}" y="-5" width="1" height="3" rx=".4" fill="url(#gx-amber)"/>`;
+  const body = "M-5.4,-5.4 L5.4,-5.4 L6.2,-3.2 L6.2,6 L4.6,7.6 L-4.6,7.6 L-6.2,6 L-6.2,-3.2 Z";
+  s += `<path d="${body}" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".45"/><path d="M-6.2,-3.2 L-5.4,-5.4 L5.4,-5.4 L6.2,-3.2 Z" fill="#fff" opacity=".18"/>`;
+  s += `<rect x="-3.8" y="2.6" width="7.6" height="4.2" rx=".5" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>${vents(-3.2, 3.1, 6.4, 3, 1.1)}` + rollbar(-4.6, -2.4, 9.2, 2.4);
+  s += `<rect x="-2.4" y="-4.6" width="4.8" height="3.2" rx=".8" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/><rect x="-2" y="-4.2" width="4" height="1" rx=".5" fill="#0b0d11"/><rect x="-1.8" y="-4.1" width="1.2" height=".8" rx=".3" fill="#ff9f2e"><animate attributeName="x" values="-1.8;.6;-1.8" dur="2s" repeatCount="indefinite"/></rect>`;
+  s += `<rect x="4.4" y="-1" width="2" height="5" rx=".3" fill="url(#gx-dark)"/>${[0, 1.6, 3.2].map((d) => `<rect x="4.8" y="${-.4 + d}" width="1.2" height=".9" fill="#8a919c"/>`).join("")}`;
+  for (const x of [-8.3, 8.3]) s += `<ellipse cx="${x}" cy="9.4" rx=".8" ry="1.6" fill="url(#gx-fire)"><animate attributeName="ry" values="1;2;1" dur=".3s" repeatCount="indefinite"/></ellipse>`;
+  s += stencil(0, 1.8, "07", 1.7) + redPulse(4.6, 7, .9);
+  return g(s + badge(-3.2, 5.6, 2, .6));
+}
+function automata3() {
+  let s = shadow("M-12,-9 h24 v20 h-24z", 2, 2.6, .5);
+  // four independent track pods
+  for (const [x, y] of [[-12, -9], [8, -9], [-12, 2], [8, 2]]) s += `<rect x="${x}" y="${y}" width="4" height="8" rx="1.4" fill="#1a1712"/><line x1="${x + 2}" y1="${y + .4}" x2="${x + 2}" y2="${y + 7.6}" stroke="#5a5040" stroke-width="3.4" stroke-dasharray=".55 .65"><animate attributeName="stroke-dashoffset" from="0" to="-1.2" dur=".4s" repeatCount="indefinite"/></line><path d="M${x + (x < 0 ? 4 : 0)},${y + 4} L${x < 0 ? -6 : 6},${y + 4}" stroke="#2b2418" stroke-width="1.2"/>`;
+  const body = "M-6,-7 L6,-7 L7.2,-4 L7.2,7.6 L5.4,9.4 L-5.4,9.4 L-7.2,7.6 L-7.2,-4 Z";
+  s += `<path d="${body}" fill="url(#gx-ti)" stroke="#1c1f25" stroke-width=".45"/><path d="M-7.2,-4 L-6,-7 L6,-7 L7.2,-4 Z" fill="#fff" opacity=".2"/>` + armour([[-6.4, -2, 3, 6], [3.4, -2, 3, 6]], "url(#gx-sand)");
+  // the crane arm: two segments reaching out front, a repair beam at its end
+  s += rot(0, -4, `<path d="M0,-4 L5,-13 L1,-21" fill="none" stroke="#2b2418" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M0,-4 L5,-13 L1,-21" fill="none" stroke="url(#gx-amber)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="-13" r="1.1" fill="url(#gx-dark)"/><rect x="-.4" y="-23.4" width="2.8" height="2.6" rx=".5" fill="url(#gx-dark)"/>${glow(1, -24.6, 2.4, "gx-heal", .6)}<path d="M1,-24 L-2,-31 M1,-24 L4,-31" stroke="#7dffb1" stroke-width=".35" opacity=".8"><animate attributeName="opacity" values=".2;1;.2" dur=".5s" repeatCount="indefinite"/></path>`, -25, 25, 4);
+  s += `<rect x="-2.6" y="-6.4" width="5.2" height="3" rx=".8" fill="#0b0d11"/><rect x="-2.2" y="-5.8" width="4.4" height="1" rx=".5" fill="url(#gx-visor)"/>`;
+  s += `<line x1="-5" y1="6" x2="-5" y2="-2" stroke="#2b2418" stroke-width=".4"/>` + spin(-5, -2.4, `<circle cx="-5" cy="-2.4" r="1.2" fill="url(#gx-sand)" stroke="#2b2418" stroke-width=".25"/><rect x="-5.4" y="-3.8" width=".8" height="1" fill="#1a1712"/>`, 2);
+  s += `<circle cx="2.6" cy="5.6" r="2" fill="#1a1712" stroke="#2dff7a" stroke-width=".5"/><path d="M1.6,5.6 h2 M2.6,4.6 v2" stroke="#2dff7a" stroke-width=".45"/>`;
+  return `<g transform="scale(1.3)">${s + stencil(-2, 7.6, "07", 1.4) + badge(-3, 3.4, 3, .6)}</g>`;
+}
+
 export const LEVEL_DRAW = { mula: { 2: mula2, 3: mula3 }, avispa: { 1: avispaF1, 2: avispaF2, 3: avispaF3 }, bateria: { 2: bateria2, 3: bateria3 },
   halcon: { 1: vigia1, 2: vigia2, 3: vigia3 }, halconC: { 1: sable1, 2: sable2, 3: sable3 }, carguero: { 1: carguero1, 2: carguero2, 3: carguero3 }, arca: { 1: arca1, 2: arca2, 3: arca3 },
-  centinela: { 2: centinela2, 3: centinela3 }, rinoceronte: { 2: ariete2, 3: ariete3 }, lanza: { 2: lanza2, 3: lanza3 }, oruga: { 2: bastion2, 3: bastion3 } };
+  centinela: { 2: centinela2, 3: centinela3 }, rinoceronte: { 2: ariete2, 3: ariete3 }, lanza: { 2: lanza2, 3: lanza3 }, oruga: { 2: bastion2, 3: bastion3 },
+  perforadora: { 2: perforadora2, 3: perforadora3 }, taladro: { 2: taladro2, 3: taladro3 }, segadora: { 2: segadora2, 3: segadora3 }, automata: { 2: automata2, 3: automata3 } };
