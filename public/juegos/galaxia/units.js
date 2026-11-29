@@ -80,7 +80,7 @@ export function arca() {
   return `<g>${s}</g>`;
 }
 
-/* ---------- 2. Halcón: the scout drone ---------- */
+/* ---------- 2. Vigía: the scout drone ---------- */
 export function halcon() {
   const body = "M0,-7 L4,-2 L4,5 L0,8 L-4,5 L-4,-2 Z";
   let s = shadow("M-10,-3 h20 v6 h-20z M0,-7 L4,-2 L4,5 L0,8 L-4,5 L-4,-2 Z", 3, 5, 0.35);
@@ -328,12 +328,12 @@ export function tripulante(c = "#ff9f2e") {
 // the roster, in the game's order, with each machine's size in metres (its widest side)
 export const HUMANS = [
   { id: "arca", name: "Arca", role: "Nave nodriza", job: "Te lleva entre planetas; al aterrizar se convierte en tu base y cuartel.", draw: arca, size: 70 },
-  { id: "halcon", name: "Halcón", role: "Explorador", job: "Dron rápido: vuela sobre la niebla y revela lo que hay.", draw: halcon, size: 28 },
+  { id: "halcon", name: "Vigía", role: "Explorador", job: "Dron rápido: vuela sobre la niebla y revela lo que hay.", draw: halcon, size: 28 },
   { id: "perforadora", name: "Perforadora", role: "Extractor de superficie", job: "Orugas y taladro frontal: trabaja las vetas a flor de tierra.", draw: perforadora, size: 32 },
   { id: "taladro", name: "Taladro sísmico", role: "Extractor profundo", job: "Se ancla con cuatro patas y llega a las vetas profundas.", draw: taladro, size: 50 },
   { id: "segadora", name: "Segadora", role: "Cosechador", job: "Flota sobre los suelos fértiles y cosecha alimentos.", draw: segadora, size: 46 },
   { id: "automata", name: "Autómata", role: "Obrero sin tripulación", job: "Trabaja solo; la radiación no lo afecta.", draw: automata, size: 16 },
-  { id: "mula", name: "Mula", role: "Transporte de carga", job: "Lleva lo extraído de las vetas a la bodega, en cajas por material.", draw: mula, size: 42 },
+  { id: "mula", name: "Tolva", role: "Transporte de carga", job: "Lleva lo extraído de las vetas a la bodega, en cajas por material.", draw: mula, size: 42 },
   { id: "astillero", name: "Astillero", role: "Fábrica", job: "Aquí se fabrican las máquinas; salen por su compuerta.", draw: astillero, size: 70 },
 ];
 
@@ -380,7 +380,7 @@ export const segadoraM = () => military(segadora,
 
 export const mulaM = () => military(() => mulaRugged(["#b59a68", "#c9864f", "#8a7a68"]),
   bolts([[-8, -23], [8, -23], [-8.2, -13], [8.2, -13], [-8.6, 0], [8.6, 0], [-8.8, 12], [8.8, 12]]) + scuffs("M-6,-15 l1.6,-1 M5,-21 l1,1.4 M-8,6 l.6,2 M8.2,14 l-.6,1.6") +
-  stencil(0, -12.9, "MULA 03", 1.3) + stencil(-6.5, 8, "6X6", 1.6, -90) + redPulse(6.4, 21.6, 1.2));
+  stencil(0, -12.9, "TOLVA 03", 1.3) + stencil(-6.5, 8, "6X6", 1.6, -90) + redPulse(6.4, 21.6, 1.2));
 
 export const astilleroM = () => military(astillero,
   sandbags(-36, -34, 21) + sandbags(-38, -30, 19, true) + sandbags(35.6, -30, 19, true) +

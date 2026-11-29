@@ -44,13 +44,13 @@ h1{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:3px;font-size:
 <div class="legend"><span><b>MK II</b> un galón ámbar</span><span><b>MK III</b> dos galones y una estrella celeste</span><span>Celeste: energía y escudos · Violeta: plasma e iridio · Verde: reparación</span></div>
 <div id="list"></div>
 <div class="lbl">Bombas</div>
-<p class="sub">Se fabrican en el Astillero y se cargan en el Halcón de combate (1) o en el Carguero (3).</p>
+<p class="sub">Se fabrican en el Astillero y se cargan en el Sable (1) o en el Carguero (3).</p>
 <div class="bombs" id="bombs"></div>
 </div>
 <svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
 <script type="module">
 import { UNIT_DEFS } from "./units.js?v=14";
-import { WAR_DEFS, CATALOG, BOMBS, bombs, drawLevel } from "./war.js?v=9";
+import { WAR_DEFS, CATALOG, BOMBS, bombs, drawLevel } from "./war.js?v=10";
 document.getElementById("defs").innerHTML = UNIT_DEFS + WAR_DEFS;
 const list = document.getElementById("list");
 const NS = "http://www.w3.org/2000/svg";

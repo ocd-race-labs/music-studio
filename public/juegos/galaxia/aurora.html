@@ -76,8 +76,8 @@ const TYPES = {
   taladro: { n: "Taladro sísmico", role: "Extractor profundo", draw: taladroM, speed: 14, works: ["iridio", "plasma"], rate: 0.8, cost: { hierro: 80, titanio: 20, silicio: 15 }, time: 12 },
   segadora: { n: "Segadora", role: "Cosechador", draw: segadoraM, speed: 22, works: ["alimentos"], rate: 2.5, cost: { hierro: 40, cobre: 30 }, time: 8 },
   automata: { n: "Autómata", role: "Obrero sin tripulación", draw: automataM, speed: 16, works: ["hierro", "cobre", "silicio", "titanio", "combustible"], rate: 1.2, cost: { silicio: 30, titanio: 20, cobre: 20 }, time: 10 },
-  mula: { n: "Mula", role: "Transporte de carga", draw: mulaM, speed: 30, cap: 40, cost: { hierro: 70, cobre: 20 }, time: 9 },
-  halcon: { n: "Halcón", role: "Explorador", draw: halconM, speed: 60, cost: { hierro: 30, cobre: 20 }, time: 6 },
+  mula: { n: "Tolva", role: "Transporte de carga", draw: mulaM, speed: 30, cap: 40, cost: { hierro: 70, cobre: 20 }, time: 9 },
+  halcon: { n: "Vigía", role: "Explorador", draw: halconM, speed: 60, cost: { hierro: 30, cobre: 20 }, time: 6 },
 };
 // small machines are drawn bigger than life so they read on the map
 const BOOST = { automata: 1.9, halcon: 1.7 };
@@ -150,7 +150,7 @@ function tap(x, y) {
     const spot = spotNear(d);
     order(sel, { x: spot[0], y: spot[1] }, d); toast(`${t.n} → ${MAT[d.mat].n}`); return;
   }
-  if (d && sel.type === "mula") { sel.auto = false; sel.pickup = d; order(sel, { x: d.x, y: d.y + d.r * 0.6 }, null); toast(`Mula → recoger ${MAT[d.mat].n.toLowerCase()}`); return; }
+  if (d && sel.type === "mula") { sel.auto = false; sel.pickup = d; order(sel, { x: d.x, y: d.y + d.r * 0.6 }, null); toast(`Tolva → recoger ${MAT[d.mat].n.toLowerCase()}`); return; }
   if (sel.type === "mula") sel.auto = true;
   order(sel, { x, y }, null);
 }
@@ -171,7 +171,7 @@ function panel() {
     p.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => build(b.dataset.b));
     return;
   }
-  if (sel.type === "arca") { p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">Aterrizó y es tu cuartel. Aquí llega todo lo que traen las Mulas.</div>`; return; }
+  if (sel.type === "arca") { p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">Aterrizó y es tu cuartel. Aquí llega todo lo que traen las Tolvas.</div>`; return; }
   const what = sel.state === "moving" ? (sel.job ? `En camino a ${MAT[sel.job.mat].n.toLowerCase()}` : "En camino") : sel.state === "working" ? `Trabajando: ${MAT[sel.job.mat].n.toLowerCase()}` : sel.state === "haul" ? `Llevando ${Math.round(sel.load)} de ${MAT[sel.loadMat].n.toLowerCase()} a la base` : sel.type === "mula" ? (sel.auto ? "Buscando carga" : "Esperando") : "Esperando órdenes";
   const hint = sel.type === "mula" ? "Recoge sola lo que extraen las demás. Toca un depósito para mandarla ahí." : sel.type === "halcon" ? "Toca cualquier lugar para mandarlo a explorar." : `Toca un depósito: ${t.works.map((m) => MAT[m].n.toLowerCase()).join(", ")}.`;
   p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}${sel.load ? ` · carga ${Math.round(sel.load)}/${t.cap}` : ""}</div><div class="h">${hint}</div>`;
