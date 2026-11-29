@@ -101,10 +101,20 @@ const TYPES = {
   perforadora: { n: "Perforadora", role: "Extractor de superficie", draw: mk1("perforadora"), speed: 24, works: ["hierro", "cobre", "silicio", "titanio"], rate: 2.2, cost: { hierro: 60, cobre: 20 }, time: 8 },
   taladro: { n: "Taladro profundo", role: "Extractor profundo", draw: mk1("taladro"), speed: 14, works: ["iridio", "plasma"], rate: 0.8, cost: { hierro: 80, titanio: 20, silicio: 15 }, time: 12 },
   segadora: { n: "Segadora", role: "Cosechador", draw: mk1("segadora"), speed: 22, works: ["alimentos"], rate: 2.5, cost: { hierro: 40, cobre: 30 }, time: 8 },
-  automata: { n: "Autómata", role: "Obrero sin tripulación", draw: mk1("automata"), speed: 16, works: ["hierro", "cobre", "silicio", "titanio", "combustible"], rate: 1.2, cost: { silicio: 30, titanio: 20, cobre: 20 }, time: 10 },
+  automata: { n: "Autómata", role: "Obrero constructor", draw: mk1("automata"), speed: 16, works: ["combustible"], rate: 1.6, builder: true, cost: { silicio: 30, titanio: 20, cobre: 20 }, time: 10 },
   mula: { n: "Tolva", role: "Transporte de carga", draw: mk1("mula"), speed: 30, cap: 40, cost: { hierro: 70, cobre: 20 }, time: 9 },
   halcon: { n: "Vigía", role: "Explorador", draw: mk1("halcon"), speed: 60, cost: { hierro: 30, cobre: 20 }, time: 6 },
+  // what an Autómata builds (r: the space it takes on the ground)
+  torreta: { n: "Torreta", role: "Defensa tierra-tierra", draw: mk1("torreta"), speed: 0, struct: true, r: 13, cost: { hierro: 120, cobre: 40 }, time: 20, note: "Disparará sola a lo que se acerque por tierra." },
+  muro: { n: "Muro", role: "Bloquea el paso", draw: mk1("muro"), speed: 0, struct: true, r: 15, cost: { hierro: 40 }, time: 8, note: "Un tramo de muro." },
+  mina: { n: "Mina", role: "Trampa", draw: mk1("mina"), speed: 0, struct: true, r: 6, cost: { hierro: 30, plasma: 10 }, time: 5, note: "Invisible para el enemigo hasta que la pisa." },
+  bateria: { n: "Batería antiaérea", role: "Defensa tierra-aire", draw: mk1("bateria"), speed: 0, struct: true, r: 13, cost: { hierro: 120, silicio: 60 }, time: 22, note: "Disparará sola a lo que vuele cerca." },
+  escudo: { n: "Generador de escudo", role: "Escudo de fuerza", draw: mk1("escudo"), speed: 0, struct: true, r: 13, cost: { hierro: 150, silicio: 80, iridio: 30 }, time: 30, note: "Cubre con su cúpula todo lo cercano." },
+  laboratorio: { n: "Laboratorio", role: "Investigación (R&D)", draw: mk1("laboratorio"), speed: 0, struct: true, r: 26, cost: { hierro: 250, silicio: 150, iridio: 40 }, time: 45, note: "Aquí se investigarán las mejoras Mk II y Mk III." },
+  habitat: { n: "Hábitat", role: "Tripulación", draw: mk1("habitat"), speed: 0, struct: true, r: 22, cost: { hierro: 150, alimentos: 100 }, time: 30, note: "Más tripulación para una flota mayor." },
 };
+const STRUCTS = ["torreta", "muro", "mina", "bateria", "escudo", "laboratorio", "habitat"];
+let buildMode = null;   // { type, x, y, ok } while placing a building
 // small machines are drawn bigger than life so they read on the map
 const BOOST = { automata: 1.9, halcon: 1.35 };
 const BUILDABLE = ["perforadora", "taladro", "segadora", "automata", "mula", "halcon"];
@@ -120,7 +130,7 @@ const add = (type, x, y, extra = {}) => {
   u.el = document.createElementNS(NS, "g"); u.el.innerHTML = sprite(type); document.getElementById("layer").appendChild(u.el);
   units.push(u); place(u); return u;
 };
-const place = (u) => u.el.setAttribute("transform", `translate(${u.x.toFixed(1)} ${(u.y - (u.type === "halcon" ? 8 : 0)).toFixed(1)}) rotate(${u.a.toFixed(0)}) scale(${K * (BOOST[u.type] || 1)})`);
+const place = (u) => { if (u.isSite) u.el.setAttribute("opacity", u.done ? 1 : (0.35 + 0.5 * u.prog).toFixed(2)); u.el.setAttribute("transform", `translate(${u.x.toFixed(1)} ${(u.y - (u.type === "halcon" ? 8 : 0)).toFixed(1)}) rotate(${u.a.toFixed(0)}) scale(${K * (BOOST[u.type] || 1)})`); };
 let arca, yard;
 
 /* ---------- the ground: painted in tiles, only near where the camera looks ---------- */
@@ -225,18 +235,43 @@ function zoomAt(f, px, py) { const [wx, wy] = toWorld(px, py); cam.z *= f; clamp
 let sel = null;
 let toastT;
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); };
-const unitAt = (x, y) => { let best = null, bd = 1e9; for (const u of units) { const r = u.type === "arca" ? 40 : u.type === "astillero" ? 26 : 13, d = Math.hypot(u.x - x, u.y - y); if (d < r && d < bd) { bd = d; best = u; } } return best; };
+const unitAt = (x, y) => { let best = null, bd = 1e9; for (const u of units) { const r = u.type === "arca" ? 40 : u.type === "astillero" ? 26 : TYPES[u.type].struct ? TYPES[u.type].r + 4 : 13, d = Math.hypot(u.x - x, u.y - y); if (d < r && d < bd) { bd = d; best = u; } } return best; };
 const depoAt = (x, y) => DEPOS.find((d) => d.found && Math.hypot(d.x - x, d.y - y) < d.r + 6 || (d.mat !== "alimentos" && Math.hypot(d.x - 8 - x, d.y - 20 - y) < d.r + 10));
+// can a building stand here? explored, flat, dry, reachable, and not on top of anything
+function canPlace(type, x, y) {
+  const r = TYPES[type].r, k0 = P.at(Math.floor(x / C), Math.floor(y / C));
+  if (k0 < 0 || !P.reach[k0] || !seen[k0]) return false;
+  const L = P.levelAt(k0);
+  for (let dy = -r; dy <= r; dy += 8) for (let dx = -r; dx <= r; dx += 8) { const k = P.at(Math.floor((x + dx) / C), Math.floor((y + dy) / C)); if (k < 0 || !P.passable(k) || P.lv[k] === 9 || P.levelAt(k) !== L || P.ramp[k]) return false; }
+  for (const u of units) { const ur = TYPES[u.type].struct ? TYPES[u.type].r : u.type === "arca" ? 45 : u.type === "astillero" ? 40 : 4; if (Math.hypot(u.x - x, u.y - y) < r + ur + 4) return false; }
+  for (const d of DEPOS) if (Math.hypot(d.x - x, d.y - y) < r + d.r) return false;
+  return true;
+}
+function startSite() {
+  const b = buildMode, t = TYPES[b.type];
+  if (!b.ok) return toast("Ahí no se puede: elige un lugar plano, explorado y despejado");
+  if (!Object.entries(t.cost).every(([m, v]) => store[m] >= v)) return toast("Faltan materiales");
+  for (const [m, v] of Object.entries(t.cost)) store[m] -= v;
+  const s = add(b.type, b.x, b.y, { isSite: true, prog: 0, done: false });
+  buildMode = null; resources(); sendBuilder(sel, s); toast(`${t.n}: obra iniciada`);
+}
+function sendBuilder(u, s) {
+  u.job = null; u.site = s; const a = Math.random() * 6.283, rr = TYPES[s.type].r + 8;
+  if (!go(u, s.x + Math.cos(a) * rr, s.y + Math.sin(a) * rr * 0.8, "toBuild")) { toast("No hay camino hasta la obra"); u.site = null; }
+  panel();
+}
 function tap(x, y) {
+  if (buildMode) { buildMode.x = x; buildMode.y = y; buildMode.ok = canPlace(buildMode.type, x, y); panel(); return; }
+  { const s = unitAt(x, y); if (s && sel && TYPES[sel.type].builder && TYPES[s.type].struct && !s.done) { sendBuilder(sel, s); toast("Autómata → ayudar en la obra"); return; } }
   const u = unitAt(x, y);
   // a tap on a machine selects it, unless a machine is already selected and the tap is meant for a deposit under it
   if (u && u !== sel && (!sel || !TYPES[sel.type].speed || !depoAt(x, y) || Math.hypot(u.x - x, u.y - y) < 8)) { sel = u; panel(); return; }
   if (!sel) { const d = depoAt(x, y); if (d) toast(`${MAT[d.mat].n}${d.deep ? " · veta profunda" : ""}: toca una máquina y luego aquí`); return; }
   const t = TYPES[sel.type];
-  if (!t.speed) { sel = null; panel(); return; }
+  if (!t.speed) { sel = null; buildMode = null; panel(); return; }
   const d = depoAt(x, y);
   if (d && t.works) {
-    if (!t.works.includes(d.mat)) { toast(d.deep ? `${t.n} no llega a la veta profunda: usa un Taladro profundo` : `${t.n} no sirve para ${MAT[d.mat].n.toLowerCase()}`); return; }
+    if (!t.works.includes(d.mat)) { toast(t.builder ? "El Autómata no extrae minerales: usa una Perforadora. Él saca gas de los géiseres y construye." : d.deep ? `${t.n} no llega a la veta profunda: usa un Taladro profundo` : `${t.n} no sirve para ${MAT[d.mat].n.toLowerCase()}`); return; }
     const spot = spotNear(d);
     order(sel, { x: spot[0], y: spot[1] }, d); toast(`${t.n} → ${MAT[d.mat].n}`); return;
   }
@@ -269,6 +304,16 @@ function panel() {
     p.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => build(b.dataset.b));
     return;
   }
+  if (t.struct) {
+    p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${sel.done ? t.note : `En construcción: ${Math.floor(sel.prog * 100)} %`}</div>${sel.done ? "" : `<div class="bar"><i style="width:${sel.prog * 100}%"></i></div><div class="h">Selecciona un Autómata y toca la obra para que ayude.</div>`}`;
+    return;
+  }
+  if (t.builder && buildMode) {
+    const b = buildMode, bt = TYPES[b.type];
+    p.innerHTML = `<div class="r">Construir</div><div class="n">${bt.n}</div><div class="s">${b.x == null ? "Toca en el mapa dónde quieres construir." : b.ok ? "Buen lugar. Confirma o toca otro punto." : "Ahí no se puede: debe ser plano, explorado y despejado."}</div><div class="builds"><button id="okb" ${b.ok ? "" : "disabled"}><b>Construir aquí</b><small>${Object.entries(bt.cost).map(([m, v]) => v + " " + MAT[m].n.toLowerCase()).join(", ")}</small></button><button id="nob"><b>Cancelar</b><small>volver</small></button></div>`;
+    p.querySelector("#okb").onclick = startSite; p.querySelector("#nob").onclick = () => { buildMode = null; panel(); };
+    return;
+  }
   if (sel.type === "arca") { p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">Aterrizó y es tu cuartel. Aquí llega todo lo que traen las Tolvas.</div>`; return; }
   const what = sel.state === "fetch" && sel.pickup ? `Yendo a buscar a ${sel.pickup.name}` : sel.state === "moving" ? (sel.job ? `En camino a ${MAT[sel.job.mat].n.toLowerCase()}` : "En camino") : sel.state === "working" ? `Trabajando: ${MAT[sel.job.mat].n.toLowerCase()}` : sel.state === "haul" ? `Llevando ${Math.round(sel.load)} de ${MAT[sel.loadMat].n.toLowerCase()} a la base` : sel.type === "mula" ? (sel.auto ? "Buscando carga" : "Esperando") : "Esperando órdenes";
   if (sel.type === "mula") {
@@ -277,8 +322,16 @@ function panel() {
     const b = p.querySelector("#auto"); if (b) b.onclick = () => { sel.route = null; sel.auto = true; if (sel.state === "moving") sel.state = "idle"; toast("Tolva en automático"); panel(); };
     return;
   }
+  if (t.builder) {
+    const doing = sel.state === "building" && sel.site ? `Construyendo ${TYPES[sel.site.type].n}: ${Math.floor(sel.site.prog * 100)} %` : sel.state === "toBuild" ? "Yendo a la obra" : what;
+    p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${doing}${sel.state === "working" ? ` · +${(t.rate).toFixed(1).replace(".", ",")} gas/s` : ""}</div><div class="h">Elige qué construir, o toca un géiser para sacar gas.</div>
+      <div class="builds">${STRUCTS.map((k) => { const c = TYPES[k].cost, ok = Object.entries(c).every(([m, v]) => store[m] >= v); return `<button data-s="${k}" ${ok ? "" : "disabled"}><b>${TYPES[k].n}</b><small>${Object.entries(c).map(([m, v]) => v + " " + MAT[m].n.toLowerCase()).join(", ")}</small></button>`; }).join("")}</div>`;
+    p.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { buildMode = { type: b.dataset.s, x: null, y: null, ok: false }; panel(); });
+    return;
+  }
+  const rate = sel.state === "working" && sel.job ? ` · +${(t.rate * (sel.job.rich ? 1.6 : 1)).toFixed(1).replace(".", ",")} ${MAT[sel.job.mat].n.toLowerCase()}/s` : "";
   const hint = sel.type === "halcon" ? "Toca cualquier lugar para mandarlo a explorar." : `Toca un depósito: ${t.works.map((m) => MAT[m].n.toLowerCase()).join(", ")}.`;
-  p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}${sel.load ? ` · carga ${Math.round(sel.load)}/${t.cap}` : ""}</div><div class="h">${hint}</div>`;
+  p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}${rate}</div><div class="h">${hint}</div>`;
 }
 function build(k) {
   const c = TYPES[k].cost;
@@ -298,10 +351,17 @@ const floats = [];
 function step(dt) {
   for (const u of units) {
     const t = TYPES[u.type];
-    if (u.state === "moving" || u.state === "haul" || u.state === "fetch") {
+    if (u.state === "moving" || u.state === "haul" || u.state === "fetch" || u.state === "toBuild") {
       const dx = u.target.x - u.x, dy = u.target.y - u.y, d = Math.hypot(dx, dy), v = t.speed * (u.type === "halcon" ? 2.4 : 1.8) * dt;
       if (d > 0.5) u.a = Math.atan2(dx, -dy) * 180 / Math.PI;
       if (d <= v) { u.x = u.target.x; u.y = u.target.y; if (u.path && u.path.length) u.target = u.path.shift(); else arrive(u); } else { u.x += dx / d * v; u.y += dy / d * v; }
+    } else if (u.state === "building") {
+      const s = u.site;
+      if (!s || s.done) { u.state = "idle"; u.site = null; if (sel === u) panel(); continue; }
+      u.a = Math.atan2(s.x - u.x, -(s.y - u.y)) * 180 / Math.PI;
+      s.prog = Math.min(1, s.prog + dt / TYPES[s.type].time);
+      if (s.prog >= 1) { s.done = true; s.prog = 1; place(s); toast(`${TYPES[s.type].n} terminada`); for (const o of units) if (o.site === s) { o.state = "idle"; o.site = null; } if (sel === s || sel === u) panel(); }
+      else if ((sel === s || sel === u) && Math.random() < 0.1) panel();
     } else if (u.state === "working") {
       u.job.pile = Math.min(400, u.job.pile + t.rate * (u.job.rich ? 1.6 : 1) * dt);
       // turn toward the deposit while working
@@ -325,6 +385,7 @@ function step(dt) {
   if (q) { q.t += dt; if (q.t >= TYPES[q.type].time) { yard.queue.shift(); const u = add(q.type, yard.x, yard.y + 22); u.a = 180; go(u, yard.x + (Math.random() - 0.5) * 60, yard.y + 50, "moving"); if (q.type === "mula") u.auto = true; toast(`${TYPES[q.type].n} lista`); } if (sel === yard) panel(); }
 }
 function arrive(u) {
+  if (u.state === "toBuild") { u.state = u.site && !u.site.done ? "building" : "idle"; if (sel === u) panel(); return; }
   if (u.state === "haul") { // unload at the base
     store[u.loadMat] += u.load; flash[u.loadMat] = performance.now() + 700; floats.push({ x: BASE.x, y: BASE.y - 30, t: 0, txt: `+${Math.round(u.load)} ${MAT[u.loadMat].n}`, c: MAT[u.loadMat].c });
     u.load = 0; u.loadMat = null; u.state = "idle"; resources(); return;
@@ -350,7 +411,17 @@ function draw(dt) {
   for (const d of DEPOS) if (d.pile >= 1) {
     const n = Math.min(6, Math.ceil(d.pile / 15)), bx = d.x + 6, by = d.y + d.r * 0.6;
     for (let i = 0; i < n; i++) under += `<rect x="${bx + (i % 3) * 5 - 7}" y="${by - Math.floor(i / 3) * 4}" width="4.4" height="4.4" fill="${MAT[d.mat].c}" stroke="#000" stroke-width=".5"/>`;
-    over += `<text x="${bx}" y="${by + 11}" text-anchor="middle" font-family="Orbitron,sans-serif" font-size="6.5" font-weight="800" fill="#fff" stroke="#000" stroke-width="1.6" paint-order="stroke">${Math.floor(d.pile)}</text>`;
+    const rt = units.filter((u) => u.job === d && u.state === "working").reduce((a, u) => a + TYPES[u.type].rate * (d.rich ? 1.6 : 1), 0);
+    over += `<text x="${bx}" y="${by + 11}" text-anchor="middle" font-family="Orbitron,sans-serif" font-size="7" font-weight="800" fill="#fff" stroke="#000" stroke-width="1.6" paint-order="stroke">${Math.floor(d.pile)}${rt ? ` +${rt.toFixed(1).replace(".", ",")}/s` : ""}</text>`;
+  }
+  // the building being placed: a ghost, green or red
+  if (buildMode && buildMode.x != null) { const b = buildMode, r = TYPES[b.type].r, c = b.ok ? "#5dff9a" : "#ff4a4a"; under += `<circle cx="${b.x}" cy="${b.y}" r="${r + 4}" fill="${c}" opacity=".18" stroke="${c}" stroke-width="1.4" stroke-dasharray="4 3"/><g opacity=".6" transform="translate(${b.x} ${b.y}) scale(${K})">${sprite(b.type)}</g>`; }
+  // building sites: sparks while someone works, and how far along
+  for (const s of units) if (s.isSite && !s.done) {
+    const r = TYPES[s.type].r, w = Math.max(18, r * 1.6);
+    over += `<rect x="${s.x - w / 2}" y="${s.y - r - 10}" width="${w}" height="3.4" fill="#000" opacity=".7"/><rect x="${s.x - w / 2}" y="${s.y - r - 10}" width="${w * s.prog}" height="3.4" fill="#ff9f2e"/>`;
+    under += `<rect x="${s.x - r - 3}" y="${s.y - r - 3}" width="${2 * r + 6}" height="${2 * r + 6}" fill="none" stroke="#ff9f2e" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>`;
+    if (units.some((o) => o.site === s && o.state === "building")) for (let i = 0; i < 2; i++) over += `<circle cx="${s.x + (Math.random() - 0.5) * r}" cy="${s.y + (Math.random() - 0.5) * r}" r="${1 + Math.random() * 2}" fill="#ffd27a"/>`;
   }
   // order markers: a ring that closes in
   markers = markers.filter((m) => (m.t += dt) < 0.8);
