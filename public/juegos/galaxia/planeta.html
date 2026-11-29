@@ -233,7 +233,7 @@ const blob = (cx, cy, r, R, n = 14, wob = 0.3) => { const p = []; for (let i = 0
     [0, 0.7, 1.4].map((k) => `<circle cx="${x}" cy="${y - 3}" r="6" fill="#ffcf9a" opacity=".5" filter="url(#soft2)"><animate attributeName="cy" values="${y - 3};${y - 60}" dur="2.4s" begin="${d + k}s" repeatCount="indefinite"/><animate attributeName="r" values="5;20" dur="2.4s" begin="${d + k}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".55;0" dur="2.4s" begin="${d + k}s" repeatCount="indefinite"/></circle>`).join(""));
   // food: the fertile valley. A carpet of alien moss and low plants, rosettes of blade leaves, fern trees whose
   // layered fronds catch the light, hanging seed pods that glow, violet blooms; a small spring pond.
-  { const r = rng(41), inV = (x, y, k = 1) => Math.hypot(x - 150, (y - 560) * 1.15) < 165 * k && Math.hypot(x - 410, (y - 480) * 1.2) > 165 && !(x > 270 && y > 520 && y < 640);
+  { const r = rng(41), inV = (x, y, k = 1) => Math.hypot(x - 150, (y - 560) * 1.15) < 165 * k && Math.hypot(x - 410, (y - 480) * 1.2) > 165 && !(x > 270 && y > 520 && y < 640) && Math.hypot(x - 205, (y - 560) * 1.4) > 30;
     // the pond, fed by the river
     s += `<path d="${smooth(blobPts(205, 560, 26, rng(43), 12, 0.25, 0.7))}" fill="#0c2a30" stroke="#3f7a6a" stroke-width="3" stroke-opacity=".6"/><path d="${smooth(blobPts(205, 560, 18, rng(44), 10, 0.2, 0.7))}" fill="#14505a" opacity=".7"/><ellipse cx="200" cy="556" rx="8" ry="2" fill="#bff4ff" opacity=".35"><animate attributeName="opacity" values=".15;.45;.15" dur="3s" repeatCount="indefinite"/></ellipse>`;
     // moss: thousands of tiny tufts in two greens
