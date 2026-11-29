@@ -364,13 +364,13 @@ function highway(g, add, tile, rs, ox, oy, R, own) {
 
 // a big block is cut by a pedestrian passage across its longer side, again and again until each part is a
 // block people can walk around
-function splitBlock(b, R, g) {
-  if (Math.abs(area(b)) < 5200) return [b];
+function splitBlock(b, R, g, min = 5200) {
+  if (Math.abs(area(b)) < min) return [b];
   const xs = b.map((p) => p[0]), ys = b.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
   const strip = w > h ? rect((x0 + x1) / 2 + (R() - 0.5) * w * 0.25 - 4, y0 - 1, 8, h + 2) : rect(x0 - 1, (y0 + y1) / 2 + (R() - 0.5) * h * 0.25 - 4, w + 2, 8);
   for (const p of clip("and", [strip], [b])) g("walk", `<polygon points="${poly(p)}" fill="url(#plaza)"/>`);
-  return clip("diff", [b], [strip]).filter((p) => Math.abs(area(p)) > 300).flatMap((p) => splitBlock(p, R, g));
+  return clip("diff", [b], [strip]).filter((p) => Math.abs(area(p)) > 300).flatMap((p) => splitBlock(p, R, g, min));
 }
 
 // an ordinary block of any shape: buildings along every edge, each facing its street; a courtyard inside
@@ -455,21 +455,21 @@ function downtownBlock(blds, g, add, ox, oy, b, R) {
     let best = 0, ang = 0;
     for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (l > best) { best = l; ang = Math.atan2(c[1] - a[1], c[0] - a[0]); } }
     const cc = centroid(p), size = Math.sqrt(Math.abs(area(p)));
-    const n = size > 80 ? 1 + Math.floor(R() * 3) : size > 50 ? 1 + Math.floor(R() * 2) : 1;
+    const n = size > 110 ? 1 + Math.floor(R() * 2) : 1;
     let k = 0;
     for (let i = 0; i < n; i++) {
       const off = n > 1 ? (i - (n - 1) / 2) * best / n * 0.9 : 0;
       const c = [cc[0] + Math.cos(ang) * off, cc[1] + Math.sin(ang) * off];
-      const room = Math.min(best / n * 0.8, size * 0.8);
+      const room = Math.min(best / n * 0.86, size * 0.86);
       const shape = ["slab", "square", "octa", "stepped", "L", "slender"][Math.floor(R() * 6)];
       const glass = GLASS[Math.floor(R() * GLASS.length)], lc = STRIP[Math.floor(R() * STRIP.length)];
-      const H = 100 + R() * 110;
+      const H = 120 + R() * 130;
       const put = (pts, z, h, extra = {}) => {
         const cl = clip("and", [pts], [p]).filter((x) => Math.abs(area(x)) > 60);
         if (!cl.length) return;
         blds.push({ pts: cl[0].map((q) => [ox + q[0], oy + q[1]]), z, h, down: true, tower: true, glass, lc, key: podY + 0.01 + (k++) * 0.001, s: Math.floor(R() * 1e9), ...extra });
       };
-      const w = Math.max(18, room), d = Math.max(16, Math.min(40, size * 0.5));
+      const w = Math.max(26, room), d = Math.max(24, Math.min(64, size * 0.72));
       if (shape === "slab") put(orientedRect(c, w, d * 0.6, ang), 9, H, { spire: R() < 0.3 });
       else if (shape === "square") put(orientedRect(c, Math.min(w, d), Math.min(w, d), ang), 9, H * 1.1, { spire: R() < 0.3 });
       else if (shape === "octa") put(circle(c, Math.min(w, d) / 2, 8).map((q) => q), 9, H, { spire: R() < 0.6 });

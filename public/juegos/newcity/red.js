@@ -4,10 +4,10 @@
    on every arm, traffic lights where main roads meet, and turns the small left-over triangles into plazas.
    kinds: hwy (elevated urban highway), blvd (boulevard with a planted median), av (avenue), diag (diagonal
    avenue), st (local street), old (old-town lane), ramp (highway ramp), ring (roundabout) */
-import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795909680";
+import { DEFS, car, parked, cityBlock, downtownBlock, splitBlock, drawBuildings, stadium, park, civicBlock } from "./art.js?v=1795910396";
 
-const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 8, old: 4.5, ramp: 7, ring: 15 };
-const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 6, old: 1.5, ramp: 3, ring: 7 };
+const HALF = { hwy: 33, blvd: 26, av: 21, diag: 17, st: 11, old: 4.5, ramp: 7, ring: 15 };
+const WALK = { hwy: 0, blvd: 8, av: 8, diag: 7, st: 7, old: 1.5, ramp: 3, ring: 7 };
 const MAIN = new Set(["blvd", "av", "diag", "ring"]);
 const f = (n) => Math.round(n * 10) / 10;
 const pt = (p) => `${f(p[0])},${f(p[1])}`;
@@ -154,7 +154,7 @@ export function renderNetwork(svg, plan) {
     const use = plan.useAt ? plan.useAt(c) : null;
     if (use === "biz") { if (nearHwy < 60) for (const part of splitBlock(b, Rb, g)) cityBlock(blds, g, add, 0, 0, part, Rb, false, 1.7); else {
       // a district with a star keeps one of its blocks for its landmark tower: the one nearest the star
-      const parts = splitBlock(b, Rb, g), star = starOf.get(b);
+      const parts = splitBlock(b, Rb, g, plan.useAt ? 11000 : 5200), star = starOf.get(b);
       let li = -1;
       if (star) { let best = 1e9; parts.forEach((p, i) => { const q = centroid(p), d = Math.hypot(q[0] - star[0], q[1] - star[1]); if (d < best) { best = d; li = i; } }); }
       parts.forEach((part, i) => { if (i === li) landmark(part); else if (Rb() < 0.72) downtownBlock(blds, g, add, 0, 0, part, Rb); else cityBlock(blds, g, add, 0, 0, part, Rb, false, 2.2); });
@@ -218,7 +218,7 @@ export function renderNetwork(svg, plan) {
       paint([parallel(r.pts, 0.9), parallel(r.pts, -0.9)], `stroke="#d9a93a" stroke-width=".8" opacity=".75"`);
       for (const o of [9, -9]) paint([parallel(r.pts, o)], `stroke="#e8e8ee" stroke-width="1" stroke-dasharray="7 9" opacity=".45"`);
     } else if (k === "st") {
-      paint([r.pts], `stroke="#d9a93a" stroke-width="1" stroke-dasharray="6 8" opacity=".5"`);
+      paint([r.pts], `stroke="#e0b24a" stroke-width="${plan.useAt ? 1.4 : 1}" stroke-dasharray="6 8" opacity="${plan.useAt ? 0.75 : 0.5}"`);
     } else if (k === "ring") {
       paint([r.pts], `stroke="#e8e8ee" stroke-width="1" stroke-dasharray="6 8" opacity=".45"`);
     }
@@ -280,7 +280,7 @@ export function renderNetwork(svg, plan) {
   // light: continuous glow along every street (sodium on small streets, white on main roads), lamps on the kerb
   for (const r of ground) {
     const main = MAIN.has(r.kind), d = pathOf(r.pts);
-    add("glowLow", `<path d="${d}" stroke="${main ? "#ffe2b8" : r.kind === "old" ? "#ffae55" : "#ff9a3c"}" stroke-width="${main ? (plan.useAt ? 44 : 24) : r.kind === "old" ? 8 : 12}" fill="none" opacity="${main ? (plan.useAt ? 0.32 : 0.11) : r.kind === "old" ? 0.1 : plan.useAt ? 0.06 : 0.09}" stroke-linejoin="round"/>`);
+    add("glowLow", `<path d="${d}" stroke="${main ? "#ffe2b8" : r.kind === "old" ? "#ffae55" : "#ff9a3c"}" stroke-width="${main ? (plan.useAt ? 44 : 24) : r.kind === "old" ? 8 : 12}" fill="none" opacity="${main ? (plan.useAt ? 0.32 : 0.11) : r.kind === "old" ? 0.1 : plan.useAt ? 0.1 : 0.09}" stroke-linejoin="round"/>`);
     if (r.kind === "old") add("lines", `<path d="${d}" stroke="#ffbe5c" stroke-width="1.6" fill="none" opacity=".75" stroke-linejoin="round" stroke-linecap="round"/>`);
     const len = lengthOf(r.pts), step = main ? 70 : r.kind === "old" ? 1e9 : 90;
     for (const { a, R: Rs } of step < 1e8 ? slots(r.pts, step, step / 2) : []) {

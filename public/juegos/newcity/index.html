@@ -109,11 +109,11 @@ label.lbl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;
 <div class="actions" id="actions"></div>
 <div id="toast"></div>
 <script type="module">
-import * as G from "../comarca/rules.js?v=1795909680";
-import * as AI from "../comarca/ai.js?v=1795909680";
-import { meepleArt } from "../comarca/art.js?v=1795909680";
-import { tilesToPlan, tileCard, zoneMap, featureShape, TU, M } from "./plan.js?v=1795909680";
-import { renderNetwork } from "./red.js?v=1795909680";
+import * as G from "../comarca/rules.js?v=1795910396";
+import * as AI from "../comarca/ai.js?v=1795910396";
+import { meepleArt } from "../comarca/art.js?v=1795910396";
+import { tilesToPlan, tileCard, zoneMap, featureShape, TU, M } from "./plan.js?v=1795910396";
+import { renderNetwork } from "./red.js?v=1795910396";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -443,7 +443,7 @@ function compSVG(nodes, tiles, color, strong) {
     if (g.poly) s += `<polygon points="${g.poly.map(P).join(" ")}" fill="${color}" fill-opacity="${strong ? 0.34 : 0.26}" stroke="${color}" stroke-width="${strong ? 3.5 : 2.2}" stroke-opacity="${op}" stroke-linejoin="round"/>`;
     else if (g.line) s += `<polyline points="${g.line.map(P).join(" ")}" fill="none" stroke="${color}" stroke-width="${strong ? 9 : 6}" stroke-opacity="${strong ? 0.9 : 0.8}" stroke-linecap="round" stroke-linejoin="round"/>`;
     else if (g.rect) s += `<rect x="${t.x * T + g.rect[0]}" y="${t.y * T + g.rect[1]}" width="${g.rect[2] - g.rect[0]}" height="${g.rect[3] - g.rect[1]}" rx="6" fill="${color}" fill-opacity="${strong ? 0.34 : 0.24}" stroke="${color}" stroke-width="${strong ? 3.5 : 2.2}" stroke-opacity="${op}"/>`;
-    else if (g.dots) for (const p of g.dots) s += `<circle cx="${(t.x * T + p[0]).toFixed(1)}" cy="${(t.y * T + p[1]).toFixed(1)}" r="${strong ? 3.4 : 2}" fill="${color}" fill-opacity="${strong ? 0.9 : 0.42}"/>`;
+    else if (g.dots) for (const p of g.dots) s += `<circle cx="${(t.x * T + p[0]).toFixed(1)}" cy="${(t.y * T + p[1]).toFixed(1)}" r="${strong ? 3.4 : 1.6}" fill="${color}" fill-opacity="${strong ? 0.9 : 0.32}"/>`;
   }
   return `<g pointer-events="none">${s}</g>`;
 }
