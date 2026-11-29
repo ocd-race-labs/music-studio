@@ -326,7 +326,24 @@ export const EVO = {
 
 const inject = (svg, extra) => { const i = svg.lastIndexOf("</g>"); return svg.slice(0, i) + extra + svg.slice(i); };
 // a unit's drawing at an R&D level (1, 2 or 3)
+// Every Mk III wears matte black stealth: hull surfaces (the concrete, sand, olive and plate gradients and any dull or
+// muted colour) go near-black by their lightness; bright saturated lights (fire, amber, cyan, signal lamps) stay, dimmed
+const SURF = /url\(#gx-(con2|hull2|dark|obsid)\)/g, SURF_L = /url\(#gx-(con|hull|sand|olive|plate|ti|ivory|wing)\)/g;
+const darkHex = (h, edge) => {
+  const x = h.length === 4 ? h.slice(1).split("").map((c) => parseInt(c + c, 16)) : [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mx = Math.max(...x) / 255, mn = Math.min(...x) / 255, sat = mx ? (mx - mn) / mx : 0;
+  if (sat >= .6 || (sat >= .45 && mx >= .85)) return h;
+  const v = Math.round(((edge ? .24 : .09) + ((mx + mn) / 2) * (edge ? .14 : .22)) * 255).toString(16).padStart(2, "0");
+  return "#" + v + v + v;
+};
+export const stealth = (svg) => svg.replace(SURF, "#1a1a1a").replace(SURF_L, "#2e2e2e")
+  .replace(/(fill|stroke|stop-color)="(#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)"/g, (m, a, h) => `${a}="${darkHex(h, a === "stroke")}"`)
+  .replace(/values="\.45;1;\.45"/g, 'values=".15;.45;.15"');
 export function drawLevel(u, lvl = 1) {
+  if (lvl === 3) return stealth(drawLevel0(u, 3));
+  return drawLevel0(u, lvl);
+}
+function drawLevel0(u, lvl) {
   const own = LEVEL_DRAW[u.id] && LEVEL_DRAW[u.id][lvl];
   if (own) return own();
   let s = u.draw();
@@ -370,7 +387,7 @@ export const CATALOG = [
     { id: "lanza", name: "Tunnel", role: "Artillería", draw: lanza, stats: "Vida 200 · Pesada · Obús 60 explosivo cada 3,5 s, alcance 200, salpicadura 20 · Tierra · 180 hierro, 60 titanio, 40 cobre",
       lv: M("Seis ruedas, palas clavadas atrás y un tubo largo: castiga de lejos, frágil de cerca.", "Autopropulsado 8x8: torreta blindada con cargador automático, tubo más largo con freno de boca y palas reforzadas: alcance 240.", "Sobre orugas, con radar de contrabatería giratorio, láser de puntería, protección activa y módulo de munición guiada: salpicadura 30.") },
     { id: "halconC", name: "Qubit", role: "Ataque aire contra tierra", draw: sable1, stats: "Vida 150 · Ligera, aire · Escudo 30 · Cohetes 24 explosivo cada 1,5 s, alcance 70 · 120 hierro, 60 silicio, 40 combustible",
-      lv: M("Bombardero ancho: una losa pesada llevada de través entre dos motores cilíndricos, bahía con 1 bomba y cohetes en el borde de ataque.", "Más ancho, con cuatro motores cilíndricos, dos bahías con 4 bombas y más cohetes: daño 30.", "Anillo de salto dorsal, cuna con 2 bombas pesadas, bahías llenas y escudo de 60.") },
+      lv: M("Cubo macizo en terrazas con su núcleo de Bloch al centro (una esfera con la flecha de estado girando), dos motores cilíndricos, 1 bomba y cohetes en el borde de ataque.", "Más ancho, con cuatro motores, un anillo de salto completo y 2 bombas: daño 30.", "Negro mate stealth, anillo de salto doble, cuatro motores pesados, 3 bombas y escudo de 60.") },
     { id: "avispa", name: "Photon", role: "Caza aire contra aire", draw: avispaF1, stats: "Vida 130 · Ligera, aire · Escudo 40 · Láser 14 energía cada 0,8 s, alcance 90 · Aire · 100 hierro, 60 silicio, 20 iridio",
       lv: M("Cuña triangular pequeña en dos terrazas, costura de luz en el lomo, ranuras de cañón y dos propulsores. Caza Oracles y Teleporters.", "Cuña mayor en tres terrazas brutalistas, la hoja como espina, ranuras de cañón y un anillo de salto completo girando alrededor de la cola. Velocidad 80.", "Cuña azul, alargada y afilada, sobre un anillo de salto doble contrarrotante; bloque de propulsión pesado con cinco toberas, lanza al frente y, al acelerar, desgarra el espacio. Cadencia 0,5 s.") },
   ]},
@@ -792,30 +809,49 @@ const nacelle = (x, y, len, r) => `<rect x="${x - r}" y="${y - len / 2}" width="
 const bombBay = (w, y, n) => `<rect x="${-w / 2}" y="${y}" width="${w}" height="5" rx=".4" fill="#141413" stroke="#0b0b0a" stroke-width=".3"/>` + Array.from({ length: n }, (_, i) => `<g transform="translate(${-w / 2 + (i + .5) * w / n} ${y + 2.5}) scale(.32)">${bombs.perforante()}</g>`).join("") + `<path d="M${-w / 2},${y + 2.5} H${w / 2}" stroke="#1d1c1a" stroke-width=".3" stroke-dasharray="1 .6"/>`;
 const rackRow = (x0, x1, y) => { let s = ""; for (let x = x0; x <= x1; x += 2.6) s += `<circle cx="${x}" cy="${y}" r=".8" fill="#0d0f13" stroke="#6b5634" stroke-width=".25"/><circle cx="${x}" cy="${y}" r=".35" fill="#ff9f2e"><animate attributeName="opacity" values=".3;1;.3" dur="1.2s" begin="${x * .05}s" repeatCount="indefinite"/></circle>`; return s; };
 const cockpit = (y) => `<path d="M-3,${y} L3,${y} L2.2,${y - 4} L-2.2,${y - 4} Z" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".3"/><path d="M-1.8,${y - .6} L1.8,${y - .6} L1.3,${y - 3.4} L-1.3,${y - 3.4} Z" fill="url(#gx-visor)"/>`;
+// Qubit: a bulky terraced cube (a qubit is the cube of quantum computing) with its Bloch sphere as a glowing core:
+// a ball with an equator and a state arrow that keeps turning. Mk I has no ring, Mk II one, Mk III two, like the Photon;
+// Mk III goes matte black stealth, never another hue (violets belong to another civilization)
+const QV = [["#262626", "#141414"], ["#2d2d2d", "#181818"], ["#343434", "#1d1d1d"]];
+const qcube = (w, tones = TONES) => tones.map(([l, r], t) => {
+  const k = w * (1 - t * .17), c = k * .22, oy = t * 1.1;
+  const half = (q) => `M0,${-k + oy} L${q * (k - c)},${-k + oy} L${q * k},${-k + c + oy} L${q * k},${k - c + oy} L${q * (k - c)},${k + oy} L0,${k + oy} Z`;
+  return `<path d="${half(-1)}" fill="${l}" stroke="#1d1c1a" stroke-width=".35" stroke-linejoin="round"/><path d="${half(1)}" fill="${r}" stroke="#1d1c1a" stroke-width=".35" stroke-linejoin="round"/>`;
+}).join("");
+const bloch = (y, r, col = "#7fd8ff") => `<circle cx="0" cy="${y}" r="${r + .9}" fill="#0b0b0a" stroke="#1d1c1a" stroke-width=".3"/><circle cx="0" cy="${y}" r="${r}" fill="url(#gx-ion)" opacity=".55"><animate attributeName="opacity" values=".35;.75;.35" dur="1.6s" repeatCount="indefinite"/></circle>` +
+  `<ellipse cx="0" cy="${y}" rx="${r}" ry="${r * .34}" fill="none" stroke="${col}" stroke-width=".25" opacity=".9"/><circle cx="0" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width=".3"/>` +
+  `<g transform="translate(0 ${y})">${spin(0, 0, `<line x1="0" y1="0" x2="${r * .55}" y2="${-r * .78}" stroke="#fff6d8" stroke-width=".45" stroke-linecap="round"/><circle cx="${r * .55}" cy="${-r * .78}" r=".7" fill="#fff6d8"/>`, 3.2)}</g><circle cx="0" cy="${y}" r=".55" fill="#fff6d8"/>`;
+const qseam = (d, w, dur, col) => seam(d, w, dur).replace('stroke="#ffb347"', `stroke="${col}"`);
+function qubitBody(w, lvl) {
+  const col = "#ffb347", k = w * .66;
+  let s = qcube(w, lvl === 3 ? QV : TONES);
+  s += qseam(`M${-k},${-k + 2} L${-k},${k} M${k},${-k + 2} L${k},${k} M${-k + 2},${k + 1.6} L${k - 2},${k + 1.6}`, .3, 2.6, col);
+  s += cockpit(-w + 4.4) + bloch(-1, w * .3);
+  const n = lvl, bw = w * 1.1;
+  s += bombBay(bw, w * .42, n);
+  s += rackRow(-w + 2.4, -w * .45, -w + 2.2) + rackRow(w * .45, w - 2.4, -w + 2.2);
+  return s + bolts([[-w + 1.6, -w + 1.6], [w - 1.6, -w + 1.6], [-w + 1.6, w - 1.6], [w - 1.6, w - 1.6]]);
+}
 function sable1() {
-  let s = shadow("M-18,-8 h36 v16 h-36z", 5, 7, .32);
-  for (const k of [-1, 1]) s += nacelle(k * 15, 1, 16, 3.2);
-  s += slabBody(12.6, 7) + cockpit(-7) + bombBay(12, -1.4, 1) + rackRow(-10, -4, -5) + rackRow(4, 10, -5);
-  s += seam("M-11.6,6 L11.6,6", .3, 2.6) + seam("M-12,-3.6 L-12,4 M12,-3.6 L12,4", .25, 3) + bolts([[-11, 4.6], [11, 4.6]]);
-  return g(s + stencil(0, 5, "S-1", .9) + blink(-18.2, 1, .8, "gx-red", 1.2) + blink(18.2, 1, .8, "gx-green", 1.2));
+  let s = shadow("M-19,-11 h38 v22 h-38z", 5, 7, .32);
+  for (const k of [-1, 1]) s += nacelle(k * 14.4, 1, 18, 3.2);
+  s += qubitBody(11, 1);
+  return g(s + stencil(0, 10.4, "Q-1", .9) + blink(-17.8, 1, .8, "gx-red", 1.2) + blink(17.8, 1, .8, "gx-green", 1.2));
 }
 function sable2() {
-  let s = shadow("M-26,-11 h52 v22 h-52z", 5, 7, .32);
-  for (const [x, len] of [[-22, 18], [-16, 20], [16, 20], [22, 18]]) s += nacelle(x, 1.6, len, 3);
-  s += slabBody(13.6, 9) + `<rect x="-19" y="-5" width="38" height="2.6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`;
-  s += cockpit(-9) + bombBay(14, -2.6, 2) + bombBay(14, 3.6, 2) + rackRow(-12, -5, -7) + rackRow(5, 12, -7);
-  s += seam("M-12.6,8 L12.6,8", .3, 2.6) + seam("M-19,-3.7 L19,-3.7", .25, 3) + bolts([[-12, -6], [12, -6], [-12, 7], [12, 7]]);
-  return g(s + stencil(0, 9.6, "S-2", .9) + badge(0, -12.6, 2, .6) + blink(-25.2, 2, .8, "gx-red", 1.2) + blink(25.2, 2, .8, "gx-green", 1.2));
+  let s = shadow("M-26,-14 h52 v30 h-52z", 5, 7, .32);
+  s += `<g transform="translate(0 1)"><circle r="23" fill="url(#gx-ion)" opacity=".08"/>${spin(0, 0, ringS(20.6, 3.8, "5 1.4"), 8)}</g>`;
+  for (const [x, len] of [[-22.6, 18], [-16.6, 22], [16.6, 22], [22.6, 18]]) s += nacelle(x, 2, len, 3);
+  s += qubitBody(13, 2);
+  return g(s + stencil(0, 12.6, "Q-2", .9) + badge(0, -15.6, 2, .6) + blink(-25.8, 2, .8, "gx-red", 1.2) + blink(25.8, 2, .8, "gx-green", 1.2));
 }
 function sable3() {
-  let s = shield(30, 20, 0, 1) + shadow("M-30,-14 h60 v28 h-60z", 5, 7, .32);
-  s += `<g transform="translate(0 1)">${ringD(15, 3.6, "4 1.2", 6)}</g>`;
-  for (const [x, len] of [[-26, 20], [-19, 23], [19, 23], [26, 20]]) s += nacelle(x, 2, len, 3.4);
-  s += slabBody(15, 10) + `<rect x="-22" y="-6" width="44" height="3" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`;
-  s += cockpit(-10) + bombBay(16, -3, 2) + bombBay(16, 4.2, 2);
-  s += `<rect x="-6" y="-9.6" width="12" height="4" rx=".6" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>` + [-3, 3].map((x) => `<g transform="translate(${x} -7.6) scale(.42) rotate(90)">${bombs.crater()}</g>`).join("");
-  s += rackRow(-13.6, -7, -8.4) + rackRow(7, 13.6, -8.4) + seam("M-14,9 L14,9", .3, 2.6) + seam("M-22,-4.5 L22,-4.5", .25, 3);
-  return g(s + stencil(0, 10.8, "S-3", .9) + badge(0, -14, 3, .6));
+  const ringV = ringS;
+  let s = shadow("M-31,-17 h62 v36 h-62z", 5, 7, .4);
+  s += `<g transform="translate(0 1)"><circle r="29" fill="url(#gx-ion)" opacity=".1"/>${spin(0, 0, ringV(26, 4.6, "6 1.6"), 10)}${spin(0, 0, ringV(20.4, 3.4, "4 1.2"), 7).replace('to="360 0 0"', 'to="-360 0 0"')}</g>`;
+  for (const [x, len] of [[-27, 22], [-20, 26], [20, 26], [27, 22]]) s += nacelle(x, 2.4, len, 3.6);
+  s += qubitBody(15.4, 3);
+  return g(`<g transform="scale(1.15)">${s + stencil(0, 14.6, "Q-3", .9) + badge(0, -18, 3, .6)}</g>`);
 }
 
 // ---- Teleporter: the same family as the Photon (a blade prow, brutalist terraces, slit exhaust, the jump ring
