@@ -176,3 +176,20 @@ header{background:${hexA(d, 0.92)}!important}`;
   applyBg();
   window.Perfil = { open, turn, test: alertNow, get: () => Object.assign({}, P) };
 })();
+
+/* The back arrow (‹) inside a game: from a table or a game in progress it goes to that game's lobby (where you
+   start, resume, join or close tables); only from the lobby itself does it go to the menu of all games. */
+(function () {
+  "use strict";
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("#back");
+    if (!a) return;
+    var inTable = /(^#|&)c=/.test(location.hash);
+    var lobby = document.querySelector("#nm") && !inTable;
+    if (lobby || !document.querySelector("#nm, #app")) return;
+    e.preventDefault();
+    var m = location.hash.match(/anfitrion=[A-Za-z0-9_-]{8,64}/);
+    history.replaceState(null, "", location.pathname + location.search + (m ? "#" + m[0] : ""));
+    location.reload();
+  }, true);
+})();
