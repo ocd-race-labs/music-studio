@@ -10,8 +10,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Chakra Petch',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #stage{position:fixed;inset:0;touch-action:none;overflow:hidden;background:#05060a}
-#world{position:absolute;left:0;top:0;width:800px;height:1000px;transform-origin:0 0}
-#world canvas,#world svg{position:absolute;left:0;top:0;width:800px;height:1000px}
+#world{position:absolute;left:0;top:0;width:4000px;height:5000px;transform-origin:0 0}
+#tiles canvas{position:absolute;width:501px;height:501px}
+#world>svg,#fog{position:absolute;left:0;top:0;width:4000px;height:5000px}
+#fog{image-rendering:auto;pointer-events:none}
+#mini{position:fixed;left:8px;top:calc(84px + env(safe-area-inset-top));z-index:5;width:96px;height:120px;box-shadow:0 0 0 1px rgba(255,159,46,.5),0 4px 14px rgba(0,0,0,.6);background:#05060a}
 /* HUD */
 .hud{position:fixed;left:0;right:0;top:0;z-index:5;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:linear-gradient(rgba(5,6,10,.92),rgba(5,6,10,.6));display:flex;flex-direction:column;gap:5px;pointer-events:none}
 .hud .row{display:flex;align-items:center;gap:8px}
@@ -42,14 +45,17 @@ html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Cha
 </style>
 </head>
 <body>
-<div id="stage"><div id="world"><canvas id="ground" width="1600" height="2000"></canvas><svg id="units" viewBox="0 0 800 1000" xmlns="http://www.w3.org/2000/svg"><defs id="udefs"></defs><g id="under"></g><g id="layer"></g><g id="over"></g></svg></div></div>
+<div id="stage"><div id="world"><div id="tiles"></div><svg id="depo" viewBox="0 0 4000 5000" xmlns="http://www.w3.org/2000/svg"><defs id="ddefs"></defs><g id="dlayer"></g></svg><canvas id="fog" width="200" height="250"></canvas><svg id="units" viewBox="0 0 4000 5000" xmlns="http://www.w3.org/2000/svg"><defs id="udefs"></defs><g id="under"></g><g id="layer"></g><g id="over"></g></svg></div></div>
+<canvas id="mini" width="96" height="120"></canvas>
 <div class="hud"><div class="row"><a href="./" aria-label="Volver">‹</a><span class="t">AURORA</span><span style="flex:1"></span><span style="font-size:10px;letter-spacing:2px;color:#59d8ff">PRUEBA · MUY FÁCIL</span></div><div class="res" id="res"></div></div>
 <div class="zoom"><button id="zin">+</button><button id="zout">−</button></div>
 <div class="panel" id="panel"></div>
 <div id="toast"></div>
-<div id="loading">ATERRIZANDO EN AURORA…</div>
+<div id="loading">GENERANDO AURORA…</div>
 <script type="module">
-import { auroraSurface } from "./aurora-map.js?v=1";
+import { W, H, C, GW, GH, T, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=1";
+import { COLMENA_DEFS, criadero } from "./colmena.js?v=4";
+const P = makePlanet(11);
 import { UNIT_DEFS } from "./units.js?v=14";
 import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=17";
 // every machine is drawn from its R&D sheet, at level Mk I
@@ -57,7 +63,7 @@ const SHEET = Object.fromEntries(CATALOG.flatMap((g) => g.units).map((u) => [u.i
 const mk1 = (id) => () => drawLevel(SHEET[id], 1);
 const $ = (s) => document.querySelector(s);
 const K = 0.75;                  // map units per metre of machine
-const BASE = { x: 410, y: 480 };
+const BASE = P.base;
 
 /* ---------- what there is ---------- */
 const MAT = {
@@ -65,14 +71,10 @@ const MAT = {
   iridio: { n: "Iridio", c: "#a879ff" }, plasma: { n: "Plasma", c: "#ffcf6b" }, alimentos: { n: "Alimentos", c: "#7fe36a" }, combustible: { n: "Combust.", c: "#ff9f2e" },
 };
 const store = { hierro: 500, cobre: 300, silicio: 150, titanio: 100, iridio: 20, plasma: 0, alimentos: 300, combustible: 200 };
-// the deposits on the map (where they are drawn), each with what can work it
-const DEPOS = [
-  { id: "fe1", mat: "hierro", x: 330, y: 405, r: 38 }, { id: "fe2", mat: "hierro", x: 500, y: 560, r: 38 }, { id: "cu", mat: "cobre", x: 470, y: 372, r: 32 },
-  { id: "ti", mat: "titanio", x: 540, y: 175, r: 40 }, { id: "si", mat: "silicio", x: 450, y: 860, r: 40 }, { id: "ir", mat: "iridio", x: 560, y: 470, r: 26, deep: true },
-  { id: "pl", mat: "plasma", x: 660, y: 702, r: 24, deep: true }, { id: "g1", mat: "combustible", x: 640, y: 880, r: 16 }, { id: "g2", mat: "combustible", x: 722, y: 905, r: 16 },
-  { id: "g3", mat: "combustible", x: 760, y: 770, r: 16 }, { id: "food", mat: "alimentos", x: 150, y: 560, r: 120 },
-].map((d) => ({ ...d, pile: 0 }));
-for (const d of DEPOS) { const same = DEPOS.filter((e) => e.mat === d.mat); d.name = MAT[d.mat].n + (same.length > 1 ? " " + (same.indexOf(d) + 1) : ""); }
+// the deposits: placed by the planet generator; hidden until something of ours has seen them
+const DEPOS = P.deposits.map((d) => ({ ...d, found: false }));
+for (const d of DEPOS) { const same = DEPOS.filter((e) => e.mat === d.mat); d.name = MAT[d.mat].n + (same.length > 1 ? " " + (same.indexOf(d) + 1) : "") + (d.rich ? " (rica)" : ""); }
+const NESTS = P.nests.map((n) => ({ ...n, found: false }));
 // the machines: how they look, how fast they go, what they can work and how fast
 const TYPES = {
   arca: { n: "Arca", role: "Nave nodriza · tu base", draw: mk1("arca"), speed: 0 },
@@ -102,21 +104,85 @@ const add = (type, x, y, extra = {}) => {
 const place = (u) => u.el.setAttribute("transform", `translate(${u.x.toFixed(1)} ${(u.y - (u.type === "halcon" ? 8 : 0)).toFixed(1)}) rotate(${u.a.toFixed(0)}) scale(${K * (BOOST[u.type] || 1)})`);
 let arca, yard;
 
-/* ---------- the ground: drawn once into a picture ---------- */
-async function drawGround() {
-  const src = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2000" viewBox="0 0 800 1000">${auroraSurface({ labels: false })}</svg>`;
-  const url = URL.createObjectURL(new Blob([src], { type: "image/svg+xml" }));
-  const img = new Image(); img.src = url;
-  await img.decode();
-  $("#ground").getContext("2d").drawImage(img, 0, 0, 1600, 2000);
-  URL.revokeObjectURL(url);
+/* ---------- the ground: painted in tiles, only near where the camera looks ---------- */
+const PS = Math.min(1.3, 0.8 * (devicePixelRatio || 1));
+const tiles = new Map(); let tileQ = [];
+function wantTiles() {
+  const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(innerWidth, innerHeight), want = [];
+  for (let ty = Math.max(0, Math.floor(y0 / T) - 1); ty <= Math.min(H / T - 1, Math.floor(y1 / T) + 1); ty++) for (let tx = Math.max(0, Math.floor(x0 / T) - 1); tx <= Math.min(W / T - 1, Math.floor(x1 / T) + 1); tx++) want.push(tx + "," + ty);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  tileQ = want.filter((k) => !tiles.has(k)).sort((a, b) => { const [ax, ay] = a.split(",").map(Number), [bx, by] = b.split(",").map(Number); return Math.hypot(ax * T + 250 - cx, ay * T + 250 - cy) - Math.hypot(bx * T + 250 - cx, by * T + 250 - cy); });
+  // forget tiles far away, so memory stays small
+  if (tiles.size > 28) for (const [k, cv] of tiles) if (!want.includes(k)) { cv.remove(); tiles.delete(k); if (tiles.size <= 22) break; }
 }
+function paintOne() {
+  const k = tileQ.shift(); if (!k || tiles.has(k)) return;
+  const [tx, ty] = k.split(",").map(Number), cv = renderTile(P, tx, ty, PS);
+  cv.style.left = tx * T + "px"; cv.style.top = ty * T + "px"; $("#tiles").appendChild(cv); tiles.set(k, cv);
+}
+
+/* ---------- fog: what we have not seen ---------- */
+const seen = new Uint8Array(GW * GH), fogC = $("#fog"), fogX = fogC.getContext("2d"), fogImg = fogX.createImageData(GW, GH);
+for (let k = 0; k < GW * GH; k++) { fogImg.data[k * 4 + 3] = 238; fogImg.data[k * 4] = 6; fogImg.data[k * 4 + 1] = 7; fogImg.data[k * 4 + 2] = 12; }
+let fogDirty = true;
+function reveal(x, y, r) {
+  const i0 = Math.max(0, Math.floor((x - r) / C)), i1 = Math.min(GW - 1, Math.floor((x + r) / C)), j0 = Math.max(0, Math.floor((y - r) / C)), j1 = Math.min(GH - 1, Math.floor((y + r) / C));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * GW + i; if (seen[k]) continue; const d = Math.hypot(i * C + 10 - x, j * C + 10 - y); if (d < r) { seen[k] = 1; fogImg.data[k * 4 + 3] = 0; fogDirty = true; } }
+}
+const VISION = { arca: 520, astillero: 260, halcon: 330 };
+function updateFog() {
+  for (const u of units) reveal(u.x, u.y, VISION[u.type] || 170);
+  if (!fogDirty) return; fogDirty = false; fogX.putImageData(fogImg, 0, 0);
+  for (const d of DEPOS) if (!d.found && seen[Math.floor(d.y / C) * GW + Math.floor(d.x / C)]) { d.found = true; drawDepo(d); if (performance.now() > 4000) toast(`Descubriste ${d.name}${d.deep ? " · veta profunda" : ""}`); }
+  for (const n of NESTS) if (!n.found && seen[Math.floor(n.y / C) * GW + Math.floor(n.x / C)]) { n.found = true; $("#dlayer").insertAdjacentHTML("beforeend", `<g transform="translate(${n.x} ${n.y}) scale(1.6)">${criadero()}</g>`); toast("Un nido salvaje de La Colmena"); }
+}
+
+/* ---------- deposits drawn as crystal fields (faces lit from the top left) ---------- */
+const FACE = { hierro: ["#f4f2ee", "#9a958e", "#3a3734"], cobre: ["#ffd2a8", "#c9773f", "#4a200a"], silicio: ["#f0fcff", "#8cc8e6", "#1e4a64"], titanio: ["#ffffff", "#d4d9e0", "#7a828e"], iridio: ["#f2e4ff", "#a879ff", "#2a0e5a"], plasma: ["#fffbe6", "#ffcf6b", "#7a3c00"] };
+function crystal(x, y, r, h, f) {
+  const n = 6, rot = (x * 7 + y * 3) % 1, base = Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 6.283 + rot) * r, y + Math.sin(i / n * 6.283 + rot) * r * 0.7]);
+  const tip = [x - 0.18 * h, y - 0.52 * h], mid = base.map(([px, py]) => [px - 0.14 * h, py - 0.4 * h]), Q = (a) => a.map(([p, q]) => p.toFixed(1) + "," + q.toFixed(1)).join(" ");
+  let s = `<ellipse cx="${x + 2}" cy="${y + 2}" rx="${r * 1.6}" ry="${r * 0.9}" fill="#000" opacity=".45"/>`;
+  for (let i = 0; i < n; i++) { const a = base[i], b = base[(i + 1) % n], nx = b[1] - a[1], ny = -(b[0] - a[0]); if (nx * 0.18 + ny * 0.52 <= 0) continue; const lit = (-nx * 0.7 - ny * 0.7) / Math.hypot(nx, ny); s += `<polygon points="${Q([a, b, mid[(i + 1) % n], mid[i]])}" fill="${lit > 0.2 ? f[0] : lit > -0.4 ? f[1] : f[2]}" stroke="#fff" stroke-opacity=".25" stroke-width=".3"/>`; }
+  for (let i = 0; i < n; i++) { const lit = Math.cos(i / n * 6.283 + rot + 2.3); s += `<polygon points="${Q([mid[i], mid[(i + 1) % n], tip])}" fill="${lit > 0.3 ? f[0] : lit > -0.3 ? f[1] : f[2]}" stroke="#fff" stroke-opacity=".35" stroke-width=".25"/>`; }
+  return s;
+}
+function drawDepo(d) {
+  let s = "", seed = Math.floor(d.x * 7 + d.y * 13);
+  const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  if (d.mat === "alimentos") {
+    s += `<ellipse cx="${d.x}" cy="${d.y}" rx="${d.r}" ry="${d.r * 0.75}" fill="#2f6a4a" opacity=".55"/>`;
+    for (let i = 0; i < 70; i++) { const a = R() * 6.283, q = Math.sqrt(R()) * d.r, x = d.x + Math.cos(a) * q, y = d.y + Math.sin(a) * q * 0.75, L = 3 + R() * 5; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${L.toFixed(1)}" fill="${["#6ad08a", "#3f8a5a", "#9fd46a"][i % 3]}" opacity=".9"/>`; if (i % 6 === 0) s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6" fill="#e8ffc8"><animate attributeName="opacity" values=".3;1;.3" dur="${2 + i % 3}s" repeatCount="indefinite"/></circle>`; }
+  } else if (d.mat === "combustible") {
+    s += `<ellipse cx="${d.x}" cy="${d.y}" rx="12" ry="9" fill="#2a2220" stroke="#4a3a32" stroke-width="3"/><ellipse cx="${d.x - 1}" cy="${d.y - 1}" rx="6" ry="4.4" fill="#ff7a1f" opacity=".8"/>`;
+    for (const k of [0, 0.8, 1.6]) s += `<circle cx="${d.x}" cy="${d.y - 3}" r="6" fill="#ffcf9a" opacity=".5"><animate attributeName="cy" values="${d.y - 3};${d.y - 60}" dur="2.4s" begin="${k}s" repeatCount="indefinite"/><animate attributeName="r" values="5;20" dur="2.4s" begin="${k}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".5;0" dur="2.4s" begin="${k}s" repeatCount="indefinite"/></circle>`;
+  } else {
+    const f = FACE[d.mat], n = d.rich ? 18 : 11, rr = d.mat === "iridio" || d.mat === "plasma" ? 5 : 6.5, hh = d.rich ? 30 : 24;
+    if (d.deep) s += `<ellipse cx="${d.x}" cy="${d.y}" rx="${d.r * 1.2}" ry="${d.r * 0.9}" fill="#0a0612"/><ellipse cx="${d.x}" cy="${d.y}" rx="${d.r * 1.8}" ry="${d.r * 1.4}" fill="${f[1]}" opacity=".18"><animate attributeName="opacity" values=".1;.35;.1" dur="3s" repeatCount="indefinite"/></ellipse>`;
+    const items = []; for (let i = 0; i < n; i++) { const a = R() * 6.283, q = Math.sqrt(R()) * d.r * 0.9; items.push([d.x + Math.cos(a) * q, d.y + Math.sin(a) * q * 0.7, rr * (0.6 + R() * 0.6), hh * (0.5 + R() * 0.8)]); }
+    items.sort((a, b) => a[1] - b[1]); s += items.map(([x, y, r, h]) => crystal(x, y, r, h, f)).join("");
+  }
+  $("#dlayer").insertAdjacentHTML("beforeend", `<g>${s}</g>`);
+}
+
+/* ---------- the minimap ---------- */
+const mini = $("#mini"), miniX = mini.getContext("2d"), miniBase = miniImage(P, 96);
+function drawMini() {
+  miniX.drawImage(miniBase, 0, 0); miniX.drawImage(fogC, 0, 0, 96, 120);
+  const k = 96 / W;
+  for (const d of DEPOS) if (d.found) { miniX.fillStyle = MAT[d.mat].c; miniX.fillRect(d.x * k - 1, d.y * k - 1, 2.4, 2.4); }
+  for (const u of units) { miniX.fillStyle = "#ff9f2e"; miniX.fillRect(u.x * k - 1, u.y * k - 1, 2, 2); }
+  for (const n of NESTS) if (n.found) { miniX.fillStyle = "#c04aff"; miniX.fillRect(n.x * k - 2, n.y * k - 2, 4, 4); }
+  const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(innerWidth, innerHeight);
+  miniX.strokeStyle = "#59d8ff"; miniX.lineWidth = 1; miniX.strokeRect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
+}
+mini.addEventListener("pointerdown", (e) => { e.stopPropagation(); const r = mini.getBoundingClientRect(), wx = (e.clientX - r.left) / r.width * W, wy = (e.clientY - r.top) / r.height * H; cam.x = innerWidth / 2 - wx * cam.z; cam.y = innerHeight / 2 - wy * cam.z; clampCam(); applyCam(); });
 
 /* ---------- camera: drag to move, pinch or buttons to zoom ---------- */
 const cam = { x: 0, y: 0, z: 1 }; window.__cam = cam;
 function fitStart() { const w = innerWidth, h = innerHeight; cam.z = Math.max(0.8, Math.min(2, w / 420)); cam.x = w / 2 - BASE.x * cam.z; cam.y = h / 2 - BASE.y * cam.z; clampCam(); applyCam(); }
-function clampCam() { const w = innerWidth, h = innerHeight; cam.z = Math.max(Math.max(w / 800, h / 1000) * 0.9, Math.min(4, cam.z)); cam.x = Math.min(60, Math.max(w - 800 * cam.z - 60, cam.x)); cam.y = Math.min(110, Math.max(h - 1000 * cam.z - 160, cam.y)); }
-function applyCam() { $("#world").style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; }
+function clampCam() { const w = innerWidth, h = innerHeight; cam.z = Math.max(0.35, Math.min(4, cam.z)); cam.x = Math.min(60, Math.max(w - W * cam.z - 60, cam.x)); cam.y = Math.min(110, Math.max(h - H * cam.z - 160, cam.y)); }
+function applyCam() { $("#world").style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`; wantTiles(); }
 const toWorld = (px, py) => [(px - cam.x) / cam.z, (py - cam.y) / cam.z];
 function zoomAt(f, px, py) { const [wx, wy] = toWorld(px, py); cam.z *= f; clampCam(); cam.x = px - wx * cam.z; cam.y = py - wy * cam.z; clampCam(); applyCam(); }
 {
@@ -141,7 +207,7 @@ let sel = null;
 let toastT;
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); };
 const unitAt = (x, y) => { let best = null, bd = 1e9; for (const u of units) { const r = u.type === "arca" ? 40 : u.type === "astillero" ? 26 : 13, d = Math.hypot(u.x - x, u.y - y); if (d < r && d < bd) { bd = d; best = u; } } return best; };
-const depoAt = (x, y) => DEPOS.find((d) => Math.hypot(d.x - x, d.y - y) < d.r + 6 || (d.mat !== "alimentos" && Math.hypot(d.x - 8 - x, d.y - 20 - y) < d.r + 10));
+const depoAt = (x, y) => DEPOS.find((d) => d.found && Math.hypot(d.x - x, d.y - y) < d.r + 6 || (d.mat !== "alimentos" && Math.hypot(d.x - 8 - x, d.y - 20 - y) < d.r + 10));
 function tap(x, y) {
   const u = unitAt(x, y);
   // a tap on a machine selects it, unless a machine is already selected and the tap is meant for a deposit under it
@@ -155,13 +221,20 @@ function tap(x, y) {
     const spot = spotNear(d);
     order(sel, { x: spot[0], y: spot[1] }, d); toast(`${t.n} → ${MAT[d.mat].n}`); return;
   }
-  if (d && sel.type === "mula") { sel.auto = false; sel.route = d; sel.pickup = d; sel.load || (sel.state = "fetch", sel.target = pickSpot(d)); toast(`Tolva en ruta fija: ${d.name} ⇄ base`); panel(); return; }
+  if (d && sel.type === "mula") { sel.auto = false; sel.route = d; sel.pickup = d; if (!sel.load) { const sp = pickSpot(d); go(sel, sp.x, sp.y, "fetch"); } toast(`Tolva en ruta fija: ${d.name} ⇄ base`); panel(); return; }
   if (sel.type === "mula") { sel.auto = false; sel.route = null; sel.pickup = null; toast("Tolva detenida. Toca Automático para que recoja sola."); }
   order(sel, { x, y }, null);
 }
 const pickSpot = (d) => ({ x: d.x + 6, y: d.y + d.r * 0.6 });
 const spotNear = (d) => { const n = units.filter((u) => u.job === d).length, a = n * 1.3 + 2.2, r = d.mat === "alimentos" ? Math.random() * 80 : d.r * 0.8; return [d.x + Math.cos(a) * r, d.y + Math.sin(a) * r * 0.7 + (d.mat === "alimentos" ? 0 : 8)]; };
-function order(u, to, job) { u.target = to; u.job = job; u.state = "moving"; marker(to.x, to.y); panel(); }
+// a machine goes somewhere by a path round the cliffs and water; flying machines go straight
+function go(u, x, y, state) {
+  if (u.type === "halcon") { u.path = []; u.target = { x, y }; u.state = state; return true; }
+  const p = findPath(P, u.x, u.y, x, y);
+  if (!p || !p.length) { u.state = "idle"; return false; }
+  u.path = p.map(([a, b]) => ({ x: a, y: b })); u.target = u.path.shift(); u.state = state; return true;
+}
+function order(u, to, job) { u.job = job; if (!go(u, to.x, to.y, "moving")) { toast("No hay camino hasta ahí"); u.job = null; return; } marker(to.x, to.y); panel(); }
 let markers = [];
 const marker = (x, y) => markers.push({ x, y, t: 0 });
 
@@ -207,30 +280,30 @@ function step(dt) {
   for (const u of units) {
     const t = TYPES[u.type];
     if (u.state === "moving" || u.state === "haul" || u.state === "fetch") {
-      const dx = u.target.x - u.x, dy = u.target.y - u.y, d = Math.hypot(dx, dy), v = t.speed * dt;
+      const dx = u.target.x - u.x, dy = u.target.y - u.y, d = Math.hypot(dx, dy), v = t.speed * (u.type === "halcon" ? 2.4 : 1.8) * dt;
       if (d > 0.5) u.a = Math.atan2(dx, -dy) * 180 / Math.PI;
-      if (d <= v) { u.x = u.target.x; u.y = u.target.y; arrive(u); } else { u.x += dx / d * v; u.y += dy / d * v; }
+      if (d <= v) { u.x = u.target.x; u.y = u.target.y; if (u.path && u.path.length) u.target = u.path.shift(); else arrive(u); } else { u.x += dx / d * v; u.y += dy / d * v; }
     } else if (u.state === "working") {
-      u.job.pile = Math.min(400, u.job.pile + t.rate * dt);
+      u.job.pile = Math.min(400, u.job.pile + t.rate * (u.job.rich ? 1.6 : 1) * dt);
       // turn toward the deposit while working
       u.a = Math.atan2(u.job.x - u.x, -(u.job.y - u.y)) * 180 / Math.PI;
     } else if (u.type === "mula" && u.state === "idle" && u.route) {
       // a fixed route: back to its deposit, and it waits there until there is something to carry
       const sp = pickSpot(u.route);
-      if (Math.hypot(sp.x - u.x, sp.y - u.y) > 2) { u.pickup = u.route; u.target = sp; u.state = "fetch"; }
+      if (Math.hypot(sp.x - u.x, sp.y - u.y) > 2) { u.pickup = u.route; if (!go(u, sp.x, sp.y, "fetch")) { u.route = null; } }
       else if (u.route.pile >= 4) { u.pickup = u.route; arrive(Object.assign(u, { state: "fetch" })); }
     } else if (u.type === "mula" && u.state === "idle" && u.auto) {
       // automatic: the best pile for the trip (size against distance), one not already served by another Tolva
       const taken = new Set(units.filter((o) => o !== u && o.type === "mula" && (o.route || o.pickup)).map((o) => o.route || o.pickup));
       const score = (d) => d.pile / (Math.hypot(d.x - u.x, d.y - u.y) + Math.hypot(d.x - BASE.x, d.y - BASE.y) + 60);
-      const free = DEPOS.filter((d) => d.pile >= 8 && !taken.has(d)), any = DEPOS.filter((d) => d.pile >= 20);
+      const free = DEPOS.filter((d) => d.found && d.pile >= 8 && !taken.has(d)), any = DEPOS.filter((d) => d.found && d.pile >= 20);
       const d = (free.length ? free : any).sort((a, b) => score(b) - score(a))[0];
-      if (d) { u.pickup = d; u.target = pickSpot(d); u.state = "fetch"; }
+      if (d) { const sp = pickSpot(d); u.pickup = d; if (!go(u, sp.x, sp.y, "fetch")) u.pickup = null; }
     }
   }
   // the shipyard builds; new machines roll out of the bay
   const q = yard.queue[0];
-  if (q) { q.t += dt; if (q.t >= TYPES[q.type].time) { yard.queue.shift(); const u = add(q.type, yard.x, yard.y + 22); u.a = 180; u.target = { x: yard.x + (Math.random() - 0.5) * 60, y: yard.y + 46 }; u.state = "moving"; if (q.type === "mula") u.auto = true; toast(`${TYPES[q.type].n} lista`); } if (sel === yard) panel(); }
+  if (q) { q.t += dt; if (q.t >= TYPES[q.type].time) { yard.queue.shift(); const u = add(q.type, yard.x, yard.y + 22); u.a = 180; go(u, yard.x + (Math.random() - 0.5) * 60, yard.y + 50, "moving"); if (q.type === "mula") u.auto = true; toast(`${TYPES[q.type].n} lista`); } if (sel === yard) panel(); }
 }
 function arrive(u) {
   if (u.state === "haul") { // unload at the base
@@ -240,7 +313,7 @@ function arrive(u) {
   if (u.state === "fetch" || (u.type === "mula" && u.pickup)) {
     const d = u.pickup; u.pickup = null;
     const take = Math.min(TYPES.mula.cap, d.pile);
-    if (take >= (u.route ? 4 : 1)) { d.pile -= take; u.load = take; u.loadMat = d.mat; u.state = "haul"; u.target = { x: BASE.x + 30, y: BASE.y + 40 }; } else u.state = "idle";
+    if (take >= (u.route ? 4 : 1)) { d.pile -= take; u.load = take; u.loadMat = d.mat; go(u, BASE.x + 30, BASE.y + 40, "haul"); } else u.state = "idle";
     if (sel === u) panel(); return;
   }
   u.state = u.job ? "working" : "idle";
@@ -281,26 +354,33 @@ function draw(dt) {
   document.getElementById("under").innerHTML = under;
   document.getElementById("over").innerHTML = over;
 }
-let last = performance.now(), acc = 0;
+let last = performance.now(), acc = 0, fogT = 0;
 function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   step(dt); acc += dt;
   if (acc > 0.033) { draw(acc); acc = 0; }
+  paintOne();
+  if ((fogT += dt) > 0.25) { fogT = 0; updateFog(); drawMini(); }
   if (Math.random() < 0.05) resources();
+  window.__dbg = { units, DEPOS, P };
   requestAnimationFrame(loop);
 }
 
 /* ---------- landing ---------- */
 async function start() {
-  await drawGround();
   document.getElementById("udefs").innerHTML = UNIT_DEFS + WAR_DEFS;
-  arca = add("arca", BASE.x, BASE.y); yard = add("astillero", 400, 588); yard.queue = [];
+  document.getElementById("ddefs").innerHTML = COLMENA_DEFS;
+  const bx = BASE.x, by = BASE.y, o = (dx, dy) => [bx + dx, by + dy];
+  arca = add("arca", bx, by); yard = add("astillero", ...o(-10, 108)); yard.queue = [];
+  fitStart(); wantTiles();
+  // paint the tiles around the base before showing anything
+  while (tileQ.length) paintOne();
   $("#loading").remove();
-  fitStart(); resources(); panel();
-  // the fleet already on the ground around the base
-  add("perforadora", 360, 440); add("perforadora", 470, 530); add("segadora", 300, 545); add("automata", 445, 420); add("automata", 455, 545);
-  const m = add("mula", 350, 520); m.auto = true; add("halcon", 470, 455);
-  toast("Aterrizaste en Aurora. Toca una Perforadora y luego el hierro.");
+  resources(); panel();
+  add("perforadora", ...o(-50, -40)); add("perforadora", ...o(60, 50)); add("segadora", ...o(-110, 65)); add("automata", ...o(35, -60)); add("automata", ...o(45, 65));
+  const m = add("mula", ...o(-60, 40)); m.auto = true; add("halcon", ...o(60, -25));
+  updateFog(); drawMini();
+  toast("Aterrizaste en Aurora. Explora con el Vigía: los depósitos aparecen al descubrirlos.");
   requestAnimationFrame(loop);
 }
 start();
