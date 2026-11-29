@@ -80,7 +80,7 @@ export function arca() {
   return `<g>${s}</g>`;
 }
 
-/* ---------- 2. Vigía: the scout drone ---------- */
+/* ---------- 2. Oráculo: the scout drone ---------- */
 export function halcon() {
   const body = "M0,-7 L4,-2 L4,5 L0,8 L-4,5 L-4,-2 Z";
   let s = shadow("M-10,-3 h20 v6 h-20z M0,-7 L4,-2 L4,5 L0,8 L-4,5 L-4,-2 Z", 3, 5, 0.35);
@@ -328,7 +328,7 @@ export function tripulante(c = "#ff9f2e") {
 // the roster, in the game's order, with each machine's size in metres (its widest side)
 export const HUMANS = [
   { id: "arca", name: "Arca", role: "Nave nodriza", job: "Te lleva entre planetas; al aterrizar se convierte en tu base y cuartel.", draw: arca, size: 70 },
-  { id: "halcon", name: "Vigía", role: "Explorador", job: "Dron rápido: vuela sobre la niebla y revela lo que hay.", draw: halcon, size: 28 },
+  { id: "halcon", name: "Oráculo", role: "Explorador", job: "Dron rápido: vuela sobre la niebla y revela lo que hay.", draw: halcon, size: 28 },
   { id: "perforadora", name: "Perforadora", role: "Extractor de superficie", job: "Orugas y taladro frontal: trabaja las vetas a flor de tierra.", draw: perforadora, size: 32 },
   { id: "taladro", name: "Taladro sísmico", role: "Extractor profundo", job: "Se ancla con cuatro patas y llega a las vetas profundas.", draw: taladro, size: 50 },
   { id: "segadora", name: "Segadora", role: "Cosechador", job: "Flota sobre los suelos fértiles y cosecha alimentos.", draw: segadora, size: 46 },
