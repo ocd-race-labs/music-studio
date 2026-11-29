@@ -36,7 +36,7 @@ h1{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:3px;font-size:
 </div>
 <svg width="0" height="0" style="position:absolute"><defs id="defs"></defs></svg>
 <script type="module">
-import { UNIT_DEFS, HUMANS, tripulante, mula } from "./units.js?v=1";
+import { UNIT_DEFS, HUMANS, tripulante, mula } from "./units.js?v=2";
 document.getElementById("defs").innerHTML = UNIT_DEFS;
 const grid = document.getElementById("grid");
 for (const u of HUMANS) {
@@ -62,9 +62,9 @@ g += at(90, 110, 0, U.arca());
 g += at(205, 70, 0, U.astillero());
 g += at(300, 188, 90, U.perforadora());
 g += at(180, 200, 0, U.taladro());
-g += at(250, 140, -60, mula());
-g += at(258, 122, 0, tripulante());
-g += at(262, 126, 0, tripulante());
+g += at(262, 128, -60, mula());
+g += at(282, 104, 0, tripulante());
+g += at(286, 108, 0, tripulante());
 g += at(120, 255, 90, U.segadora());
 g += at(350, 120, 30, U.automata());
 g += at(370, 110, 10, U.automata());

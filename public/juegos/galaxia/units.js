@@ -203,7 +203,8 @@ export function mula(load = ["#d9d4cc", "#c9864f"]) {
   s += `<rect x="-6" y="20" width="12" height="2.4" rx=".6" fill="url(#gx-hull2)"/>`;
   s += `<ellipse cx="0" cy="24" rx="3" ry="4" fill="url(#gx-jet)"><animate attributeName="ry" values="3;5;3" dur=".4s" repeatCount="indefinite"/></ellipse>`;
   s += dot(-6, -20.6, 0.8, "#fffbe8") + dot(6, -20.6, 0.8, "#fffbe8") + blink(-7.4, 21, 1.2, "gx-red", 1) + blink(7.4, 21, 1.2, "gx-red", 1);
-  return `<g>${s}</g>`;
+  // a hauler carries what several extractors dig, so it is bigger than them (as real mine haul trucks are)
+  return `<g transform="scale(1.6)">${s}</g>`;
 }
 
 /* ---------- 8. Astillero: the factory; machines come out of its bay ---------- */
@@ -250,6 +251,6 @@ export const HUMANS = [
   { id: "taladro", name: "Taladro sísmico", role: "Extractor profundo", job: "Se ancla con cuatro patas y llega a las vetas profundas.", draw: taladro, size: 50 },
   { id: "segadora", name: "Segadora", role: "Cosechador", job: "Flota sobre los suelos fértiles y cosecha alimentos.", draw: segadora, size: 46 },
   { id: "automata", name: "Autómata", role: "Obrero sin tripulación", job: "Trabaja solo; la radiación no lo afecta.", draw: automata, size: 16 },
-  { id: "mula", name: "Mula", role: "Transporte de carga", job: "Lleva lo extraído de las vetas a la bodega, en cajas por material.", draw: mula, size: 26 },
+  { id: "mula", name: "Mula", role: "Transporte de carga", job: "Lleva lo extraído de las vetas a la bodega, en cajas por material.", draw: mula, size: 42 },
   { id: "astillero", name: "Astillero", role: "Fábrica", job: "Aquí se fabrican las máquinas; salen por su compuerta.", draw: astillero, size: 70 },
 ];
