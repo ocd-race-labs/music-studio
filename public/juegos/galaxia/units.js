@@ -242,6 +242,53 @@ export function mula(load = ["#d9d4cc", "#c9864f"]) {
   return `<g transform="scale(1.6)">${s}</g>`;
 }
 
+// the military Mula: a rugged 6x6 haul truck; armoured cab with slit visors, bull bar and winch, roof lights,
+// six knobbly wheels under angular fenders, an armoured tub heaped with ore under a net, stacks puffing
+function mulaRugged(load = ["#b59a68", "#c9864f"]) {
+  let s = shadow("M-12,-27 h24 v53 h-24z", 3, 5, 0.45);
+  // dust behind the rear wheels
+  for (const x of [-10, 10]) s += `<circle cx="${x}" cy="22" r="3" fill="#c9b48a" opacity=".35" filter="url(#gx-blur)"><animate attributeName="r" values="2;5;2" dur="1s" begin="${x * 0.03 + 0.4}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".45;0;.45" dur="1s" begin="${x * 0.03 + 0.4}s" repeatCount="indefinite"/></circle>`;
+  // chassis rails
+  s += `<rect x="-6" y="-20" width="2" height="42" fill="#1a1712"/><rect x="4" y="-20" width="2" height="42" fill="#1a1712"/>`;
+  // six big knobbly wheels with hubs
+  for (const [x, y] of [[-10.2, -14], [10.2, -14], [-10.2, 4], [10.2, 4], [-10.2, 13.6], [10.2, 13.6]]) {
+    s += wheel(x, y, 4.8, 8.6, 0.45);
+    s += `<rect x="${x - 2.6}" y="${y - 0.7}" width="5.2" height="1.4" fill="#2b2418" opacity=".8"/><circle cx="${x + (x < 0 ? -2.2 : 2.2)}" cy="${y}" r=".8" fill="#6b5634" stroke="#1a1712" stroke-width=".3"/>`;
+  }
+  // angular fenders over the wheels, olive, with mud flaps
+  for (const [x, y, h] of [[-1, -14, 10], [1, -14, 10], [-1, 8.8, 19.4], [1, 8.8, 19.4]]) {
+    const x0 = x < 0 ? -13 : 8, w = 5;
+    s += `<path d="M${x0},${y - h / 2 + 1} L${x0 + 1},${y - h / 2} L${x0 + w - 1},${y - h / 2} L${x0 + w},${y - h / 2 + 1} L${x0 + w},${y - h / 2 + 2.2} L${x0},${y - h / 2 + 2.2} Z" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>`;
+    s += `<rect x="${x0 + 0.4}" y="${y + h / 2 - 0.6}" width="${w - 0.8}" height="1.2" fill="#1a1712"/>`;
+  }
+  // bull bar and winch at the front
+  s += `<path d="M-8,-26.4 H8 M-6.4,-26.4 V-24 M6.4,-26.4 V-24 M-2,-26.4 V-24.4 M2,-26.4 V-24.4" stroke="#2b2418" stroke-width="1.2" stroke-linecap="round"/><path d="M-8,-26.4 H8" stroke="#8a7a58" stroke-width=".45"/>`;
+  s += `<rect x="-2.2" y="-25" width="4.4" height="1.8" rx=".4" fill="url(#gx-dark)"/><path d="M0,-25 V-27.6" stroke="#9aa1ad" stroke-width=".3"/>`;
+  // armoured cab: chamfered box, two slit visors, a roof hatch and a light bar
+  const cab = "M-7,-24 L7,-24 L8.4,-22.4 L8.4,-12 L-8.4,-12 L-8.4,-22.4 Z";
+  s += `<path d="${cab}" fill="url(#gx-hull)" stroke="#2a2e35" stroke-width=".45"/><path d="M-8.4,-22.4 L-7,-24 L7,-24 L8.4,-22.4 Z" fill="#fff" opacity=".2"/>`;
+  s += `<rect x="-6.6" y="-23" width="5.6" height="1.6" rx=".3" fill="url(#gx-glass)" stroke="#0a2233" stroke-width=".3"/><rect x="1" y="-23" width="5.6" height="1.6" rx=".3" fill="url(#gx-glass)" stroke="#0a2233" stroke-width=".3"/>`;
+  s += `<rect x="-7.4" y="-20.6" width="14.8" height="1.4" rx=".5" fill="#2b2418"/>${[-6, -2, 2, 6].map((x) => `<circle cx="${x}" cy="-19.9" r=".55" fill="#fffbe8"/>`).join("")}`;
+  s += `<circle cx="-3" cy="-16" r="2.1" fill="url(#gx-hull2)" stroke="#1e1f12" stroke-width=".35"/><path d="M-4.4,-16 H-1.6" stroke="#1e1f12" stroke-width=".3"/>`;
+  s += `<rect x="1.4" y="-17.6" width="5.2" height="3.6" rx=".4" fill="url(#gx-hull2)"/>${vents(2, -17, 4, 3, 1)}`;
+  s += `<rect x="-8.4" y="-12.6" width="16.8" height="1.6" fill="url(#gx-haz)"/>`;
+  // the armoured tub with ribs, heaped with ore, a net over it
+  s += `<path d="M-8.6,-10.6 L8.6,-10.6 L9,18.6 L-9,18.6 Z" fill="url(#gx-hull)" stroke="#2a2e35" stroke-width=".45"/>`;
+  s += `<rect x="-7" y="-9" width="14" height="26" rx=".6" fill="#1a1712"/>`;
+  for (let y = -8; y < 18; y += 4.4) s += `<rect x="-9" y="${y}" width="1.2" height="2.2" fill="url(#gx-olive)"/><rect x="7.8" y="${y}" width="1.2" height="2.2" fill="url(#gx-olive)"/>`;
+  // ore: lumps in the colour of what it carries
+  const lumps = [[-4, -6, 2.4], [0.4, -5.6, 2.8], [4, -6.6, 2], [-3, -1.6, 3], [2.6, -1, 2.8], [-4.4, 3.6, 2.2], [0.6, 3.2, 3.2], [4.4, 4.4, 2.2], [-2.6, 8.6, 2.8], [2.8, 9, 2.6], [-4, 13.4, 2.2], [0.6, 13.6, 2.8], [4.4, 14, 2]];
+  lumps.forEach(([x, y, r], i) => { const c = load[i % load.length]; s += `<path d="M${x - r},${y} L${x - r * 0.4},${y - r * 0.9} L${x + r * 0.7},${y - r * 0.6} L${x + r},${y + r * 0.3} L${x + r * 0.2},${y + r * 0.9} L${x - r * 0.8},${y + r * 0.6} Z" fill="${c}" stroke="#000" stroke-opacity=".5" stroke-width=".3"/><path d="M${x - r * 0.4},${y - r * 0.9} L${x + r * 0.7},${y - r * 0.6}" stroke="#fff" stroke-opacity=".35" stroke-width=".35"/>`; });
+  s += `<g stroke="#3f4128" stroke-width=".4" opacity=".9">${Array.from({ length: 6 }, (_, i) => `<line x1="-7" y1="${-9 + i * 5.2}" x2="7" y2="${-9 + i * 5.2 + 3}"/><line x1="7" y1="${-9 + i * 5.2}" x2="-7" y2="${-9 + i * 5.2 + 3}"/>`).join("")}</g>`;
+  // the back: tailgate, spare wheel, two stacks puffing, tow hitch
+  s += `<rect x="-8.6" y="18.6" width="17.2" height="3.2" rx=".5" fill="url(#gx-olive)" stroke="#1e1f12" stroke-width=".3"/>`;
+  s += `<circle cx="-4" cy="23.4" r="2.6" fill="#1a1712" stroke="#4a4234" stroke-width="1.1"/><circle cx="-4" cy="23.4" r=".7" fill="#6b5634"/>`;
+  s += `<rect x="1.6" y="22" width="1.8" height="1.6" fill="#1a1712"/><path d="M2.5,23.6 V25" stroke="#2b2418" stroke-width=".9"/>`;
+  for (const x of [-7.4, 7.4]) s += `<circle cx="${x}" cy="-11.6" r=".9" fill="#1a1712" stroke="#6b5634" stroke-width=".3"/><circle cx="${x}" cy="-11.6" r="1.6" fill="#8a8578" opacity=".35" filter="url(#gx-blur)"><animate attributeName="r" values="1;3.4;1" dur="1.4s" begin="${x * 0.04 + 0.4}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".5;0;.5" dur="1.4s" begin="${x * 0.04 + 0.4}s" repeatCount="indefinite"/></circle>`;
+  s += blink(-8.2, 20.4, 1.2, "gx-red", 1) + blink(8.2, 20.4, 1.2, "gx-red", 1);
+  return `<g transform="scale(1.6)">${s}</g>`;
+}
+
 /* ---------- 8. Astillero: the factory; machines come out of its bay ---------- */
 export function astillero() {
   let s = shadow("M-34,-30 h68 v62 h-68z", 4, 5, 0.45);
@@ -331,10 +378,9 @@ export const segadoraM = () => military(segadora,
   rollbar(-5, -9, 10, 2.6) + jerry(-9.5, 9) + jerry(7.5, 9) +
   bolts([[-9, -6], [9, -6], [-9, 14], [9, 14]]) + scuffs("M-6,0 l1.6,1 M4,16 l2,-1") + stencil(0, 18.2, "S-2", 1.8) + redPulse(8, 17));
 
-export const mulaM = () => military(() => mula(["#b59a68", "#c9864f"]),
-  rollbar(-6, -19, 12, 3) + `<path d="M-5.6,-8 L5.6,16 M5.6,-8 L-5.6,16" stroke="#3f4128" stroke-width=".5" opacity=".8"/><path d="M-5.6,-2 H5.6 M-5.6,4 H5.6 M-5.6,10 H5.6" stroke="#3f4128" stroke-width=".4" opacity=".7"/>` +
-  `<circle cx="0" cy="22.6" r="3" fill="#1a1712" stroke="#4a4234" stroke-width="1.2"/>` +
-  bolts([[-7.4, -10], [7.4, -10], [-7.4, 19], [7.4, 19]]) + stencil(0, -9.4, "MULA 03", 1.6) + redPulse(6.2, 21.4, 1.2));
+export const mulaM = () => military(() => mulaRugged(["#b59a68", "#c9864f", "#8a7a68"]),
+  bolts([[-8, -23], [8, -23], [-8.2, -13], [8.2, -13], [-8.6, 0], [8.6, 0], [-8.8, 12], [8.8, 12]]) + scuffs("M-6,-15 l1.6,-1 M5,-21 l1,1.4 M-8,6 l.6,2 M8.2,14 l-.6,1.6") +
+  stencil(0, -12.9, "MULA 03", 1.3) + stencil(-6.5, 8, "6X6", 1.6, -90) + redPulse(6.4, 21.6, 1.2));
 
 export const astilleroM = () => military(astillero,
   sandbags(-36, -34, 21) + sandbags(-38, -30, 19, true) + sandbags(35.6, -30, 19, true) +
