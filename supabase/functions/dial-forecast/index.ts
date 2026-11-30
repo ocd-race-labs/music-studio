@@ -235,6 +235,7 @@ const DIV: Record<string, string> = {};
 for (const [d, ts] of Object.entries({ atl: "BOS BKN NY PHI TOR", cen: "CHI CLE DET IND MIL", se: "ATL CHA MIA ORL WSH", nw: "DEN MIN OKC POR UTAH", pac: "GS LAC LAL PHX SAC", sw: "DAL HOU MEM NO SA" }))
   for (const t of ts.split(" ")) DIV[t] = d;
 // luck = fracción de la suerte de tiro que se descuenta del margen antes de actualizar el rating y la forma
+const REF_VERSION = "nba-jugadores+incertidumbre-2026-11-14";
 const DEF_ELO: any = { k: 20, hca: 70, revert: 0.75, mean: 1505, pts_per_elo: 28, luck: 0 };
 type Team = { elo: number; season: number; pf: number; pa: number; lastDay: number; recent: number[]; gp: number; w: number; l: number; name: string | null };
 function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl?: Map<string, { m: number; v: number }>, luck?: Map<string, number>, stake?: Map<string, any>) {
@@ -257,6 +258,7 @@ function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl
     const day = dayNum(g.start_time);
     const h = team(g.home, g.season, g.home_name), a = team(g.away, g.season, g.away_name);
     const hca = g.neutral ? 0 : 1;
+    const late = g.season_type === 2 && (h.gp + a.gp) / 2 >= 37;
     const f = {
       h: g.home, a: g.away, hca,
       alt: hca && ALT.has(g.home) ? 1 : 0,
@@ -273,8 +275,9 @@ function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl
       plm: pl?.get(g.id)?.m ?? 0, plv: pl?.get(g.id)?.v ?? 0, has_pl: pl?.has(g.id) ? 1 : 0,
       fin: g.season_type === 2 && Math.max(h.gp, a.gp) >= 72 ? 1 : 0,   // cierre de temporada regular: más incierto
       // motivación: cuánto cambia la probabilidad de playoffs de cada uno según el resultado, y equipos sin nada en juego
-      stk: stake?.has(g.id) ? Number(stake.get(g.id).lev_h) - Number(stake.get(g.id).lev_a) : 0,
-      dead: stake?.has(g.id) ? ((Number(stake.get(g.id).p_po_h) < 0.02 || Number(stake.get(g.id).p_po_h) > 0.98) ? 1 : 0) - ((Number(stake.get(g.id).p_po_a) < 0.02 || Number(stake.get(g.id).p_po_a) > 0.98) ? 1 : 0) : 0,
+      // solo desde la mitad de la temporada regular (37 partidos de promedio): el tramo en que se validó (2026-11-30)
+      stk: late && stake?.has(g.id) ? Number(stake.get(g.id).lev_h) - Number(stake.get(g.id).lev_a) : 0,
+      dead: late && stake?.has(g.id) ? ((Number(stake.get(g.id).p_po_h) < 0.02 || Number(stake.get(g.id).p_po_h) > 0.98) ? 1 : 0) - ((Number(stake.get(g.id).p_po_a) < 0.02 || Number(stake.get(g.id).p_po_a) > 0.98) ? 1 : 0) : 0,
     };
     feats.set(g.id, f);
     h.lastDay = day; a.lastDay = day;
@@ -687,6 +690,11 @@ async function auto(adminKey: string) {
     const { data: pls } = await db.from("dial_fc_players").select("athlete_id,name,team,tier,mpg,last_game").eq("season", season).in("tier", ["s", "a", "b"]).gte("mpg", 15);
     const byName = new Map((pls || []).map((p: any) => [`${p.team}|${p.name}`, p]));
     const P = model.params;
+    // modelo de referencia (el que estaba activo antes de los cambios del 28-11-2026): se calcula en paralelo,
+    // con su propio Elo, para comparar ambos en los mismos partidos
+    const { data: prevM } = await db.from("dial_fc_model").select("version,params").eq("version", REF_VERSION).limit(1);
+    const PREV = prevM?.[0];
+    const featsPrev = PREV ? features(games, PREV.params.elo || DEF_ELO, abs, pl, luck, stake).feats : null;
     const liveAbs = (team: string) => {
       const list: any[] = [];
       for (const it of outs.get(team)?.list || []) {
@@ -767,7 +775,12 @@ async function auto(adminKey: string) {
             .map((s) => ({ pr: r3(s.pr), p: r3(s.p), m: r1(s.m), out: s.out })),
           dudas: top.map((d) => ({ n: d.n, q: r3(d.q) })) };
       }
-      return predRow(g, f, P, model.version, "live", outs.size ? outs : undefined);
+      const row: any = predRow(g, f, P, model.version, "live", outs.size ? outs : undefined);
+      if (PREV && featsPrev?.has(g.id)) {
+        const fp = featsPrev.get(g.id), fPrev = { ...f, d: fp.d, form: fp.form, stk: 0, dead: 0 };
+        row.factors.cmp = { prev: PREV.version, p_prev: r3(predict(fPrev, PREV.params).p), p_act: r3(predict(f, P).p) };
+      }
+      return row;
     });
     await upsertChunks("dial_fc_predictions", preds, "game_id,kind");
   }
@@ -791,6 +804,25 @@ async function auto(adminKey: string) {
   return { ingested, boxes, jugadores: plSteps, evaluated: evals.length, predicted: preds.length, model: model.version, refit };
 }
 
+// Comparación retroactiva: modelo activo y modelo de referencia en los mismos partidos ya jugados desde una fecha,
+// ambos con las variables previas a cada partido (sin el reporte de bajas, que no se guarda hacia atrás).
+async function compare(from: string) {
+  const model = await activeModel();
+  const { data: prevM } = await db.from("dial_fc_model").select("version,params").eq("version", REF_VERSION).limit(1);
+  const PREV = prevM?.[0];
+  const games = await loadGames();
+  const [abs, pl, luck, stake] = await Promise.all([loadAbs(), loadPl(), loadLuck(), loadStake()]);
+  const fa = features(games, model.params.elo || DEF_ELO, abs, pl, luck, stake).feats;
+  const fb = features(games, PREV.params.elo || DEF_ELO, abs, pl, luck, stake).feats;
+  const rows = games.filter((g) => completed(g) && g.start_time >= from && fa.has(g.id)).map((g) => {
+    const y = g.home_score! > g.away_score! ? 1 : 0, pa = predict(fa.get(g.id), model.params).p, pb = predict({ ...fb.get(g.id), stk: 0, dead: 0 }, PREV.params).p;
+    return { id: g.id, partido: `${g.away} @ ${g.home}`, y, p_act: r3(pa), p_ref: r3(pb) };
+  });
+  const n = rows.length, acc = (k: string) => r3(avg(rows.map((r: any) => ((r[k] >= 0.5) === (r.y === 1) ? 1 : 0)))), br = (k: string) => r3(avg(rows.map((r: any) => (r[k] - r.y) ** 2)));
+  return { activo: model.version, referencia: PREV.version, n, acierto_activo: acc("p_act"), acierto_ref: acc("p_ref"), brier_activo: br("p_act"), brier_ref: br("p_ref"),
+    distintos: rows.filter((r) => (r.p_act >= 0.5) !== (r.p_ref >= 0.5)) };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const u = new URL(req.url);
@@ -798,7 +830,7 @@ Deno.serve(async (req) => {
   const hk = req.headers.get("x-admin-key");
   const { data: sec } = await db.from("dial_fc_secrets").select("value").eq("name", "admin_key").maybeSingle();
   const admin = !!sec?.value && hk === sec.value;
-  const ADMIN_ONLY = new Set(["backfill", "rebuild", "probe"]);
+  const ADMIN_ONLY = new Set(["backfill", "rebuild", "probe", "compare"]);
   if (ADMIN_ONLY.has(action) && !admin) return json({ error: "no autorizado" }, 403);
 
   if (action === "auto" && !admin) { // la app lo llama al abrir NBA: como mucho una vez por hora
@@ -816,6 +848,7 @@ Deno.serve(async (req) => {
       out = { ingested: await ingestKeys(monthKeys(u.searchParams.get("from")!, u.searchParams.get("to")!)) };
     } else if (action === "rebuild") out = await rebuild(u.searchParams.get("variant"), u.searchParams.get("dry") === "1",
       u.searchParams.get("luck") != null ? Number(u.searchParams.get("luck")) : null);
+    else if (action === "compare") out = await compare(u.searchParams.get("from") || new Date(Date.now() - 30 * DAY).toISOString());
     else if (action === "probe") {
       const j = await espn(u.searchParams.get("p") || "injuries");
       out = { sample: JSON.stringify(j).slice(0, 4000) };

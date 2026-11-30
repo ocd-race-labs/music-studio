@@ -3799,7 +3799,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-11-29sim2";
+const APP_VERSION="2026-11-30cmp";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
@@ -4762,6 +4762,15 @@ async function fcLoad(tok){const K=FCK,win=K==="nfl"?8*24:36;const bN=$("fcN"),b
         return `<div><span style="grid-column:auto;color:var(--ink);font-size:13px">${esc(r.away)} ${r.actual_total!=null?Math.round((r.actual_total-r.actual_margin)/2):""} · ${esc(r.home)} ${r.actual_total!=null?Math.round((r.actual_total+r.actual_margin)/2):""}</span><b>${esc(fav)} ${fcPct(pf)}</b><span>${esc(new Date(r.start_time).toLocaleDateString("es-CL",{...TZCL,day:"numeric",month:"short"}))} · ${esc((r.causes||[]).join(" · "))}${r.kind==="backtest"?" · reconstruido":""}</span></div>`}).join("")+`</div></div>`:"")+
       (m.n?`<p class="fc-hist">Prueba histórica: con el modelo ajustado en 2017-18 a 2022-23 y aplicado a ${m.n.toLocaleString("es-CL")} partidos que no vio (2023-24 a hoy), acertó el ganador ${fcPct(m.acierto)} de las veces contra ${fcPct(m.acierto_local)} de la referencia; el error medio fue ${fcN1(m.mae_margen)} puntos en el hándicap (ref. ${fcN1(m.mae_margen_ref)}) y ${fcN1(m.mae_total)} en el total (ref. ${fcN1(m.mae_total_ref)}). Acierta menos en octubre (${fcPct(m.octubre?.acierto||0)}) y en playoffs (${fcPct(m.playoffs?.acierto||0)}). Modelo activo: ${esc(act.version||"")}.</p>`:"")+
       (K==="nfl"&&(m.variantes||{})[(base.params||{}).variant]?(()=>{const v=m.variantes[base.params.variant],mk=m.mercado||{};return `<p class="fc-hist">Prueba histórica: con el modelo ajustado en 2017 a 2022 y aplicado a ${v.n.toLocaleString("es-CL")} partidos que no vio (2023 a hoy), acertó el ganador ${fcPct(v.acierto)} de las veces; el error medio fue ${fcN1(v.mae_margen)} puntos en el hándicap y ${fcN1(v.mae_total)} en el total.${mk.n?` En los ${mk.n} partidos con línea de apuestas guardada, el mercado acertó ${fcPct(mk.acierto_mercado)} y el modelo ${fcPct(mk.acierto_modelo)}.`:""} Modelo activo: ${esc(act.version||"")}.</p>`})():"");
+    // modelo actual frente al de referencia (antes de los cambios del 28-11): misma información, mismos partidos
+    if(K==="nba")fcRest(`dial_fc_runs?sport=eq.nba&action=eq.compare&ok=eq.true&order=id.desc&limit=1&select=summary,finished_at`).then(rr=>{
+      if(tok!==sportTok||FCK!==K)return;const c=rr[0]?.summary,lv=live.filter(r=>(r.factors||{}).cmp);
+      const nL=lv.length,aA=nL?lv.filter(r=>(r.p_home>=.5)===(r.actual_margin>0)).length:0,aP=nL?lv.filter(r=>(r.factors.cmp.p_prev>=.5)===(r.actual_margin>0)).length:0;
+      if(!c&&!nL)return;const el=document.createElement("p");el.className="fc-hist";
+      el.innerHTML=`<b style="font-weight:600;color:var(--ink)">Modelo actual frente al anterior.</b> `+
+        (c?`En los ${c.n} partidos de esta temporada, con la misma información previa a cada partido, el actual acierta ${fcPct(c.acierto_activo)} y el anterior ${fcPct(c.acierto_ref)} (Brier ${String(c.brier_activo).replace(".",",")} contra ${String(c.brier_ref).replace(".",",")}, menor es mejor); eligen distinto ganador en ${c.distintos.length}. `:"")+
+        (nL?`En vivo, en ${nL} partidos: ${aA} aciertos del actual contra ${aP} del anterior.`:`La comparación en vivo empieza a acumularse desde hoy.`);
+      bH.appendChild(el)}).catch(()=>{});
     // si los datos tienen más de una hora, pide actualizar y vuelve a dibujar
     if(fcKick!==tok){fcKick=tok;fetch(`${SB}/functions/v1/dial-forecast${K==="nfl"?"-nfl":""}?action=auto`,{headers:H}).then(r=>r.json()).then(j=>{if(j&&!j.skipped&&!j.error&&tok===sportTok&&FCK===K)fcLoad(tok)}).catch(()=>{})}
   }catch(e){if(tok===sportTok)bN.innerHTML=`<div class="topic-head"><div><h2 class="sph">Pronósticos</h2></div></div>`+note("No se pudieron traer los pronósticos ahora.")}}
