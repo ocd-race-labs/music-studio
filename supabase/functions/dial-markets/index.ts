@@ -394,6 +394,46 @@ async function compute() {
   }).filter(Boolean);
   const countries = CTRY.map(([cc, f, cur, syms]) => ({ cc, f, cur, idx: syms.map(idxStat).filter(Boolean) })).filter((c) => c.idx.length);
 
+  // Qué mueve a cada país y compañía: regresión de retornos semanales (2 años) sobre 7 indicadores.
+  // Unidades: Treasury 10a por 10 pb, VIX por 1 punto, dólar global y moneda local por 1%, petróleo, cobre y oro por 5%.
+  const FXY: Record<string, [string, boolean]> = Object.fromEntries(FX.map((f) => [f[0], [f[3], f[4]]]));
+  const wk = (sr: Ser) => weekly(sr.filter((p) => p.t > T - 760));
+  const FAC: [string, Ser, (a: number, b: number) => number][] = [
+    ["tnx", wk(Y["^TNX"] || []), (a, b) => (a - b) * 10], ["dxy", wk(Y["DX-Y.NYB"] || []), (a, b) => (a / b - 1) * 100],
+    ["vix", wk(Y["^VIX"] || []), (a, b) => a - b], ["bz", wk(Y["BZ=F"] || []), (a, b) => (a / b - 1) * 20],
+    ["hg", wk(Y["HG=F"] || []), (a, b) => (a / b - 1) * 20], ["gc", wk(Y["GC=F"] || []), (a, b) => (a / b - 1) * 20],
+  ];
+  const ols = (X: number[][], y: number[]) => { // mínimos cuadrados con constante (eliminación de Gauss)
+    const k = X[0].length + 1, A = Array.from({ length: k }, () => new Array(k + 1).fill(0));
+    X.forEach((r, i) => { const z = [1, ...r]; for (let a = 0; a < k; a++) { for (let b = 0; b < k; b++) A[a][b] += z[a] * z[b]; A[a][k] += z[a] * y[i]; } });
+    for (let c = 0; c < k; c++) { let p = c; for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; if (Math.abs(A[c][c]) < 1e-12) return null;
+      for (let r = 0; r < k; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let j = c; j <= k; j++) A[r][j] -= f * A[c][j]; } }
+    const bt = A.map((r, i) => r[k] / r[i]); const res = y.map((v, i) => v - [1, ...X[i]].reduce((s, z, j) => s + z * bt[j], 0));
+    const s2 = res.reduce((s, e) => s + e * e, 0) / Math.max(1, y.length - k); const sst = y.reduce((s, v) => s + (v - mean(y)) ** 2, 0);
+    // errores estándar con la inversa de X'X
+    const M = Array.from({ length: k }, () => new Array(2 * k).fill(0)); X.forEach((r) => { const z = [1, ...r]; for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) M[a][b] += z[a] * z[b]; });
+    for (let i = 0; i < k; i++) M[i][k + i] = 1;
+    for (let c = 0; c < k; c++) { let p = c; for (let r = c + 1; r < k; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; const d = M[c][c]; for (let j = 0; j < 2 * k; j++) M[c][j] /= d; for (let r = 0; r < k; r++) if (r !== c) { const f = M[r][c]; for (let j = 0; j < 2 * k; j++) M[r][j] -= f * M[c][j]; } }
+    return { b: bt, se: bt.map((_, i) => Math.sqrt(Math.max(0, s2 * M[i][k + i]))), r2: sst ? 1 - res.reduce((s, e) => s + e * e, 0) / sst : 0 };
+  };
+  const drivers = (sr: Ser, cur: string) => {
+    const w = wk(sr); if (w.length < 40) return null;
+    const fs: [string, Ser, (a: number, b: number) => number][] = [...FAC];
+    if (cur !== "USD" && FXY[cur]) { const [ys, inv] = FXY[cur]; fs.push(["ccy", wk((Y[ys] || []).map((p) => ({ t: p.t, v: inv ? p.v : 1 / p.v }))), (a, b) => (a / b - 1) * 100]); }
+    if (cur === "CLP") fs.push(["ccy", wk(clpS.map((p) => ({ t: p.t, v: 1 / p.v }))), (a, b) => (a / b - 1) * 100]);
+    const X: number[][] = [], yv: number[] = [];
+    for (let i = 1; i < w.length; i++) { const t0 = w[i - 1].t, t1 = w[i].t; const row: number[] = [];
+      for (const [, f, d] of fs) { const a = at(f, t1), b = at(f, t0); if (a == null || b == null || !b) { row.length = 0; break; } row.push(d(a, b)); }
+      if (row.length === fs.length) { X.push(row); yv.push((w[i].v / w[i - 1].v - 1) * 100); } }
+    if (X.length < 40) return null; const o = ols(X, yv); if (!o) return null;
+    const sdx = fs.map((_, j) => sd(X.map((r) => r[j])));
+    const rk = fs.map(([id], j) => ({ id, b: Math.round(o.b[j + 1] * 100) / 100, t: o.se[j + 1] ? o.b[j + 1] / o.se[j + 1] : 0, w: Math.abs(o.b[j + 1] * sdx[j]) }))
+      .filter((x) => Math.abs(x.t) >= 2).sort((a, b) => b.w - a.w).slice(0, 2).map(({ id, b, t }) => ({ id, b, t: Math.round(t * 10) / 10 }));
+    return { r2: Math.round(o.r2 * 100), n: X.length, d: rk };
+  };
+  countries.forEach((c: any) => { const i0 = c.idx[0]; if (i0) i0.drv = drivers(Y[i0.s] || [], c.cur); });
+  cos.forEach((c: any) => { c.drv = c.ipo ? null : drivers(Y[c.s] || [], c.cur); });
+
   // Seguimiento: guarda el pronóstico de hoy y evalúa los que ya vencieron
   const rows = cones.flatMap((c) => c.fc.map((f: any) => ({ made_on: iso(T), symbol: c.s, q: f.q, target_date: f.target, level0: c.S0, p05: f.p[0], p10: f.p[1], p25: f.p[2], p50: f.p[3], p75: f.p[4], p90: f.p[5], p95: f.p[6] })));
   await db.from("dial_mkt_forecasts").upsert(rows, { onConflict: "made_on,symbol,q", ignoreDuplicates: true });
