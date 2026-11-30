@@ -1595,6 +1595,12 @@ html.band-hide .player{transform:translateY(calc(100% + 14px));opacity:0;pointer
   html .np .np-lrow{grid-row:3;align-self:end;justify-content:center}
   html .np .np-ctl{justify-content:center}
 }
+
+/* Círculos de la canción en la fila de íconos: Spotify y YouTube con su color */
+.np-sx i{width:18px;height:18px;border-radius:50%;display:inline-block;position:relative}
+.np-sx.sp i{background:#1DB954}.np-sx.sp i::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:6px;margin:-2px 0 0 -5px;border-top:2px solid #000;border-radius:50% 50% 0 0}
+.np-sx.yt i{background:#FF0033;border-radius:4px}.np-sx.yt i::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff}
+@media (pointer:coarse){.np.dialv .np-sx{display:none!important}}
 </style>
 </head>
 <body>
@@ -1711,7 +1717,7 @@ html.band-hide .player{transform:translateY(calc(100% + 14px));opacity:0;pointer
       <div class="np-album" id="npAlbum"></div>
       <div class="lk-toast np-lkt" id="npLkT" role="status" aria-live="polite"></div>
     </div>
-    <div class="np-lrow"><div class="np-links" id="npLinks" hidden></div><a class="np-it np-web" id="npWeb" target="_blank" rel="noopener" aria-label="Web de la radio">↗</a><button class="np-it np-sh" id="npShare" aria-label="Compartir esta radio"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button class="np-it" id="npInfoT" aria-label="Información de la radio" aria-expanded="false">i</button></div>
+    <div class="np-lrow"><div class="np-links" id="npLinks" hidden></div><a class="np-it np-sx sp" id="npSp" target="_blank" rel="noopener" aria-label="Esta canción en Spotify" title="Spotify" hidden><i></i></a><a class="np-it np-web" id="npWeb" target="_blank" rel="noopener" aria-label="Web de la radio">↗</a><button class="np-it np-sh" id="npShare" aria-label="Compartir esta radio"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button><button class="np-it" id="npInfoT" aria-label="Información de la radio" aria-expanded="false">i</button><a class="np-it np-sx yt" id="npYt" target="_blank" rel="noopener" aria-label="Esta canción en YouTube" title="YouTube" hidden><i></i></a></div>
     <div class="np-ctl">
       <button class="np-b" id="npFav" aria-label="Favorita">☆</button>
       <button class="np-b" id="npAlt" aria-label="Probar otra señal">⇄</button>
@@ -3238,6 +3244,9 @@ function renderSheet(){if(npSheet.hidden||!current)return;const s=current,j=np.c
     L.innerHTML=`<div class="np-col"><div class="np-k">Canción</div>${sp(songQ)}${yt(songQ)}</div>`+
       (j.artist?`<div class="np-col"><div class="np-k">Artista</div>${sp(j.artist)}${yt(j.artist)}</div>`:"")}
   else L.innerHTML=`<div class="np-col"><div class="np-k">Radio</div>${yt(s.n+" radio en vivo")}</div>`;
+  // Círculos de la canción (solo con canción identificada): Spotify a la izquierda y YouTube a la derecha
+  {const ok=!!(j.artist&&j.song),t=ok?`${j.song} ${j.artist}`:"";$("npSp").hidden=$("npYt").hidden=!ok;
+   if(ok){$("npSp").href="https://open.spotify.com/search/"+encodeURIComponent(t);$("npYt").href="https://www.youtube.com/results?search_query="+encodeURIComponent(t)}}
   const playing=!audio.paused;$("npPP").textContent=playing?"■":"▶";$("npPP").setAttribute("aria-label",playing?"Detener":"Reproducir");
   $("npFav").textContent=favs.has(s.n)?"★":"☆";$("npWeb").href=s.u||"#";$("npWeb").hidden=!s.u;$("npAlt").disabled=curList.length<2;
   const rows=[];
@@ -3814,7 +3823,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-11-30e";
+const APP_VERSION="2026-11-30f";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
