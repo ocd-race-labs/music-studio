@@ -4743,7 +4743,7 @@ async function fcLoad(tok){const K=FCK,win=K==="nfl"?8*24:36;const bN=$("fcN"),b
       fcRest(`dial_fc_predictions?sport=eq.${K}&kind=eq.live&evaluated_at=is.null&start_time=gte.${new Date(now-3*36e5).toISOString()}&order=start_time&limit=40`),
       fcRest(`dial_fc_predictions?sport=eq.${K}&kind=eq.live&evaluated_at=not.is.null&start_time=gte.${since}&order=start_time.desc&limit=400`),
       fcRest(`dial_fc_predictions?sport=eq.${K}&kind=eq.backtest&start_time=gte.${since}&order=start_time.desc&limit=400`),
-      fcRest(`dial_fc_model?sport=eq.${K}&order=created_at.desc&limit=5`),
+      fcRest(`dial_fc_model?sport=eq.${K}&order=created_at.desc&limit=30`),
       fcRest(`dial_fc_ratings?sport=eq.${K}&select=team,team_name`)]);
     if(tok!==sportTok)return;
     const names={};rt.forEach(r=>names[r.team]=(r.team_name||r.team).replace(/^.* (?=\S+$)/,""));fcSeason(tok,K,names);
