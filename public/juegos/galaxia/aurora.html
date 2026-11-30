@@ -102,7 +102,7 @@ body.flat #vig{display:none}
 <div id="toast"></div>
 <div id="loading">GENERANDO AURORA…</div>
 <script type="module">
-import { W, H, C, GW, GH, T, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=3";
+import { W, H, C, GW, GH, T, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=5";
 import { COLMENA_DEFS, criadero } from "./colmena.js?v=4";
 const P = makePlanet(11);
 import { UNIT_DEFS } from "./units.js?v=16";
@@ -288,6 +288,28 @@ function drawDepo(d) {
   }
   $("#dlayer").insertAdjacentHTML("beforeend", `<g>${s}</g>`);
 }
+
+/* ---------- the landing platform's live light: field, coil pulses, emitters and sequenced approach lights ---------- */
+function padFx() {
+  const bx = BASE.x, by = BASE.y; let s = "";
+  s += `<circle cx="${bx}" cy="${by}" r="86" fill="url(#padField)"><animate attributeName="opacity" values=".35;.7;.35" dur="3.2s" repeatCount="indefinite"/></circle>`;
+  // energy running round the coil: three bright arcs, glowing, turning
+  const arc = (a0, a1) => `M${bx + Math.cos(a0) * 112},${by + Math.sin(a0) * 112} A112,112 0 0 1 ${bx + Math.cos(a1) * 112},${by + Math.sin(a1) * 112}`;
+  s += `<g filter="url(#padGlow)">${[0, 2.094, 4.189].map((a) => `<path d="${arc(a, a + 0.55)}" fill="none" stroke="#7fe8ff" stroke-width="5" stroke-linecap="round" opacity=".75"/>`).join("")}<animateTransform attributeName="transform" type="rotate" from="0 ${bx} ${by}" to="360 ${bx} ${by}" dur="7s" repeatCount="indefinite"/></g>`;
+  // the eight field emitters on the coil clamps
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, x = bx + Math.cos(a) * 112, y = by + Math.sin(a) * 112;
+    s += `<circle cx="${x}" cy="${y}" r="12" fill="url(#padCyan)"><animate attributeName="opacity" values=".3;1;.3" dur="1.6s" begin="${(k * 0.2).toFixed(1)}s" repeatCount="indefinite"/></circle><circle cx="${x}" cy="${y}" r="2.6" fill="#eaffff"/>`; }
+  // approach lights along the rim: a bright core in its slot, a warm halo, and a chase running round the platform
+  let n = 0;
+  for (let k = 0; k < 8; k++) { const a0 = (k + 0.5) / 8 * Math.PI * 2, a1 = (k + 1.5) / 8 * Math.PI * 2; for (const f of [.3, .5, .7]) {
+    const ax = Math.cos(a0) * (1 - f) + Math.cos(a1) * f, ay = Math.sin(a0) * (1 - f) + Math.sin(a1) * f, x = bx + ax * 157, y = by + ay * 157, rot = ((a0 + a1) / 2 + Math.PI / 2) * 180 / Math.PI;
+    s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(0)})"><ellipse rx="24" ry="13" fill="url(#padHalo)"><animate attributeName="opacity" values=".45;1;.45;.45" keyTimes="0;.08;.3;1" dur="2.4s" begin="${(n * 0.1).toFixed(1)}s" repeatCount="indefinite"/></ellipse><rect x="-5.6" y="-1.4" width="11.2" height="2.8" rx="1.2" fill="#fff1d0"/></g>`; n++; } }
+  return `<g id="padfx">${s}</g>`;
+}
+const PAD_DEFS = `<radialGradient id="padField"><stop offset="0" stop-color="#59d8ff" stop-opacity=".22"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".06"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="padCyan"><stop offset="0" stop-color="#bff6ff" stop-opacity=".95"/><stop offset=".35" stop-color="#59d8ff" stop-opacity=".55"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="padHalo"><stop offset="0" stop-color="#ffe3a8" stop-opacity="1"/><stop offset=".3" stop-color="#ff9f2e" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a14" stop-opacity="0"/></radialGradient>
+<filter id="padGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
 
 /* ---------- the minimap ---------- */
 const mini = $("#mini"), miniX = mini.getContext("2d"), miniBase = miniImage(P, 96);
@@ -626,7 +648,8 @@ async function start() {
   document.getElementById("udefs").innerHTML = UNIT_DEFS + WAR_DEFS + FX_DEFS;
   applyFx();
   $("#fxb").onclick = (e) => { e.stopPropagation(); HD = !HD; try { localStorage.setItem("aurora-fx", HD ? "hd" : "flat"); } catch (er) {} applyFx(); for (const [, cv] of tiles) cv.remove(); tiles.clear(); wantTiles(); toast(HD ? "Gráficos HD: luz, relieve y sombras" : "Gráficos simples"); };
-  document.getElementById("ddefs").innerHTML = COLMENA_DEFS + `<filter id="dsoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>`;
+  document.getElementById("ddefs").innerHTML = PAD_DEFS + COLMENA_DEFS + `<filter id="dsoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>`;
+  $("#dlayer").insertAdjacentHTML("afterbegin", padFx());
   const bx = BASE.x, by = BASE.y, o = (dx, dy) => [bx + dx * 1.7, by + dy * 1.7];
   arca = add("arca", bx, by); yard = add("astillero", ...o(-6, 100)); yard.queue = [];
   fitStart(); wantTiles();

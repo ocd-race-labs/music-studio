@@ -222,14 +222,45 @@ export function renderTile(P, tx, ty, ps) {
   // the landing pad
   const { base } = P;
   if (base.x > x0 - 200 && base.x < x0 + T + 200 && base.y > y0 - 200 && base.y < y0 + T + 200) {
-    const gr = ctx.createRadialGradient(base.x, base.y, 10, base.x, base.y, 190); gr.addColorStop(0, "#5a5044"); gr.addColorStop(0.8, "#4a4238"); gr.addColorStop(1, "rgba(42,36,30,0)");
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(base.x, base.y, 190, 160, 0, 0, 7); ctx.fill();
-    // the landing pad's edge: a recessed concrete band with a lit lip, and amber landing lights set into it
-    ctx.strokeStyle = "rgba(20,17,14,.55)"; ctx.lineWidth = 9; ctx.beginPath(); ctx.ellipse(base.x, base.y, 150, 125, 0, 0, 7); ctx.stroke();
-    ctx.strokeStyle = "rgba(160,150,135,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(base.x - 1, base.y - 1, 145, 120, 0, 0, 7); ctx.stroke();
-    for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, lx = base.x + Math.cos(a) * 150, ly = base.y + Math.sin(a) * 125;
-      const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 7); gl.addColorStop(0, "rgba(255,214,140,1)"); gl.addColorStop(.25, "rgba(255,159,46,.85)"); gl.addColorStop(1, "rgba(255,120,20,0)");
-      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 7, 0, 7); ctx.fill(); }
+    // the landing platform: an octagon of heavy concrete plates around an electromagnetic cradle. Outside in: a
+    // bevelled rim, plate seams, the induction coil (copper windings in a steel channel), a steel guide ring, and the
+    // dark field plate the Arca rests on. The moving light (lamps, field, coil pulses) is drawn over it by the game.
+    const bx = base.x, by = base.y, oct = (r) => { ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; ctx[k ? "lineTo" : "moveTo"](bx + Math.cos(a) * r, by + Math.sin(a) * r); } ctx.closePath(); };
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,.45)"; oct(178); ctx.fill();
+    const pg = ctx.createLinearGradient(bx - 170, by - 170, bx + 170, by + 170); pg.addColorStop(0, "#5a5752"); pg.addColorStop(1, "#3a3835");
+    ctx.fillStyle = pg; oct(168); ctx.fill();
+    // bevel: the rim lit on the upper left, in shade on the lower right
+    ctx.lineWidth = 5; for (let k = 0; k < 8; k++) { const a0 = (k + 0.5) / 8 * Math.PI * 2, a1 = (k + 1.5) / 8 * Math.PI * 2, mid = (a0 + a1) / 2, lit = Math.cos(mid - Math.PI * 1.25);
+      ctx.strokeStyle = lit > 0 ? `rgba(220,214,204,${(0.15 + lit * 0.35).toFixed(2)})` : `rgba(0,0,0,${(0.2 - lit * 0.35).toFixed(2)})`;
+      ctx.beginPath(); ctx.moveTo(bx + Math.cos(a0) * 165, by + Math.sin(a0) * 165); ctx.lineTo(bx + Math.cos(a1) * 165, by + Math.sin(a1) * 165); ctx.stroke(); }
+    // plate seams: radial joints and an inner octagon of joints, each a dark groove with a light lip
+    for (const [c, o] of [["rgba(0,0,0,.45)", 0], ["rgba(200,192,180,.18)", -1]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = 1.4; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(bx + o + Math.cos(a) * 128, by + o + Math.sin(a) * 128); ctx.lineTo(bx + o + Math.cos(a) * 150, by + o + Math.sin(a) * 150); ctx.stroke(); }
+      ctx.save(); ctx.translate(o, o); oct(146); ctx.restore(); ctx.stroke();
+    }
+    // the induction coil: a deep steel channel, copper windings across it, a bright inner edge
+    ctx.lineWidth = 22; ctx.strokeStyle = "#1c1b1a"; ctx.beginPath(); ctx.arc(bx, by, 112, 0, 7); ctx.stroke();
+    const cg = ctx.createLinearGradient(bx - 112, by - 112, bx + 112, by + 112); cg.addColorStop(0, "#d08a4e"); cg.addColorStop(.5, "#9a5a2c"); cg.addColorStop(1, "#5a3018");
+    ctx.lineWidth = 14; ctx.strokeStyle = cg; ctx.beginPath(); ctx.arc(bx, by, 112, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "rgba(30,16,8,.7)"; ctx.lineWidth = 1; for (let k = 0; k < 180; k++) { const a = k / 180 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(bx + Math.cos(a) * 105, by + Math.sin(a) * 105); ctx.lineTo(bx + Math.cos(a) * 119, by + Math.sin(a) * 119); ctx.stroke(); }
+    ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(255,220,180,.35)"; ctx.beginPath(); ctx.arc(bx - .7, by - .7, 104.5, Math.PI * .75, Math.PI * 1.75); ctx.stroke();
+    // eight coil clamps (steel blocks) where the field emitters sit
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; ctx.save(); ctx.translate(bx + Math.cos(a) * 112, by + Math.sin(a) * 112); ctx.rotate(a);
+      ctx.fillStyle = "#2a2a2c"; ctx.fillRect(-14, -9, 28, 18); ctx.fillStyle = "#4a4a4e"; ctx.fillRect(-14, -9, 28, 7); ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1; ctx.strokeRect(-14, -9, 28, 18); ctx.restore(); }
+    // steel guide ring and the field plate: dark metal with a fine hexagonal grid
+    ctx.lineWidth = 7; ctx.strokeStyle = "#6b6d70"; ctx.beginPath(); ctx.arc(bx, by, 90, 0, 7); ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(bx - .6, by - .6, 92.5, Math.PI * .8, Math.PI * 1.7); ctx.stroke();
+    const fg = ctx.createRadialGradient(bx - 20, by - 20, 4, bx, by, 86); fg.addColorStop(0, "#2a2d31"); fg.addColorStop(1, "#16171a");
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(bx, by, 86, 0, 7); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(bx, by, 85, 0, 7); ctx.clip(); ctx.strokeStyle = "rgba(89,216,255,.13)"; ctx.lineWidth = .8;
+    const hs = 9, hh = hs * Math.sqrt(3);
+    for (let row = -12; row <= 12; row++) for (let col = -8; col <= 8; col++) { const cx = bx + col * hs * 3 + (row % 2 ? hs * 1.5 : 0), cy = by + row * hh / 2; ctx.beginPath(); for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2; ctx[q ? "lineTo" : "moveTo"](cx + Math.cos(a) * hs, cy + Math.sin(a) * hs); } ctx.closePath(); ctx.stroke(); }
+    ctx.restore();
+    // lamp housings along the rim, recessed slots for the approach lights
+    for (let k = 0; k < 8; k++) { const a0 = (k + 0.5) / 8 * Math.PI * 2, a1 = (k + 1.5) / 8 * Math.PI * 2; for (const f of [.3, .5, .7]) { const ax = Math.cos(a0) * (1 - f) + Math.cos(a1) * f, ay = Math.sin(a0) * (1 - f) + Math.sin(a1) * f;
+      ctx.save(); ctx.translate(bx + ax * 157, by + ay * 157); ctx.rotate((a0 + a1) / 2 + Math.PI / 2); ctx.fillStyle = "#121212"; ctx.fillRect(-7, -2.6, 14, 5.2); ctx.strokeStyle = "rgba(255,255,255,.15)"; ctx.lineWidth = .8; ctx.strokeRect(-7, -2.6, 14, 5.2); ctx.restore(); } }
+    ctx.restore();
   }
   ctx.restore();
   return cv;
