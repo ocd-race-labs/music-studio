@@ -146,9 +146,9 @@ const TYPES = {
   halconC: { n: "Qubit", role: "Ataque aire contra tierra", draw: mk1("halconC"), speed: 36, air: true, mil: true, cost: { hierro: 120, silicio: 60, combustible: 40 }, time: 16 },
   carguero: { n: "Teleporter", role: "Transporte aéreo", draw: mk1("carguero"), speed: 30, air: true, mil: true, cost: { hierro: 180, titanio: 80, combustible: 60 }, time: 20 },
   // the Colmena's fighters (foe: they belong to the enemy)
-  mandibula: { n: "Mandíbula", role: "Colmena · asalto", draw: () => `<g transform="scale(1.5)">${mandibula()}</g>`, speed: 30, foe: true },
-  espora: { n: "Espora", role: "Colmena · aérea", draw: () => `<g transform="scale(1.3)">${espora()}</g>`, speed: 40, air: true, foe: true },
-  gusano: { n: "Gusano", role: "Colmena · pesado", draw: () => `<g transform="scale(1.4)">${gusano()}</g>`, speed: 16, foe: true },
+  mandibula: { n: "Mandíbula", role: "Colmena · asalto", draw: () => `<g transform="scale(.75)">${mandibula()}</g>`, speed: 30, foe: true },
+  espora: { n: "Espora", role: "Colmena · aérea", draw: () => `<g transform="scale(1.4)">${espora()}</g>`, speed: 40, air: true, foe: true },
+  gusano: { n: "Gusano", role: "Colmena · pesado", draw: () => `<g transform="scale(.8)">${gusano()}</g>`, speed: 16, foe: true },
   // what an Autómata builds (r: the space it takes on the ground)
   arsenal: { n: "Arsenal", role: "Fábrica de tierra", draw: mk1("arsenal"), speed: 0, struct: true, r: 26, fac: ["centinela", "tripulante", "rinoceronte", "lanza", "oruga"], cost: { hierro: 250, cobre: 80, titanio: 40 }, time: 40, note: "Fabrica las fuerzas de tierra." },
   hangar: { n: "Hangar", role: "Fábrica de aire", draw: mk1("hangar"), speed: 0, struct: true, r: 27, fac: ["avispa", "halconC", "carguero"], cost: { hierro: 250, silicio: 100, titanio: 60 }, time: 45, note: "Fabrica las naves de guerra." },
