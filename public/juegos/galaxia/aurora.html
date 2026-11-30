@@ -188,11 +188,11 @@ const place = (u) => { if (u.isSite) u.el.setAttribute("opacity", u.done ? 1 : (
 let HD = true; try { HD = localStorage.getItem("aurora-fx") !== "flat"; } catch (e) {}
 // relief: the unit's own outline blurred into a height map, lit from the upper left (diffuse for the shading, specular for
 // the sheen); its brightest lights bloom; it casts a soft shadow away from the light, far below it when it flies
-const fxDefs = (id, dx, dy, sb, so) => `<filter id="${id}" x="-40%" y="-40%" width="200%" height="200%" color-interpolation-filters="sRGB">
+const fxDefs = (id, dx, dy, sb, so, lift = 0, sheen = .7) => `<filter id="${id}" x="-40%" y="-40%" width="200%" height="200%" color-interpolation-filters="sRGB">
   <feGaussianBlur in="SourceAlpha" stdDeviation="1.3" result="h"/>
   <feDiffuseLighting in="h" surfaceScale="4" diffuseConstant="1.38" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
-  <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1" result="lit"/>
-  <feSpecularLighting in="h" surfaceScale="4" specularConstant=".7" specularExponent="16" lighting-color="#fff3dc" result="sp"><feDistantLight azimuth="225" elevation="38"/></feSpecularLighting>
+  <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1" k2="${lift}" result="lit"/>
+  <feSpecularLighting in="h" surfaceScale="4" specularConstant="${sheen}" specularExponent="16" lighting-color="#fff3dc" result="sp"><feDistantLight azimuth="225" elevation="38"/></feSpecularLighting>
   <feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2"/>
   <feComposite in="lit" in2="sp2" operator="arithmetic" k1=".9" k2="1" result="shiny"/>
   <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3 3 3 0 -8" result="hot"/>
@@ -200,8 +200,9 @@ const fxDefs = (id, dx, dy, sb, so) => `<filter id="${id}" x="-40%" y="-40%" wid
   <feGaussianBlur in="SourceAlpha" stdDeviation="${sb}" result="sb"/><feOffset in="sb" dx="${dx}" dy="${dy}" result="so"/>
   <feFlood flood-color="#000" flood-opacity="${so}"/><feComposite in2="so" operator="in" result="shadow"/>
   <feMerge><feMergeNode in="shadow"/><feMergeNode in="shiny"/><feMergeNode in="bloom"/></feMerge></filter>`;
-const FX_DEFS = fxDefs("fx-g", 4, 6, 2.6, .5) + fxDefs("fx-a", 16, 24, 5, .32);
-function setFx(u) { if (HD) u.el.setAttribute("filter", `url(#${TYPES[u.type].air ? "fx-a" : "fx-g"})`); else u.el.removeAttribute("filter"); }
+// the Colmena's chitin is near black: it gets extra light (lift) and a stronger sheen so its forms still read
+const FX_DEFS = fxDefs("fx-g", 4, 6, 2.6, .5) + fxDefs("fx-a", 16, 24, 5, .32) + fxDefs("fx-c", 4, 6, 2.6, .38, .9, 1.25) + fxDefs("fx-ca", 16, 24, 5, .26, .9, 1.25);
+function setFx(u) { const t = TYPES[u.type]; if (HD) u.el.setAttribute("filter", `url(#fx-${t.foe ? (t.air ? "ca" : "c") : (t.air ? "a" : "g")})`); else u.el.removeAttribute("filter"); }
 function applyFx() { document.body.classList.toggle("flat", !HD); for (const u of units) setFx(u); const b = document.getElementById("fxb"); if (b) b.textContent = HD ? "HD" : "S"; }
 let arca, yard;
 
