@@ -2765,7 +2765,7 @@ function tryUrl(url,token){trying++;return new Promise((res,rej)=>{
   const on=()=>done(true),off=()=>done(false);const t=setTimeout(()=>done(false),12000);
   audio.addEventListener("playing",on);audio.addEventListener("error",off);audio.src=url;const p=audio.play();if(p)p.catch(()=>{if(token===playToken)done(false)})})}
 async function play(s){HEARD.add(s.n);
-  const token=++playToken;lgStart(s);current=s;wantPlay=true;foNew();try{nbMark()}catch(e){}if(window.altSync)altSync();curList=[];curIdx=0;npReset(s);setBand(s);
+  const token=++playToken;lgStart(s);current=s;wantPlay=true;foNew();try{nbMark()}catch(e){}try{hlRender()}catch(e){}if(window.altSync)altSync();curList=[];curIdx=0;npReset(s);setBand(s);
   mset("bT",s.n);mset("bA",stationDesc(s));setStatus("sintonizando…");setBtn(true);$("bAlt").disabled=true;
   if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:[FAM[s.g][0],cnName(s.cc)].join(" · "),album:"Dial Espejo",artwork:[{src:"icon-hex-512.png",sizes:"512x512",type:"image/png"}]})}catch(e){}}
   let list=[];try{list=await candidates(s)}catch(e){if(token===playToken){setStatus("sin conexión al directorio");setBtn(false)}return}
@@ -2947,6 +2947,8 @@ function hlRender(){const box=$("hLite");if(!box||!matchMedia("(min-width:900px)
   const tip=$("hlTip");sv.onpointerover=sv.onfocusin=e=>{const el=e.target.closest(".hl-c");if(!el)return;const x=S.find(y=>y.n===el.dataset.n);tip.textContent=x?`${x.n} · ${FAM[x.g][0]} · ${cnName(x.cc)}${el.dataset.v?` · ${el.dataset.v}%`:""}${el.dataset.x?" · parecida, fuera del filtro":""}`:""};
   sv.onpointerleave=()=>{tip.textContent="Toca un hexágono para escuchar"};if(!tip.textContent)tip.textContent="Toca un hexágono para escuchar"}
 
+// El panal sigue a la radio que suena: se redibuja al cambiar de radio y al pasar entre ▶ y ■
+["playing","pause"].forEach(ev=>audio.addEventListener(ev,()=>{try{hlRender()}catch(e){}}));
 $("favAll").onclick=()=>{const m=$("favMg"),o=m.hidden;m.hidden=!o;$("favAll").setAttribute("aria-expanded",o)};
 const popular=()=>S.filter(x=>x.cc==="CL").sort((a,b)=>(b.l||0)-(a.l||0)).slice(0,6);
 function sqRender(){const q=$("sq").value;
@@ -3806,7 +3808,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-11-30cmp";
+const APP_VERSION="2026-11-30d";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
