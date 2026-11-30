@@ -17,7 +17,7 @@ export const WAR_DEFS = `
 <linearGradient id="gx-con" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6d2ca"/><stop offset=".45" stop-color="#8f8b83"/><stop offset="1" stop-color="#3b3a37"/></linearGradient>
 <linearGradient id="gx-con2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a7770"/><stop offset="1" stop-color="#262624"/></linearGradient>
 <radialGradient id="gx-sing" r=".5"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000"/><stop offset=".7" stop-color="#ffb347"/><stop offset=".85" stop-color="#ff9f2e" stop-opacity=".35"/><stop offset="1" stop-color="#ff9f2e" stop-opacity="0"/></radialGradient>
-<radialGradient id="gx-bfire" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#9fe6ff"/><stop offset=".7" stop-color="#2f8cff" stop-opacity=".45"/><stop offset="1" stop-color="#1f5cff" stop-opacity="0"/></radialGradient><radialGradient id="gx-ion" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#bff3ff"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".35"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>`;
+<filter id="gx-mrim" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation=".9" flood-color="#ff2f9e" flood-opacity=".6"/></filter><radialGradient id="gx-bfire" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#9fe6ff"/><stop offset=".7" stop-color="#2f8cff" stop-opacity=".45"/><stop offset="1" stop-color="#1f5cff" stop-opacity="0"/></radialGradient><radialGradient id="gx-ion" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#bff3ff"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".35"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>`;
 
 const g = (s) => `<g>${s}</g>`;
 const hull = (d, fill = "url(#gx-sand)") => `<path d="${d}" fill="${fill}" stroke="#2b2418" stroke-width=".4" stroke-linejoin="round"/>`;
@@ -331,14 +331,20 @@ const inject = (svg, extra) => { const i = svg.lastIndexOf("</g>"); return svg.s
 const SURF = /url\(#gx-(con2|hull2|dark|obsid)\)/g, SURF_L = /url\(#gx-(con|hull|sand|olive|plate|ti|ivory|wing)\)/g;
 const darkHex = (h, edge) => {
   const x = h.length === 4 ? h.slice(1).split("").map((c) => parseInt(c + c, 16)) : [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const mx = Math.max(...x) / 255, mn = Math.min(...x) / 255, sat = mx ? (mx - mn) / mx : 0;
+  const mx = Math.max(...x) / 255, mn = Math.min(...x) / 255, sat = mx ? (mx - mn) / mx : 0, L = (mx + mn) / 2;
   if (sat >= .6 || (sat >= .45 && mx >= .85)) return h;
-  const v = Math.round(((edge ? .24 : .09) + ((mx + mn) / 2) * (edge ? .14 : .22)) * 255).toString(16).padStart(2, "0");
-  return "#" + v + v + v;
+  const hx = (n) => Math.round(n).toString(16).padStart(2, "0");
+  // edges turn dark magenta so the silhouette reads; surfaces stay matte black with a faint magenta cast
+  if (edge) return "#" + hx(110 + L * 90) + hx(22 + L * 30) + hx(74 + L * 60);
+  const v = (.09 + L * .22) * 255;
+  return "#" + hx(v + 6) + hx(v - 2) + hx(v + 3);
 };
-export const stealth = (svg) => svg.replace(SURF, "#1a1a1a").replace(SURF_L, "#2e2e2e")
+// Mk III: matte black stealth mixed with magenta; dull hull colours go near-black, edges and light seams go magenta,
+// fire and signal lights stay; a soft magenta rim keeps every silhouette visible on dark ground
+export const stealth = (svg) => svg.replace(SURF, "#1c181b").replace(SURF_L, "#2f292d")
+  .replace(/#ffb347/gi, "#ff4fb0").replace(/#d6d2ca/gi, "#5a2a46")
   .replace(/(fill|stroke|stop-color)="(#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)"/g, (m, a, h) => `${a}="${darkHex(h, a === "stroke")}"`)
-  .replace(/values="\.45;1;\.45"/g, 'values=".15;.45;.15"');
+  .replace(/values="\.45;1;\.45"/g, 'values=".35;.8;.35"');
 export function drawLevel(u, lvl = 1) {
   if (lvl === 3) return stealth(drawLevel0(u, 3));
   return drawLevel0(u, lvl);
@@ -792,7 +798,7 @@ function vigia2() {
 function vigia3() {
   // the same craft fading into a phase cloak: the hull flickers, a shimmer outline runs round it
   const inner = vigia2().replace(/^<g>|<\/g>$/g, "").replace(badge(0, 5.6, 2, .5), "");
-  let s = `<g opacity=".5">${inner}<animate attributeName="opacity" values=".55;.18;.55" dur="3s" repeatCount="indefinite"/></g>`;
+  let s = `<g opacity=".9">${inner}<animate attributeName="opacity" values=".95;.6;.95" dur="3s" repeatCount="indefinite"/></g>`;
   s += `<rect x="-13" y="-21" width="26" height="40" rx="12" fill="none" stroke="#bff3ff" stroke-width=".35" stroke-dasharray="1 1.6" opacity=".8"><animate attributeName="stroke-dashoffset" from="0" to="-5.2" dur="1s" repeatCount="indefinite"/></rect>`;
   for (let i = 0; i < 4; i++) s += `<path d="M-12,${-14 + i * 9} Q0,${-16 + i * 9} 12,${-14 + i * 9}" fill="none" stroke="#bff3ff" stroke-width=".2" opacity=".35"><animate attributeName="opacity" values="0;.5;0" dur="2s" begin="${i * .4}s" repeatCount="indefinite"/></path>`;
   return g(s + badge(0, 5.6, 3, .5));
