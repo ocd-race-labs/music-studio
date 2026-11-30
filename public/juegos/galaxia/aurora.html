@@ -102,7 +102,7 @@ body.flat #vig{display:none}
 <div id="toast"></div>
 <div id="loading">GENERANDO AURORA…</div>
 <script type="module">
-import { W, H, C, GW, GH, T, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=5";
+import { W, H, C, GW, GH, T, PAD, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=6";
 import { COLMENA_DEFS, criadero } from "./colmena.js?v=4";
 const P = makePlanet(11);
 import { UNIT_DEFS } from "./units.js?v=16";
@@ -304,7 +304,7 @@ function padFx() {
   for (let k = 0; k < 8; k++) { const a0 = (k + 0.5) / 8 * Math.PI * 2, a1 = (k + 1.5) / 8 * Math.PI * 2; for (const f of [.3, .5, .7]) {
     const ax = Math.cos(a0) * (1 - f) + Math.cos(a1) * f, ay = Math.sin(a0) * (1 - f) + Math.sin(a1) * f, x = bx + ax * 157, y = by + ay * 157, rot = ((a0 + a1) / 2 + Math.PI / 2) * 180 / Math.PI;
     s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(0)})"><ellipse rx="24" ry="13" fill="url(#padHalo)"><animate attributeName="opacity" values=".45;1;.45;.45" keyTimes="0;.08;.3;1" dur="2.4s" begin="${(n * 0.1).toFixed(1)}s" repeatCount="indefinite"/></ellipse><rect x="-5.6" y="-1.4" width="11.2" height="2.8" rx="1.2" fill="#fff1d0"/></g>`; n++; } }
-  return `<g id="padfx">${s}</g>`;
+  return `<g id="padfx" transform="translate(${bx} ${by}) scale(${PAD}) translate(${-bx} ${-by})">${s}</g>`;
 }
 const PAD_DEFS = `<radialGradient id="padField"><stop offset="0" stop-color="#59d8ff" stop-opacity=".22"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".06"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>
 <radialGradient id="padCyan"><stop offset="0" stop-color="#bff6ff" stop-opacity=".95"/><stop offset=".35" stop-color="#59d8ff" stop-opacity=".55"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>

@@ -147,6 +147,8 @@ let TEX = null;
 function tex() { if (TEX) return TEX; const N = 256; TEX = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) TEX[j * N + i] = fbm(i / 18, j / 18, 77, 4); return TEX; }
 const texAt = (x, y) => { const t = tex(), i = ((Math.floor(x) % 256) + 256) % 256, j = ((Math.floor(y) % 256) + 256) % 256; return t[j * 256 + i]; };
 
+// how much bigger than its first drawing the landing platform is
+export const PAD = 1.4;
 export function renderTile(P, tx, ty, ps) {
   const S = Math.round(T * ps), cv = document.createElement("canvas"); cv.width = S; cv.height = S;
   const ctx = cv.getContext("2d"), img = ctx.createImageData(S, S), D = img.data;
@@ -221,12 +223,12 @@ export function renderTile(P, tx, ty, ps) {
   }
   // the landing pad
   const { base } = P;
-  if (base.x > x0 - 200 && base.x < x0 + T + 200 && base.y > y0 - 200 && base.y < y0 + T + 200) {
+  if (base.x > x0 - 270 && base.x < x0 + T + 270 && base.y > y0 - 270 && base.y < y0 + T + 270) {
     // the landing platform: an octagon of heavy concrete plates around an electromagnetic cradle. Outside in: a
     // bevelled rim, plate seams, the induction coil (copper windings in a steel channel), a steel guide ring, and the
     // dark field plate the Arca rests on. The moving light (lamps, field, coil pulses) is drawn over it by the game.
     const bx = base.x, by = base.y, oct = (r) => { ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; ctx[k ? "lineTo" : "moveTo"](bx + Math.cos(a) * r, by + Math.sin(a) * r); } ctx.closePath(); };
-    ctx.save();
+    ctx.save(); ctx.translate(bx, by); ctx.scale(PAD, PAD); ctx.translate(-bx, -by);
     ctx.fillStyle = "rgba(0,0,0,.45)"; oct(178); ctx.fill();
     const pg = ctx.createLinearGradient(bx - 170, by - 170, bx + 170, by + 170); pg.addColorStop(0, "#5a5752"); pg.addColorStop(1, "#3a3835");
     ctx.fillStyle = pg; oct(168); ctx.fill();
