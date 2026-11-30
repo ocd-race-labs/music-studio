@@ -85,6 +85,8 @@ html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Cha
 .tray b{font-size:12px;font-weight:600;line-height:1.1}
 .tray small{font-size:10.5px;color:#c9bfae;white-space:nowrap}
 .tray i{font-style:normal;font-size:8px;margin-right:1px}
+.qs{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:4px}.qs span{font-size:12.5px;color:#ff9f2e}.qs .bar{margin-top:1px}
+@media (min-width:700px){.qs span{font-size:16px}}
 @media (min-width:700px){.tray button{width:96px}.tray svg{width:48px;height:48px}.tray b{font-size:13.5px}.tray small{font-size:12px}}
 </style>
 </head>
@@ -101,7 +103,7 @@ import { W, H, C, GW, GH, T, makePlanet, findPath, renderTile, miniImage } from 
 import { COLMENA_DEFS, criadero } from "./colmena.js?v=4";
 const P = makePlanet(11);
 import { UNIT_DEFS } from "./units.js?v=16";
-import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=31";
+import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=32";
 // every machine is drawn from its R&D sheet, at level Mk I
 const SHEET = Object.fromEntries(CATALOG.flatMap((g) => g.units).map((u) => [u.id, u]));
 const mk1 = (id) => () => drawLevel(SHEET[id], 1);
@@ -123,14 +125,25 @@ const NESTS = P.nests.map((n) => ({ ...n, found: false }));
 // the machines: how they look, how fast they go, what they can work and how fast
 const TYPES = {
   arca: { n: "Arca", role: "Nave nodriza · tu base", draw: mk1("arca"), speed: 0 },
-  astillero: { n: "Astillero", role: "Fábrica", draw: mk1("astillero"), speed: 0 },
+  astillero: { n: "Astillero", role: "Fábrica civil", draw: mk1("astillero"), speed: 0, fac: ["perforadora", "taladro", "segadora", "automata", "mula", "halcon"] },
   perforadora: { n: "Perforadora", role: "Extractor de superficie", draw: mk1("perforadora"), speed: 24, works: ["hierro", "cobre", "silicio", "titanio"], rate: 2.2, cost: { hierro: 60, cobre: 20 }, time: 8 },
   taladro: { n: "Taladro profundo", role: "Extractor profundo", draw: mk1("taladro"), speed: 14, works: ["iridio", "plasma"], rate: 0.8, cost: { hierro: 80, titanio: 20, silicio: 15 }, time: 12 },
   segadora: { n: "Segadora", role: "Cosechador", draw: mk1("segadora"), speed: 22, works: ["alimentos"], rate: 2.5, cost: { hierro: 40, cobre: 30 }, time: 8 },
   automata: { n: "Autómata", role: "Obrero constructor", draw: mk1("automata"), speed: 16, works: ["combustible"], rate: 1.6, builder: true, cost: { silicio: 30, titanio: 20, cobre: 20 }, time: 10 },
   mula: { n: "Tolva", role: "Transporte de carga", draw: mk1("mula"), speed: 30, cap: 40, cost: { hierro: 70, cobre: 20 }, time: 9 },
-  halcon: { n: "Oracle", role: "Explorador", draw: mk1("halcon"), speed: 60, cost: { hierro: 30, cobre: 20 }, time: 6 },
+  halcon: { n: "Oracle", role: "Explorador", draw: mk1("halcon"), speed: 60, air: true, cost: { hierro: 30, cobre: 20 }, time: 6 },
+  // the forces: ground units come out of the Arsenal, air units out of the Hangar
+  centinela: { n: "Quark", role: "Infantería mecanizada", draw: mk1("centinela"), speed: 34, mil: true, cost: { hierro: 75, cobre: 25 }, time: 10 },
+  tripulante: { n: "Observer", role: "Piloto y defensa a pie", draw: mk1("tripulante"), speed: 20, mil: true, cost: { alimentos: 50 }, time: 8 },
+  rinoceronte: { n: "Boson", role: "Tanque pesado", draw: mk1("rinoceronte"), speed: 20, mil: true, cost: { hierro: 220, titanio: 80, combustible: 20 }, time: 20 },
+  lanza: { n: "Tunnel", role: "Artillería", draw: mk1("lanza"), speed: 18, mil: true, cost: { hierro: 180, titanio: 60, cobre: 40 }, time: 18 },
+  oruga: { n: "Ancilla", role: "Transporte de tropas", draw: mk1("oruga"), speed: 26, mil: true, cost: { hierro: 160, titanio: 60 }, time: 16 },
+  avispa: { n: "Photon", role: "Caza aire contra aire", draw: mk1("avispa"), speed: 50, air: true, mil: true, cost: { hierro: 100, silicio: 60, iridio: 20 }, time: 14 },
+  halconC: { n: "Qubit", role: "Ataque aire contra tierra", draw: mk1("halconC"), speed: 36, air: true, mil: true, cost: { hierro: 120, silicio: 60, combustible: 40 }, time: 16 },
+  carguero: { n: "Teleporter", role: "Transporte aéreo", draw: mk1("carguero"), speed: 30, air: true, mil: true, cost: { hierro: 180, titanio: 80, combustible: 60 }, time: 20 },
   // what an Autómata builds (r: the space it takes on the ground)
+  arsenal: { n: "Arsenal", role: "Fábrica de tierra", draw: mk1("arsenal"), speed: 0, struct: true, r: 26, fac: ["centinela", "tripulante", "rinoceronte", "lanza", "oruga"], cost: { hierro: 250, cobre: 80, titanio: 40 }, time: 40, note: "Fabrica las fuerzas de tierra." },
+  hangar: { n: "Hangar", role: "Fábrica de aire", draw: mk1("hangar"), speed: 0, struct: true, r: 27, fac: ["avispa", "halconC", "carguero"], cost: { hierro: 250, silicio: 100, titanio: 60 }, time: 45, note: "Fabrica las naves de guerra." },
   torreta: { n: "Torreta", role: "Defensa tierra-tierra", draw: mk1("torreta"), speed: 0, struct: true, r: 13, cost: { hierro: 120, cobre: 40 }, time: 20, note: "Disparará sola a lo que se acerque por tierra." },
   muro: { n: "Barrier", role: "Bloquea el paso", draw: mk1("muro"), speed: 0, struct: true, r: 15, cost: { hierro: 40 }, time: 8, note: "Un tramo de muro." },
   mina: { n: "Collapse", role: "Trampa", draw: mk1("mina"), speed: 0, struct: true, r: 6, cost: { hierro: 30, plasma: 10 }, time: 5, note: "Invisible para el enemigo hasta que lo pisa." },
@@ -140,11 +153,13 @@ const TYPES = {
   habitat: { n: "Hábitat", role: "Tripulación", draw: mk1("habitat"), speed: 0, struct: true, r: 22, cost: { hierro: 150, alimentos: 100 }, time: 30, note: "Más tripulación para una flota mayor." },
 };
 const SHORTB = { bateria: "Antiaérea", escudo: "Coherence", laboratorio: "Laboratorio" };
-const STRUCTS = ["torreta", "muro", "mina", "bateria", "escudo", "laboratorio", "habitat"];
+const STRUCTS = ["arsenal", "hangar", "torreta", "muro", "mina", "bateria", "escudo", "laboratorio", "habitat"];
 let buildMode = null;   // { type, x, y, ok } while placing a building
 // small machines are drawn bigger than life so they read on the map
-const BOOST = { automata: 1.9, halcon: 1.35 };
-const BUILDABLE = ["perforadora", "taladro", "segadora", "automata", "mula", "halcon"];
+const BOOST = { automata: 1.9, halcon: 1.35, tripulante: 3, centinela: 2.2 };
+// how many units a factory makes at the same time, by its level (Mk I, II, III)
+const SLOTS = [0, 4, 6, 8];
+const slots = (f) => SLOTS[f.lvl || 1];
 const SPRITE = {};
 const sprite = (t) => SPRITE[t] || (SPRITE[t] = TYPES[t].draw());
 
@@ -154,10 +169,11 @@ const units = [];
 const NS = "http://www.w3.org/2000/svg";
 const add = (type, x, y, extra = {}) => {
   const u = { id: ++uid, type, x, y, a: 0, state: "idle", target: null, job: null, load: 0, loadMat: null, ...extra };
+  if (TYPES[type].fac) { u.queue = []; u.lvl = 1; }
   u.el = document.createElementNS(NS, "g"); u.el.innerHTML = sprite(type); document.getElementById("layer").appendChild(u.el);
   units.push(u); place(u); return u;
 };
-const place = (u) => { if (u.isSite) u.el.setAttribute("opacity", u.done ? 1 : (0.35 + 0.5 * u.prog).toFixed(2)); u.el.setAttribute("transform", `translate(${u.x.toFixed(1)} ${(u.y - (u.type === "halcon" ? 8 : 0)).toFixed(1)}) rotate(${u.a.toFixed(0)}) scale(${K * (BOOST[u.type] || 1)})`); };
+const place = (u) => { if (u.isSite) u.el.setAttribute("opacity", u.done ? 1 : (0.35 + 0.5 * u.prog).toFixed(2)); u.el.setAttribute("transform", `translate(${u.x.toFixed(1)} ${(u.y - (TYPES[u.type].air ? 8 : 0)).toFixed(1)}) rotate(${u.a.toFixed(0)}) scale(${K * (BOOST[u.type] || 1)})`); };
 let arca, yard;
 
 /* ---------- the ground: painted in tiles, only near where the camera looks ---------- */
@@ -261,13 +277,16 @@ function zoomAt(f, px, py) { const [wx, wy] = toWorld(px, py); cam.z *= f; clamp
 {
   const st = $("#stage"), pts = new Map(); let start = null, moved = false;
   st.addEventListener("pointerdown", (e) => { st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = false;
+    if (boxMode && pts.size === 1) { const [wx, wy] = toWorld(e.clientX, e.clientY); box = { x0: wx, y0: wy, x1: wx, y1: wy }; }
     start = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, z: cam.z };
     if (pts.size === 2) { const [a, b] = [...pts.values()]; start.d = Math.hypot(a[0] - b[0], a[1] - b[1]); start.mx = (a[0] + b[0]) / 2; start.my = (a[1] + b[1]) / 2; } });
   st.addEventListener("pointermove", (e) => { if (!pts.has(e.pointerId) || !start) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (box && pts.size === 1) { [box.x1, box.y1] = toWorld(e.clientX, e.clientY); return; }
     if (pts.size === 2 && start.d) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); const wx = (start.mx - start.cx) / start.z, wy = (start.my - start.cy) / start.z; cam.z = start.z * d / start.d; clampCam(); cam.x = start.mx - wx * cam.z; cam.y = start.my - wy * cam.z; clampCam(); applyCam(); moved = true; return; }
     const dx = e.clientX - start.x, dy = e.clientY - start.y; if (Math.abs(dx) + Math.abs(dy) > 8) moved = true;
     if (moved) { cam.x = start.cx + dx; cam.y = start.cy + dy; clampCam(); applyCam(); } });
-  const up = (e) => { const was = pts.delete(e.pointerId); if (!was) return; if (pts.size) { const [p] = pts.values(); start = { x: p[0], y: p[1], cx: cam.x, cy: cam.y, z: cam.z }; moved = true; return; } if (!moved && e.type === "pointerup") tap(...toWorld(e.clientX, e.clientY)); };
+  const up = (e) => { const was = pts.delete(e.pointerId); if (!was) return;
+    if (box) { const b = box; box = null; boxMode = false; if (Math.abs(b.x1 - b.x0) + Math.abs(b.y1 - b.y0) > 10) { const [xa, xb] = [b.x0, b.x1].sort((a, c) => a - c), [ya, yb] = [b.y0, b.y1].sort((a, c) => a - c); grp = units.filter((u) => TYPES[u.type].speed && u.x >= xa && u.x <= xb && u.y >= ya && u.y <= yb); sel = null; if (!grp.length) toast("No había unidades en el recuadro"); } panel(); return; } if (pts.size) { const [p] = pts.values(); start = { x: p[0], y: p[1], cx: cam.x, cy: cam.y, z: cam.z }; moved = true; return; } if (!moved && e.type === "pointerup") tap(...toWorld(e.clientX, e.clientY)); };
   st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
   st.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
   $("#zin").onclick = () => zoomAt(1.3, innerWidth / 2, innerHeight / 2);
@@ -276,7 +295,7 @@ function zoomAt(f, px, py) { const [wx, wy] = toWorld(px, py); cam.z *= f; clamp
 }
 
 /* ---------- orders: tap a machine, then a deposit or a place ---------- */
-let sel = null;
+let sel = null, grp = [], boxMode = false, box = null, lastTap = { u: null, t: 0 };
 let toastT;
 const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2600); };
 // what was tapped: a generous ring round every machine, never smaller than a fingertip on screen,
@@ -315,6 +334,15 @@ function sendBuilder(u, s) {
   release();
 }
 function tap(x, y) {
+  if (grp.length) { const u = unitAt(x, y); if (u) { grp = []; sel = u; panel(); } else orderGroup(x, y); return; }
+  { // a double tap on a unit: every unit of that type on screen
+    const u = unitAt(x, y), now = performance.now();
+    if (u && TYPES[u.type].speed && lastTap.u === u && now - lastTap.t < 380) {
+      const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(innerWidth, innerHeight);
+      grp = units.filter((o) => o.type === u.type && o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1); sel = null; lastTap = { u: null, t: 0 }; panel(); return;
+    }
+    lastTap = { u, t: now };
+  }
   if (buildMode) { buildMode.x = x; buildMode.y = y; buildMode.ok = canPlace(buildMode.type, x, y); panel(); return; }
   { const s = unitAt(x, y); if (s && sel && TYPES[sel.type].builder && TYPES[s.type].struct && !s.done) { sendBuilder(sel, s); toast("Autómata → ayudar en la obra"); return; } }
   const u = unitAt(x, y);
@@ -337,26 +365,46 @@ const pickSpot = (d) => ({ x: d.x + 10, y: d.y + d.r * 0.7 + 14 });
 const spotNear = (d) => { const n = units.filter((u) => u.job === d).length, a = n * 1.3 + 2.2, r = d.mat === "alimentos" ? Math.random() * 80 : d.r * 0.8; return [d.x + Math.cos(a) * r, d.y + Math.sin(a) * r * 0.7 + (d.mat === "alimentos" ? 0 : 8)]; };
 // a machine goes somewhere by a path round the cliffs and water; flying machines go straight
 function go(u, x, y, state) {
-  if (u.type === "halcon") { u.path = []; u.target = { x, y }; u.state = state; return true; }
+  if (TYPES[u.type].air) { u.path = []; u.target = { x, y }; u.state = state; return true; }
   const p = findPath(P, u.x, u.y, x, y);
   if (!p || !p.length) { u.state = "idle"; return false; }
   u.path = p.map(([a, b]) => ({ x: a, y: b })); u.target = u.path.shift(); u.state = state; return true;
 }
 function order(u, to, job) { u.job = job; if (!go(u, to.x, to.y, "moving")) { toast("No hay camino hasta ahí"); u.job = null; return; } marker(to.x, to.y); release(); }
-function release() { sel = null; buildMode = null; panel(); }
+function release() { sel = null; grp = []; buildMode = null; panel(); }
+// a group goes to a point in a loose block, each to its own place, so they don't pile up
+function orderGroup(x, y) {
+  const n = grp.length, cols = Math.ceil(Math.sqrt(n)), gap = 26;
+  grp.forEach((u, i) => { const cx = (i % cols - (cols - 1) / 2) * gap, cy = (Math.floor(i / cols) - (Math.ceil(n / cols) - 1) / 2) * gap; u.job = null; if (u.type === "mula") { u.auto = false; u.route = null; u.pickup = null; } go(u, x + cx, y + cy, "moving"); });
+  marker(x, y); toast(`${n} ${n === 1 ? "unidad" : "unidades"} en camino`); release();
+}
 let markers = [];
 const marker = (x, y) => markers.push({ x, y, t: 0 });
 
 /* ---------- the panel: what is selected, what it does ---------- */
+// tray pictures: each framed to its own drawing, so small and large units read alike
+function fitThumbs(p) { p.querySelectorAll(".tray svg").forEach((sv) => { const g = sv.firstElementChild; if (!g) return; const b = g.getBBox(), m = Math.max(b.width, b.height) * 0.56; sv.setAttribute("viewBox", `${b.x + b.width / 2 - m} ${b.y + b.height / 2 - m} ${2 * m} ${2 * m}`); }); }
 function panel() {
-  const p = $("#panel");
-  if (!sel) { p.innerHTML = `<div class="n">Tu base en Aurora</div><div class="s">Toca una máquina para darle una orden. Toca el Astillero para fabricar. Arrastra para moverte y usa + y − para acercarte.</div>`; return; }
+  const p = $("#panel"); p.dataset.sig = "";
+  if (grp.length) {
+    const cnt = {}; for (const u of grp) cnt[TYPES[u.type].n] = (cnt[TYPES[u.type].n] || 0) + 1;
+    p.innerHTML = `<div class="r">Grupo</div><div class="n">${grp.length} ${grp.length === 1 ? "unidad" : "unidades"}</div><div class="s">${Object.entries(cnt).map(([k, v]) => `${v} ${k}`).join(" · ")}</div><div class="h">Toca el suelo para moverlas juntas; toca una unidad para quedarte solo con esa.</div><div class="builds"><button id="drop"><b>Soltar</b><small>quitar la selección</small></button></div>`;
+    p.querySelector("#drop").onclick = release; return;
+  }
+  if (!sel) {
+    const army = units.filter((u) => TYPES[u.type].mil).length;
+    p.innerHTML = `<div class="n">Tu base en Aurora</div><div class="s">${boxMode ? "Arrastra un recuadro sobre el mapa para elegir varias unidades." : "Toca una máquina para darle una orden. El Astillero, el Arsenal y el Hangar fabrican. Arrastra para moverte."}</div><div class="builds"><button id="army" ${army ? "" : "disabled"}><b>Ejército</b><small>${army ? `elegir las ${army} unidades` : "aún no tienes"}</small></button><button id="boxb"><b>${boxMode ? "Cancelar" : "Recuadro"}</b><small>${boxMode ? "volver a mover el mapa" : "elegir varias arrastrando"}</small></button></div>`;
+    p.querySelector("#army").onclick = () => { grp = units.filter((u) => TYPES[u.type].mil); panel(); };
+    p.querySelector("#boxb").onclick = () => { boxMode = !boxMode; panel(); };
+    return;
+  }
   const t = TYPES[sel.type];
-  if (sel.type === "astillero") {
-    const q = yard.queue[0];
-    p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${q ? `Fabricando: ${TYPES[q.type].n}` : "Elige qué fabricar; sale por la compuerta."}${yard.queue.length > 1 ? ` · ${yard.queue.length - 1} en cola` : ""}</div>${q ? `<div class="bar"><i style="width:${Math.round(q.t / TYPES[q.type].time * 100)}%"></i></div>` : ""}
-      <div class="builds">${BUILDABLE.map((k) => { const c = TYPES[k].cost, ok = Object.entries(c).every(([m, v]) => store[m] >= v); return `<button data-b="${k}" ${ok ? "" : "disabled"}><b>${TYPES[k].n}</b><small>${Object.entries(c).map(([m, v]) => v + " " + MAT[m].n.toLowerCase()).join(" · ")}</small></button>`; }).join("")}</div>`;
-    p.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => build(b.dataset.b));
+  if (t.fac && (!t.struct || sel.done)) {
+    const f = sel, n = slots(f), act = f.queue.slice(0, n), wait = f.queue.length - act.length;
+    p.innerHTML = `<div class="r">${t.role} · Mk ${"I".repeat(f.lvl)}</div><div class="n">${t.n}</div><div class="s">${act.length ? `Fabricando ${act.length} de ${n} en paralelo` : `Elige qué fabricar: hasta ${n} a la vez.`}${wait ? ` · ${wait} en cola` : ""}</div>${act.length ? `<div class="qs">${act.map((q) => `<div><span>${TYPES[q.type].n}</span><div class="bar"><i style="width:${Math.round(q.t / TYPES[q.type].time * 100)}%"></i></div></div>`).join("")}</div>` : ""}
+      <div class="tray">${t.fac.map((k) => { const c = TYPES[k].cost, ok = Object.entries(c).every(([m, v]) => store[m] >= v), v = 30; return `<button data-b="${k}" ${ok ? "" : "disabled"} title="${TYPES[k].n}"><svg viewBox="${-v} ${-v} ${2 * v} ${2 * v}"><g>${sprite(k)}</g></svg><b>${TYPES[k].n}</b><small>${Object.entries(c).map(([m, q]) => `<i style="color:${MAT[m].c}">◆</i>${q}`).join(" ")}</small></button>`; }).join("")}</div>`;
+    p.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => build(f, b.dataset.b));
+    p.dataset.sig = f.id + ":" + f.queue.length; fitThumbs(p);
     return;
   }
   if (t.struct) {
@@ -380,19 +428,21 @@ function panel() {
   if (t.builder) {
     const doing = sel.state === "building" && sel.site ? `Construyendo ${TYPES[sel.site.type].n}: ${Math.floor(sel.site.prog * 100)} %` : sel.state === "toBuild" ? "Yendo a la obra" : what;
     p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${doing}${sel.state === "working" ? ` · +${(t.rate).toFixed(1).replace(".", ",")} gas/s` : ""}</div><div class="h">Construir, o toca un géiser para sacar gas:</div>
-      <div class="tray">${STRUCTS.map((k) => { const c = TYPES[k].cost, ok = Object.entries(c).every(([m, v]) => store[m] >= v), v = TYPES[k].r / 0.75 * 0.95; return `<button data-s="${k}" ${ok ? "" : "disabled"} title="${TYPES[k].n}"><svg viewBox="${-v} ${-v} ${2 * v} ${2 * v}">${sprite(k)}</svg><b>${SHORTB[k] || TYPES[k].n}</b><small>${Object.entries(c).map(([m, n]) => `<i style="color:${MAT[m].c}">◆</i>${n}`).join(" ")}</small></button>`; }).join("")}</div>`;
+      <div class="tray">${STRUCTS.map((k) => { const c = TYPES[k].cost, ok = Object.entries(c).every(([m, v]) => store[m] >= v), v = TYPES[k].r / 0.75 * 0.95; return `<button data-s="${k}" ${ok ? "" : "disabled"} title="${TYPES[k].n}"><svg viewBox="${-v} ${-v} ${2 * v} ${2 * v}"><g>${sprite(k)}</g></svg><b>${SHORTB[k] || TYPES[k].n}</b><small>${Object.entries(c).map(([m, n]) => `<i style="color:${MAT[m].c}">◆</i>${n}`).join(" ")}</small></button>`; }).join("")}</div>`;
     p.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { buildMode = { type: b.dataset.s, x: null, y: null, ok: false }; panel(); });
+    fitThumbs(p);
     return;
   }
+  if (t.mil) { p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}</div><div class="h">${SHEET[sel.type].stats.split(" · ").filter((x) => !/hierro|cobre|silicio|titanio|iridio|combustible|alimentos/.test(x)).join(" · ")}<br>Toca el suelo para moverla. Doble toque: todas las de su tipo.</div>`; return; }
   const rate = sel.state === "working" && sel.job ? ` · +${(t.rate * (sel.job.rich ? 1.6 : 1)).toFixed(1).replace(".", ",")} ${MAT[sel.job.mat].n.toLowerCase()}/s` : "";
   const hint = sel.type === "halcon" ? "Toca cualquier lugar para mandarlo a explorar." : `Toca un depósito: ${t.works.map((m) => MAT[m].n.toLowerCase()).join(", ")}.`;
   p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}${rate}</div><div class="h">${hint}</div>`;
 }
-function build(k) {
+function build(f, k) {
   const c = TYPES[k].cost;
   if (!Object.entries(c).every(([m, v]) => store[m] >= v)) return toast("Faltan materiales");
   for (const [m, v] of Object.entries(c)) store[m] -= v;
-  yard.queue.push({ type: k, t: 0 }); resources(); panel();
+  f.queue.push({ type: k, t: 0 }); resources(); panel();
 }
 
 /* ---------- the store at the top ---------- */
@@ -435,9 +485,24 @@ function step(dt) {
       if (d) { const sp = pickSpot(d); u.pickup = d; if (!go(u, sp.x, sp.y, "fetch")) u.pickup = null; }
     }
   }
-  // the shipyard builds; new machines roll out of the bay
-  const q = yard.queue[0];
-  if (q) { q.t += dt; if (q.t >= TYPES[q.type].time) { yard.queue.shift(); const u = add(q.type, yard.x, yard.y + 22); u.a = 180; go(u, yard.x + (Math.random() - 0.5) * 60, yard.y + 50, "moving"); if (q.type === "mula") u.auto = true; toast(`${TYPES[q.type].n} lista`); } if (sel === yard) panel(); }
+  // units keep a little room between them, so a group never stacks into one pile
+  for (let i = 0; i < units.length; i++) { const a = units[i], ta = TYPES[a.type]; if (!ta.speed || a.state === "working" || a.state === "building") continue;
+    for (let j = i + 1; j < units.length; j++) { const b = units[j], tb = TYPES[b.type]; if (!tb.speed || !!ta.air !== !!tb.air || b.state === "working" || b.state === "building") continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = 20 * KS * ((BOOST[a.type] || 1) + (BOOST[b.type] || 1)) / 2.6; if (d > 0.01 && d < min) { const k = (min - d) * 0.5 * Math.min(1, dt * 6) / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } } }
+  // the factories: each works on as many orders at once as its level allows; new units roll out of the front
+  for (const f of units) {
+    if (!f.queue || !f.queue.length || (f.isSite && !f.done)) continue;
+    const act = f.queue.slice(0, slots(f));
+    for (const q of act) {
+      q.t += dt; if (q.t < TYPES[q.type].time) continue;
+      f.queue.splice(f.queue.indexOf(q), 1);
+      const out = f.type === "astillero" ? 22 : TYPES[f.type].r * KS, u = add(q.type, f.x + (Math.random() - 0.5) * 16, f.y + out);
+      u.a = 180; go(u, f.x + (Math.random() - 0.5) * 90, f.y + out + 30 + Math.random() * 30, "moving");
+      if (q.type === "mula") u.auto = true; toast(`${TYPES[q.type].n} lista`);
+    }
+    // the open panel: bars move every frame, the panel is redrawn only when the list changes (so taps are never lost)
+    if (sel === f) { const pn = $("#panel"); if (pn.dataset.sig !== f.id + ":" + f.queue.length) panel(); else pn.querySelectorAll(".qs i").forEach((i, k) => { const q = f.queue[k]; if (q) i.style.width = Math.round(q.t / TYPES[q.type].time * 100) + "%"; }); }
+  }
 }
 function arrive(u) {
   if (u.state === "toBuild") { u.state = u.site && !u.site.done ? "building" : "idle"; if (sel === u) panel(); return; }
@@ -481,14 +546,16 @@ function draw(dt) {
   // order markers: a ring that closes in
   markers = markers.filter((m) => (m.t += dt) < 0.8);
   for (const m of markers) under += `<circle cx="${m.x}" cy="${m.y}" r="${(1 - m.t / 0.8) * 12 + 3}" fill="none" stroke="#59d8ff" stroke-width="1.4" opacity="${1 - m.t / 0.8}"/>`;
+  for (const u of grp) under += `<ellipse cx="${u.x}" cy="${u.y + 2}" rx="${15 * KS}" ry="${10 * KS}" fill="none" stroke="#59d8ff" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+  if (box) under += `<rect x="${Math.min(box.x0, box.x1)}" y="${Math.min(box.y0, box.y1)}" width="${Math.abs(box.x1 - box.x0)}" height="${Math.abs(box.y1 - box.y0)}" fill="#59d8ff" fill-opacity=".1" stroke="#59d8ff" stroke-width="1.4" stroke-dasharray="5 4"/>`;
   // the selected machine: a ring under it
-  if (sel) { const big = (sel.type === "arca" ? [46, 30] : sel.type === "astillero" ? [28, 20] : [15, 10]).map((v) => v * KS); under += `<ellipse cx="${sel.x}" cy="${sel.y + 2}" rx="${big[0]}" ry="${big[1]}" fill="none" stroke="#59d8ff" stroke-width="1.6" stroke-dasharray="4 3"/>`; }
+  if (sel) { const big = (sel.type === "arca" ? [46, 30] : sel.type === "astillero" ? [28, 20] : TYPES[sel.type].struct ? [TYPES[sel.type].r * 1.15, TYPES[sel.type].r * .8] : [15, 10]).map((v) => v * KS); under += `<ellipse cx="${sel.x}" cy="${sel.y + 2}" rx="${big[0]}" ry="${big[1]}" fill="none" stroke="#59d8ff" stroke-width="1.6" stroke-dasharray="4 3"/>`; }
   if (sel && sel.type === "mula") {
     const d = sel.route || sel.pickup;
     if (d) { const sp = pickSpot(d); under += `<path d="M${sp.x},${sp.y} L${BASE.x + 30},${BASE.y + 40}" stroke="${sel.route ? "#ff9f2e" : "#59d8ff"}" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity=".85"><animate attributeName="stroke-dashoffset" from="0" to="-18" dur="1s" repeatCount="indefinite"/></path><circle cx="${sp.x}" cy="${sp.y}" r="5" fill="none" stroke="${sel.route ? "#ff9f2e" : "#59d8ff"}" stroke-width="1.4"/>`; }
   }
   for (const u of units) {
-    if (u.type === "halcon") under += `<ellipse cx="${u.x + 6}" cy="${u.y + 10}" rx="7" ry="4" fill="#000" opacity=".3"/>`;
+    if (TYPES[u.type].air) under += `<ellipse cx="${u.x + 6}" cy="${u.y + 10}" rx="7" ry="4" fill="#000" opacity=".3"/>`;
     if (u.load) over += `<rect x="${u.x - 6}" y="${u.y - 22}" width="12" height="3" fill="#000" opacity=".6"/><rect x="${u.x - 6}" y="${u.y - 22}" width="${12 * u.load / TYPES.mula.cap}" height="3" fill="${MAT[u.loadMat].c}"/>`;
     if (u.state === "working") over += `<circle cx="${u.x}" cy="${u.y - 14}" r="2" fill="#59d8ff" opacity=".8"/>`;
   }
@@ -507,7 +574,7 @@ function loop(now) {
   paintOne();
   if ((fogT += dt) > 0.25) { fogT = 0; updateFog(); drawMini(); }
   if (Math.random() < 0.05) resources();
-  window.__dbg = { units, DEPOS, P, drawDepo };
+  window.__dbg = { units, DEPOS, P, drawDepo, add, store, build, TYPES, tap, cam, setSel: (u) => { sel = u; grp = []; panel(); } };
   requestAnimationFrame(loop);
 }
 

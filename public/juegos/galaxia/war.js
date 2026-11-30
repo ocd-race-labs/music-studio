@@ -368,7 +368,7 @@ export const CATALOG = [
     { id: "arca", name: "Arca", role: "Base principal", draw: arcaM, stats: "Vida 2000 · Estructura, blindaje 2 · Cañón 20 cinético, alcance 90 · +20 de mando",
       lv: M("Una hoja colosal de gris concreto en terrazas brutalistas, con cuatro patas de aterrizaje: almacena, repara y da 20 de mando.", "Hangares laterales con bahías iluminadas y un radar dorsal; vida 2600 y blindaje 3.", "Dos anillos de salto gigantes contrarrotantes, sostenidos por seis rayos, y escudo propio de 400.") },
     { id: "astillero", name: "Astillero", role: "Fábrica", draw: astilleroM, stats: "Vida 900 · Estructura, blindaje 1 · 300 hierro, 100 cobre · 60 s",
-      lv: M("Plataforma de concreto con una bahía de montaje, grúa puente, torres de control y de energía; fabrica una máquina a la vez.", "Segunda bahía en paralelo con su propia grúa: fabrica dos máquinas a la vez.", "Línea automática: cinta de salida con brazos robóticos y un anillo de salto completo para lanzar lo fabricado; tiempos 30 % menores.") },
+      lv: M("Plataforma de concreto con una bahía de montaje, grúa puente, torres de control y de energía; fabrica 4 máquinas en paralelo.", "Segunda bahía en paralelo con su propia grúa: fabrica 6 máquinas en paralelo.", "Tercera bahía y línea automática de salida: fabrica 8 máquinas en paralelo; tiempos 30 % menores.") },
     { id: "perforadora", name: "Perforadora", role: "Extractor de superficie", draw: perforadoraM, stats: "Vida 220 · Pesada · Hierro, cobre, silicio, titanio · 120 hierro, 40 cobre · 20 s",
       lv: M("Orugas y broca frontal: 2,2 por segundo.", "Doble broca con rociadores, faldones, cinta transportadora a la tolva trasera, jaula antivuelco y barra de luces: 40 % más rápida.", "Cuatro orugas y un tambor de corte ancho con dientes de diamante; cinta central a una tolva grande y cabina enjaulada: +80 % y vida 300.") },
     { id: "taladro", name: "Taladro profundo", role: "Extractor profundo", draw: taladroM, stats: "Vida 300 · Pesada, blindaje 1 · Iridio y plasma · 200 hierro, 60 titanio · 35 s",
@@ -417,6 +417,10 @@ export const CATALOG = [
       lv: M("Torre de concreto con un radar plano de barrido electrónico que gira.", null, null) },
   ]},
   { group: "Edificios nuevos", units: [
+    { id: "arsenal", name: "Arsenal", role: "Fábrica de tierra", draw: arsenal1, stats: "Vida 900 · Estructura, blindaje 1 · Fabrica Quark, Observer, Boson, Tunnel y Ancilla · 250 hierro, 80 cobre, 40 titanio · 40 s",
+      lv: M("Galpón blindado de concreto con dos portones de cortina, explanada de pruebas, sacos de arena y tanque de combustible; fabrica 4 unidades en paralelo.", null, null) },
+    { id: "hangar", name: "Hangar", role: "Fábrica de aire", draw: hangar1, stats: "Vida 900 · Estructura, blindaje 1 · Fabrica Photon, Qubit y Teleporter · 250 hierro, 100 silicio, 60 titanio · 45 s",
+      lv: M("Plataforma redonda de lanzamiento con anillo ámbar y techo en dos conchas abiertas; fabrica 4 naves en paralelo.", null, null) },
     { id: "laboratorio", name: "Laboratorio", role: "R&D", draw: laboratorio, stats: "Vida 700 · Estructura · 250 hierro, 150 silicio, 40 iridio · 45 s",
       lv: M("Bloque brutalista con dos cúpulas de vidrio ámbar y tanques de muestras violetas; investiga los Mk II.", "Ala nueva con un acelerador toroidal de concreto, su haz violeta girando: habilita los Mk III.", null) },
     { id: "habitat", name: "Hábitat", role: "Tripulación", draw: habitat, stats: "Vida 500 · Estructura · +10 de mando · 150 hierro, 100 alimentos · 30 s",
@@ -1306,6 +1310,37 @@ function astillero3() {
   return g(s + stencil(0, -27.6, "ASTILLERO III", 2.2) + badge(0, 26, 3, 1.6) + blink(-61, -29, 1.6, "gx-red", 1.4) + blink(61, 31, 1.6, "gx-red", 1.4, .7));
 }
 
+// Arsenal: the ground-forces factory; a low armoured concrete hall in the rugged military language, two heavy roll-up
+// doors with hazard frames opening onto a test apron, sandbags, a fuel tank and a firing berm
+function arsenal1() {
+  let s = shadow("M-34,-26 h68 v56 h-68z", 4, 5, .45) + padBase(68, 56);
+  // the hall: a concrete block with roof ribs, its lit half and a sand-coloured band
+  s += `<rect x="-30" y="-24" width="60" height="30" rx="1" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".5"/><rect x="-30" y="-24" width="30" height="30" rx="1" fill="url(#gx-con)" opacity=".8"/>`;
+  for (let x = -26; x <= 26; x += 6.5) s += `<rect x="${x - .5}" y="-23" width="1" height="28" fill="#1d1c1a" opacity=".5"/>`;
+  s += `<rect x="-30" y="-6" width="60" height="3" fill="url(#gx-sand)" stroke="#1d1c1a" stroke-width=".3"/>`;
+  // two armoured doors, half open, hazard frames, light spilling out
+  for (const x of [-21, 3]) s += `<rect x="${x - 1.4}" y="2.4" width="20.8" height="6" fill="url(#gx-haz)"/><rect x="${x}" y="3" width="18" height="4.6" fill="#0d0e10"/><rect x="${x}" y="3" width="18" height="2" fill="url(#gx-plate)" stroke="#1d1c1a" stroke-width=".3"/><rect x="${x + 1}" y="5.6" width="16" height="2" fill="url(#gx-amber)" opacity=".7"><animate attributeName="opacity" values=".4;.85;.4" dur="2.4s" repeatCount="indefinite"/></rect>`;
+  // the apron with tread marks, sandbags, a fuel tank and the firing berm
+  s += `<path d="M-14,9 L-14,26 M-8,9 L-8,26 M8,9 L8,26 M14,9 L14,26" stroke="#1d1c1a" stroke-width="1.6" stroke-dasharray="1.4 1" opacity=".45"/>`;
+  s += Array.from({ length: 6 }, (_, i) => `<ellipse cx="${-31 + i * 3.4}" cy="25" rx="1.9" ry="1.3" fill="url(#gx-sand)" stroke="#3a2f1e" stroke-width=".25"/>`).join("") + Array.from({ length: 6 }, (_, i) => `<ellipse cx="${14 + i * 3.4}" cy="25" rx="1.9" ry="1.3" fill="url(#gx-sand)" stroke="#3a2f1e" stroke-width=".25"/>`).join("");
+  s += `<circle cx="-24" cy="16" r="4.4" fill="url(#gx-olive)" stroke="#1d1c1a" stroke-width=".4"/><circle cx="-24" cy="16" r="1.6" fill="#1d1c1a" opacity=".5"/>` + puff(24, 15, 1.8);
+  s += `<rect x="20" y="12" width="9" height="7" rx=".6" fill="url(#gx-olive)" stroke="#1d1c1a" stroke-width=".35"/><rect x="21" y="13" width="7" height="2" fill="#0d0e10"/>`;
+  s += seam("M-29,-23 L29,-23", .3, 3) + bolts([[-28, -22], [28, -22], [-28, 4], [28, 4]]);
+  return g(s + stencil(0, -14, "ARSENAL", 3.4) + blink(-33, -25, 1.4, "gx-red", 1.4) + blink(33, 29, 1.4, "gx-red", 1.4, .7));
+}
+// Hangar: the air-forces factory in the Foundation language; a brutalist square with a round launch pad lit by an
+// amber ring, two terraced clamshell roof halves drawn open to the sides, and a Photon on the pad
+function hangar1() {
+  let s = shadow("M-36,-34 h72 v68 h-72z", 4, 5, .45) + padBase(72, 68);
+  s += `<circle r="22" fill="#2a2926" stroke="#1d1c1a" stroke-width=".6"/><circle r="18.6" fill="none" stroke="#ff9f2e" stroke-width=".7" stroke-dasharray="2 2.4" opacity=".85"><animate attributeName="stroke-dashoffset" from="0" to="-8.8" dur="1.6s" repeatCount="indefinite"/></circle><circle r="12" fill="none" stroke="#4a4844" stroke-width=".5"/>`;
+  s += `<g transform="scale(.55)">${avispaF1()}</g>`;
+  // the clamshell roof halves, open
+  for (const k of [-1, 1]) TONES.forEach(([l, r], t) => { const x0 = 24 + t * 2.2, x1 = 35 - t * 1.4, y = 31 - t * 2.6; s += `<path d="M${k * x0},${-y} L${k * x1},${-y + 4} L${k * x1},${y - 4} L${k * x0},${y} Z" fill="${k < 0 ? l : r}" stroke="#1d1c1a" stroke-width=".35"/>`; });
+  s += conBlock(-24, -33, 14, 7) + conBlock(10, -33, 14, 7) + `<rect x="12" y="-31.6" width="10" height="3" rx=".6" fill="url(#gx-visor)"/>`;
+  s += seam("M-34,-27 L-34,27 M34,-27 L34,27", .3, 2.6) + seam("M-22,30 L22,30", .3, 3);
+  return g(s + stencil(0, 33, "HANGAR", 2.6) + blink(-35, -33, 1.4, "gx-red", 1.4) + blink(35, 33, 1.4, "gx-red", 1.4, .7));
+}
+
 function laboratorio1() {
   let s = shadow("M-26,-20 h52 v40 h-52z", 4, 5, .45) + padBase(52, 40);
   s += conBlock(-24, -18, 26, 24, false) + vents(-22, -16, 9, 6, 2.2);
@@ -1361,4 +1396,4 @@ export const LEVEL_DRAW = { mula: { 2: mula2, 3: mula3 }, avispa: { 1: avispaF1,
   centinela: { 2: centinela2, 3: centinela3 }, rinoceronte: { 2: ariete2, 3: ariete3 }, lanza: { 2: lanza2, 3: lanza3 }, oruga: { 2: bastion2, 3: bastion3 },
   perforadora: { 2: perforadora2, 3: perforadora3 }, taladro: { 2: taladro2, 3: taladro3 }, segadora: { 2: segadora2, 3: segadora3 }, automata: { 2: automata2, 3: automata3 },
   torreta: { 2: torreta2, 3: torreta3 }, escudo: { 2: escudo2, 3: escudo3 }, muro: { 2: () => muro2(34), 3: () => muro3(36) }, mina: { 2: mina2, 3: mina3 },
-  astillero: { 1: astillero1, 2: astillero2, 3: astillero3 }, laboratorio: { 1: laboratorio1, 2: laboratorio2 }, habitat: { 1: habitat1 }, radar: { 1: radar1 }, tripulante: { 1: tripulante1, 2: tripulante2, 3: tripulante3 } };
+  astillero: { 1: astillero1, 2: astillero2, 3: astillero3 }, arsenal: { 1: arsenal1 }, hangar: { 1: hangar1 }, laboratorio: { 1: laboratorio1, 2: laboratorio2 }, habitat: { 1: habitat1 }, radar: { 1: radar1 }, tripulante: { 1: tripulante1, 2: tripulante2, 3: tripulante3 } };
