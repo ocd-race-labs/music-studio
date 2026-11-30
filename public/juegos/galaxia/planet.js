@@ -186,94 +186,84 @@ export function lampSpots(bx, by, sides, per, r) {
     for (let q = 0; q < per; q++) { const f = (q + 1) / (per + 1) * 0.8 + 0.1, ax = Math.cos(a0) * (1 - f) + Math.cos(a1) * f, ay = Math.sin(a0) * (1 - f) + Math.sin(a1) * f; out.push([bx + ax * r, by + ay * r, Math.atan2(Math.sin(a1) - Math.sin(a0), Math.cos(a1) - Math.cos(a0))]); } }
   return out;
 }
+// Modules: square concrete blocks that dock to each other and to the Arca's platform like bricks. Every module has
+// the same plate (rim, seams, bolts); where it meets a neighbour the edge is a coupling (a dark joint with steel clamps),
+// where it is free the edge is a bevelled rim with lamp slots. On the plate sits its fitting: a small pad, a stepped
+// terrace, an energy node, a dome, a shaft, or plain gratings.
+export const MOD = 120;
 function drawPlat(ctx, q) {
-  const { x, y, r } = q;
-  if (q.kind === "pad") return drawPad(ctx, x, y, r / 172, q.sides, 2);
-  if (q.kind === "way") {
-    // a causeway: a concrete band between two platforms, kerbs, joints, lamp slots along both edges
-    const dx = q.x2 - x, dy = q.y2 - y, L = Math.hypot(dx, dy), a = Math.atan2(dy, dx), w = 26;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-    ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(4, -w / 2 + 6, L, w);
-    ctx.fillStyle = concrete(ctx, L / 2, 0, L / 2); ctx.fillRect(0, -w / 2, L, w);
-    ctx.fillStyle = "#2c2a28"; ctx.fillRect(0, -w / 2, L, 3); ctx.fillRect(0, w / 2 - 3, L, 3);
-    ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 1; for (let t = 30; t < L; t += 30) { ctx.beginPath(); ctx.moveTo(t, -w / 2); ctx.lineTo(t, w / 2); ctx.stroke(); }
-    ctx.fillStyle = "#121212"; for (let t = 20; t < L - 10; t += 40) { ctx.fillRect(t - 4, -w / 2 + .6, 8, 1.8); ctx.fillRect(t - 4, w / 2 - 2.4, 8, 1.8); }
-    ctx.restore(); return;
-  }
-  if (q.kind === "terrace") {
-    // a stepped block of terraces, each level a little smaller and lighter, a lamp slot along each edge
-    ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot);
-    ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(-r + 8, -r + 10, 2 * r, 2 * r);
-    for (let t = 0; t < 3; t++) { const s = r * (1 - t * 0.24), v = 72 + t * 14, pts = [[-s, -s], [s, -s], [s, s], [-s, s]];
-      ctx.fillStyle = `rgb(${v + 6},${v + 3},${v})`; ctx.fillRect(-s, -s, 2 * s, 2 * s); bevel(ctx, pts, 3.4);
-      ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-s * .5, -s); ctx.lineTo(-s * .5, s); ctx.moveTo(s * .5, -s); ctx.lineTo(s * .5, s); ctx.stroke();
-      ctx.fillStyle = "#121212"; for (const [ex, ey, w, h] of [[-s * .6, -s + 2, s * 1.2, 2.6], [-s * .6, s - 4.6, s * 1.2, 2.6], [-s + 2, -s * .6, 2.6, s * 1.2], [s - 4.6, -s * .6, 2.6, s * 1.2]]) ctx.fillRect(ex, ey, w, h); }
-    ctx.restore(); return;
-  }
+  const { x, y } = q, h = q.big ? MOD : MOD / 2, x0 = x - h, y0 = y - h, w = 2 * h;
+  ctx.fillStyle = "rgba(0,0,0,.42)"; ctx.fillRect(x0 + 7, y0 + 9, w, w);
+  ctx.fillStyle = concrete(ctx, x, y, h); ctx.fillRect(x0, y0, w, w);
+  // panel seams in a 2x2 (4x4 for a big one) pattern
+  const n = q.big ? 4 : 2; ctx.lineWidth = 1.2;
+  for (const [c, o] of [["rgba(0,0,0,.4)", 0], ["rgba(205,198,186,.16)", 1]]) { ctx.strokeStyle = c; ctx.beginPath(); for (let k = 1; k < n; k++) { ctx.moveTo(x0 + w * k / n + o, y0 + 4); ctx.lineTo(x0 + w * k / n + o, y0 + w - 4); ctx.moveTo(x0 + 4, y0 + w * k / n + o); ctx.lineTo(x0 + w - 4, y0 + w * k / n + o); } ctx.stroke(); }
+  // edges: [top, right, bottom, left]; free ones get a rim and lamp slots, docked ones a coupling
+  const E = [[x0, y0, x0 + w, y0], [x0 + w, y0, x0 + w, y0 + w], [x0 + w, y0 + w, x0, y0 + w], [x0, y0 + w, x0, y0]];
+  E.forEach(([ax, ay, bx, by], k) => {
+    if (q.free[k]) { bevel(ctx, [[ax, ay], [bx, by]].concat([]), 4); ctx.fillStyle = "#121212"; const hz = k % 2 === 0;
+      for (let t = 0.25; t < 1; t += 0.25) { const lx = ax + (bx - ax) * t, ly = ay + (by - ay) * t, ix = hz ? 0 : (k === 1 ? -5 : 5), iy = hz ? (k === 0 ? 5 : -5) : 0; if (hz) ctx.fillRect(lx - 7, ly + iy - 1.3, 14, 2.6); else ctx.fillRect(lx + ix - 1.3, ly - 7, 2.6, 14); } }
+    else { ctx.strokeStyle = "rgba(10,9,8,.85)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      for (let t = 0.2; t < 1; t += 0.3) { const cx = ax + (bx - ax) * t, cy = ay + (by - ay) * t; ctx.fillStyle = "#4e5054"; ctx.fillRect(cx - 4, cy - 4, 8, 8); ctx.fillStyle = "#7a7c80"; ctx.fillRect(cx - 4, cy - 4, 8, 2.4); ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = .8; ctx.strokeRect(cx - 4, cy - 4, 8, 8); } }
+  });
+  for (const [bx, by] of [[x0 + 5, y0 + 5], [x0 + w - 5, y0 + 5], [x0 + 5, y0 + w - 5], [x0 + w - 5, y0 + w - 5]]) { ctx.fillStyle = "#26252a"; ctx.beginPath(); ctx.arc(bx, by, 2.2, 0, 7); ctx.fill(); }
+  const r = h * 0.8;
+  if (q.kind === "pad") return drawPad(ctx, x, y, h * 0.92 / 168, q.big ? 8 : 6, q.big ? 2 : 1);
+  if (q.kind === "terrace") { for (let t = 0; t < 3; t++) { const s = r * (0.92 - t * 0.24), v = 74 + t * 14; ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(x - s + 3, y - s + 4, 2 * s, 2 * s); ctx.fillStyle = `rgb(${v + 6},${v + 3},${v})`; ctx.fillRect(x - s, y - s, 2 * s, 2 * s); bevel(ctx, [[x - s, y - s], [x + s, y - s], [x + s, y + s], [x - s, y + s]], 3);
+    ctx.fillStyle = "#121212"; ctx.fillRect(x - s * .6, y - s + 2, s * 1.2, 2.4); ctx.fillRect(x - s * .6, y + s - 4.4, s * 1.2, 2.4); } return; }
   if (q.kind === "node") {
-    // an energy node: a round base, a coil round a heavy cylinder, radial fins, a lit cap
-    ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.arc(x + 8, y + 10, r, 0, 7); ctx.fill();
-    ctx.fillStyle = concrete(ctx, x, y, r); poly(ctx, x, y, 12, r, 0); ctx.fill(); bevel(ctx, polyPts(x, y, 12, r - 2, 0), 3);
     ctx.lineWidth = r * .16; ctx.strokeStyle = "#5a3018"; ctx.beginPath(); ctx.arc(x, y, r * .7, 0, 7); ctx.stroke();
     ctx.strokeStyle = "rgba(30,16,8,.7)"; ctx.lineWidth = .8; for (let k = 0; k < 90; k++) { const a = k / 90 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62); ctx.lineTo(x + Math.cos(a) * r * .78, y + Math.sin(a) * r * .78); ctx.stroke(); }
-    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = "#3a3a3e"; ctx.fillRect(r * .3, -2.4, r * .62, 4.8); ctx.fillStyle = "#5a5a60"; ctx.fillRect(r * .3, -2.4, r * .62, 1.6); ctx.restore(); }
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + Math.PI / 4; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = "#3a3a3e"; ctx.fillRect(r * .3, -3, r * .7, 6); ctx.fillStyle = "#5a5a60"; ctx.fillRect(r * .3, -3, r * .7, 2); ctx.restore(); }
     const cg = ctx.createRadialGradient(x - r * .12, y - r * .12, 1, x, y, r * .32); cg.addColorStop(0, "#9a9ca0"); cg.addColorStop(1, "#3a3c40");
     ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.beginPath(); ctx.arc(x + 5, y + 6, r * .32, 0, 7); ctx.fill(); ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, r * .32, 0, 7); ctx.fill();
-    ctx.fillStyle = "#141518"; ctx.beginPath(); ctx.arc(x, y, r * .14, 0, 7); ctx.fill(); return;
-  }
+    ctx.fillStyle = "#141518"; ctx.beginPath(); ctx.arc(x, y, r * .14, 0, 7); ctx.fill(); return; }
   if (q.kind === "well") {
-    // a sunken shaft: a bevelled rim, a deep dark throat with a grating and a faint glow far below
-    ctx.fillStyle = concrete(ctx, x, y, r); poly(ctx, x, y, 8, r, 0.5); ctx.fill(); bevel(ctx, polyPts(x, y, 8, r - 2), 3);
     const wg = ctx.createRadialGradient(x + r * .15, y + r * .2, 2, x, y, r * .78); wg.addColorStop(0, "#0d1418"); wg.addColorStop(.7, "#08090b"); wg.addColorStop(1, "#1e1d1b");
-    ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(x, y, r * .78, 0, 7); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.beginPath(); ctx.arc(x, y, r * .78, Math.PI * .75, Math.PI * 1.75); ctx.stroke();
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(x, y, r * .78, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.beginPath(); ctx.arc(x, y, r * .78, Math.PI * .75, Math.PI * 1.75); ctx.stroke();
     ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(210,205,195,.3)"; ctx.beginPath(); ctx.arc(x, y, r * .8, -Math.PI * .25, Math.PI * .75); ctx.stroke();
-    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * .76, 0, 7); ctx.clip(); ctx.strokeStyle = "rgba(120,124,130,.55)"; ctx.lineWidth = 1.6;
-    for (let t = -r; t <= r; t += 7) { ctx.beginPath(); ctx.moveTo(x + t, y - r); ctx.lineTo(x + t, y + r); ctx.stroke(); }
-    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.stroke(); ctx.restore(); return;
-  }
-  if (q.kind === "dome") {
-    // a dome on a ring of plates: lit from the upper left, with ribs, a skylight band and a beacon mast
-    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.beginPath(); ctx.ellipse(x + r * .35, y + r * .4, r * 1.05, r * .95, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = concrete(ctx, x, y, r * 1.2); poly(ctx, x, y, 10, r * 1.18, 0); ctx.fill(); bevel(ctx, polyPts(x, y, 10, r * 1.16, 0), 3);
-    const dg = ctx.createRadialGradient(x - r * .4, y - r * .45, r * .05, x, y, r); dg.addColorStop(0, "#d8d4cc"); dg.addColorStop(.45, "#8a8680"); dg.addColorStop(1, "#2e2c2a");
-    ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1.2; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * .18, y + Math.sin(a) * r * .18); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.stroke(); }
-    ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = r * .1; ctx.beginPath(); ctx.arc(x, y, r * .62, 0, 7); ctx.stroke();
-    ctx.fillStyle = "#3a3c40"; ctx.beginPath(); ctx.arc(x, y, r * .18, 0, 7); ctx.fill(); return;
-  }
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * .76, 0, 7); ctx.clip(); ctx.strokeStyle = "rgba(120,124,130,.55)"; ctx.lineWidth = 1.6; for (let t = -r; t <= r; t += 7) { ctx.beginPath(); ctx.moveTo(x + t, y - r); ctx.lineTo(x + t, y + r); ctx.stroke(); }
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.stroke(); ctx.restore(); return; }
+  if (q.kind === "dome") { const d = r * .82;
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.beginPath(); ctx.ellipse(x + d * .3, y + d * .35, d * 1.02, d * .95, 0, 0, 7); ctx.fill();
+    const dg = ctx.createRadialGradient(x - d * .4, y - d * .45, d * .05, x, y, d); dg.addColorStop(0, "#d8d4cc"); dg.addColorStop(.45, "#8a8680"); dg.addColorStop(1, "#2e2c2a");
+    ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(x, y, d, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1.2; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * d * .18, y + Math.sin(a) * d * .18); ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = d * .1; ctx.beginPath(); ctx.arc(x, y, d * .62, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#3a3c40"; ctx.beginPath(); ctx.arc(x, y, d * .18, 0, 7); ctx.fill(); return; }
+  // plain: two grated hatches and a vent
+  ctx.fillStyle = "#1d1d20"; for (const [gx, gy] of [[-1, -1], [1, 1]]) { const cx = x + gx * r * .45, cy = y + gy * r * .45; ctx.fillRect(cx - r * .32, cy - r * .32, r * .64, r * .64); ctx.strokeStyle = "rgba(140,142,146,.45)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let t = -r * .28; t <= r * .28; t += 5) { ctx.moveTo(cx + t, cy - r * .3); ctx.lineTo(cx + t, cy + r * .3); } ctx.stroke(); }
 }
-// the old settlement: platforms on flat, dry ground, away from the base, the nests and the deposits; nearby ones on the
-// same level are joined by causeways
+// the settlement: a crown of modules docked round the Arca's platform, and a few more clusters of docked modules
+// (quarters) further out; every module sits on flat dry ground at its cluster's level, clear of deposits and nests
 function placePlats(P) {
-  const R = rng(P.seed + 900), out = [], kinds = ["pad", "pad", "terrace", "terrace", "node", "well", "dome"];
-  const ok = (x, y, r) => {
-    const k0 = P.at(Math.floor(x / C), Math.floor(y / C)); if (k0 < 0 || !P.reach[k0]) return false; const L = P.levelAt(k0);
-    for (let dy = -r; dy <= r; dy += C) for (let dx = -r; dx <= r; dx += C) { if (dx * dx + dy * dy > r * r) continue; const k = P.at(Math.floor((x + dx) / C), Math.floor((y + dy) / C)); if (k < 0 || !P.passable(k) || P.levelAt(k) !== L || P.ramp[k]) return false; }
-    return true;
+  const R = rng(P.seed + 900), out = [], kinds = ["pad", "terrace", "terrace", "node", "dome", "well", "plain", "plain"];
+  const pick = () => kinds[Math.floor(R() * kinds.length)];
+  const fits = (x, y, h, L) => { for (let dy = -h; dy <= h; dy += C / 2) for (let dx = -h; dx <= h; dx += C / 2) { const k = P.at(Math.floor((x + dx) / C), Math.floor((y + dy) / C)); if (k < 0 || !P.passable(k) || P.levelAt(k) !== L || P.ramp[k] || P.levelAt(k) < 0) return false; } return true; };
+  const clear = (x, y, h) => !P.deposits.some((d) => Math.abs(d.x - x) < d.r + h + 30 && Math.abs(d.y - y) < d.r + h + 30) && !P.nests.some((n) => Math.hypot(n.x - x, n.y - y) < 420 + h);
+  // grow a cluster on a grid from a seed cell; cells keyed "i,j"
+  const grow = (ox, oy, size, near) => {
+    const L = P.levelAt(P.at(Math.floor(ox / C), Math.floor(oy / C))), cells = new Map(), front = [];
+    const tryCell = (i, j) => { const key = i + "," + j; if (cells.has(key)) return; const x = ox + i * MOD, y = oy + j * MOD; if (!near(x, y) || !fits(x, y, MOD / 2, L) || !clear(x, y, MOD / 2)) { cells.set(key, null); return; } cells.set(key, { kind: pick(), x, y, i, j }); front.push([i, j]); };
+    return { L, cells, front, tryCell, run() { let placed = 0; while (front.length && placed < size) { const [i, j] = front.splice(Math.floor(R() * front.length), 1)[0]; placed++; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (R() < 0.62) tryCell(i + di, j + dj); } } };
   };
-  // districts: clusters of platforms like the quarters of a city, plus a few loose ones between them
-  const hubs = []; for (let t = 0; t < 400 && hubs.length < 11; t++) { const x = 300 + R() * (W - 600), y = 300 + R() * (H - 600); if (Math.hypot(x - P.base.x, y - P.base.y) > 700 && hubs.every((h) => Math.hypot(h.x - x, h.y - y) > 900) && P.nests.every((n) => Math.hypot(n.x - x, n.y - y) > 700)) hubs.push({ x, y }); }
-  for (let t = 0; t < 9000 && out.length < 78; t++) {
-    const kind = kinds[Math.floor(R() * kinds.length)], r = kind === "pad" ? 62 + R() * 30 : kind === "terrace" ? 40 + R() * 34 : kind === "dome" ? 22 + R() * 14 : 30 + R() * 16;
-    const h = R() < 0.82 ? hubs[Math.floor(R() * hubs.length)] : null, g = () => (R() + R() + R() - 1.5) * 380;
-    const x = h ? h.x + g() : 120 + R() * (W - 240), y = h ? h.y + g() : 120 + R() * (H - 240);
-    if (x < 100 || y < 100 || x > W - 100 || y > H - 100) continue;
-    if (Math.hypot(x - P.base.x, y - P.base.y) < 420 + r) continue;
-    if (P.nests.some((n) => Math.hypot(n.x - x, n.y - y) < 380 + r) || P.deposits.some((d) => Math.hypot(d.x - x, d.y - y) < d.r + r + 50) || out.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r + 70)) continue;
-    if (!ok(x, y, r + 10)) continue;
-    out.push({ kind, x, y, r, sides: R() < 0.5 ? 6 : 8, rot: Math.floor(R() * 6) * Math.PI / 12 });
+  const finish = (cells) => { const live = [...cells.values()].filter(Boolean);
+    for (const c of live) c.free = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([di, dj]) => !cells.get((c.i + di) + "," + (c.j + dj))); out.push(...live); };
+  // the crown round the Arca: cells that overlap the octagon's rim dock straight onto it (the platform covers the overlap)
+  { const b = P.base, rim = 168 * PAD, G = grow(b.x, b.y, 22, (x, y) => { const d = Math.hypot(x - b.x, y - b.y); return d > rim - 60 && d < rim + 230; });
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const d = Math.hypot(i * MOD, j * MOD); if (d > rim - 40 && d < rim + 60) G.tryCell(i, j); }
+    G.run(); const cells = G.cells; for (const [k, c] of cells) if (c && Math.hypot(c.x - b.x, c.y - b.y) < rim + 20) c.docked = true; finish(cells); }
+  // quarters further out
+  for (let t = 0, made = 0; t < 600 && made < 10; t++) {
+    const x = 300 + R() * (W - 600), y = 300 + R() * (H - 600);
+    if (Math.hypot(x - P.base.x, y - P.base.y) < 900 || out.some((o) => Math.hypot(o.x - x, o.y - y) < 700)) continue;
+    const k = P.at(Math.floor(x / C), Math.floor(y / C)); if (k < 0 || !P.reach[k]) continue;
+    const G = grow(x, y, 4 + Math.floor(R() * 7), (cx, cy) => Math.hypot(cx - x, cy - y) < 420); G.tryCell(0, 0); if (!G.front.length) continue;
+    G.run(); const live = [...G.cells.values()].filter(Boolean); if (live.length < 3) continue;
+    // a big landing pad docked to some quarters, taking a 2x2 block
+    finish(G.cells); made++;
   }
-  // causeways between near neighbours on the same level, when the ground between is all walkable at that level
-  const ways = [];
-  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
-    const a = out[i], b = out[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 460 || ways.filter((w) => w.a === a || w.b === a || w.a === b || w.b === b).length > 4) continue;
-    const L = P.levelAt(P.at(Math.floor(a.x / C), Math.floor(a.y / C))); let good = true;
-    for (let t = 0; t <= 1 && good; t += 10 / d) { const k = P.at(Math.floor((a.x + (b.x - a.x) * t) / C), Math.floor((a.y + (b.y - a.y) * t) / C)); if (k < 0 || !P.passable(k) || P.levelAt(k) !== L) good = false; }
-    if (good) { const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d; ways.push({ kind: "way", a, b, x: a.x + ux * a.r * .9, y: a.y + uy * a.r * .9, x2: b.x - ux * b.r * .9, y2: b.y - uy * b.r * .9, r: d / 2 }); }
-  }
-  // draw order: causeways first, under the platforms
-  return [...ways.map((w) => ({ ...w, x: w.x, y: w.y, cx: (w.x + w.x2) / 2, cy: (w.y + w.y2) / 2 })), ...out];
+  return out;
 }
 
 /* ---------- painting a tile of ground ---------- */
@@ -356,7 +346,7 @@ export function renderTile(P, tx, ty, ps) {
     ctx.fillStyle = top[0]; ctx.beginPath(); pts.forEach(([px, py], q) => q ? ctx.lineTo(px - rr * 0.1, py - rr * 0.2) : ctx.moveTo(px - rr * 0.1, py - rr * 0.2)); ctx.fill();
   }
   // the platforms of an older settlement scattered over the planet, then the Arca's own landing platform
-  for (const q of P.plats) { const m = q.r + 40, qx = q.cx ?? q.x, qy = q.cy ?? q.y; if (qx > x0 - m && qx < x0 + T + m && qy > y0 - m && qy < y0 + T + m) drawPlat(ctx, q); }
+  for (const q of P.plats) { const m = MOD + 40, qx = q.x, qy = q.y; if (qx > x0 - m && qx < x0 + T + m && qy > y0 - m && qy < y0 + T + m) drawPlat(ctx, q); }
   const { base } = P;
   if (base.x > x0 - 270 && base.x < x0 + T + 270 && base.y > y0 - 270 && base.y < y0 + T + 270) drawPad(ctx, base.x, base.y, PAD, 8, 3);
   ctx.restore();

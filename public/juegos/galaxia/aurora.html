@@ -102,7 +102,7 @@ body.flat #vig{display:none}
 <div id="toast"></div>
 <div id="loading">GENERANDO AURORA…</div>
 <script type="module">
-import { W, H, C, GW, GH, T, PAD, lampSpots, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=8";
+import { W, H, C, GW, GH, T, PAD, MOD, lampSpots, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=10";
 import { COLMENA_DEFS, criadero } from "./colmena.js?v=4";
 const P = makePlanet(11);
 import { UNIT_DEFS } from "./units.js?v=16";
@@ -242,7 +242,7 @@ function updateFog() {
   for (const u of units) reveal(u.x, u.y, VISION[u.type] || 240);
   if (!fogDirty) return; fogDirty = false; fogX.putImageData(fogImg, 0, 0);
   for (const d of DEPOS) if (!d.found && seen[Math.floor(d.y / C) * GW + Math.floor(d.x / C)]) { d.found = true; drawDepo(d); if (performance.now() > 4000) toast(`Descubriste ${d.name}${d.deep ? " · veta profunda" : ""}`); }
-  for (const q of PLATS) if (!q.found) { const cx = q.cx ?? q.x, cy = q.cy ?? q.y; if (seen[Math.floor(cy / C) * GW + Math.floor(cx / C)] || (q.kind === "way" && (q.a.found || q.b.found))) { q.found = true; $("#platfx").insertAdjacentHTML(q.kind === "way" ? "afterbegin" : "beforeend", platFx(q)); } }
+  for (const q of PLATS) if (!q.found && seen[Math.floor(q.y / C) * GW + Math.floor(q.x / C)]) { q.found = true; $("#platfx").insertAdjacentHTML("beforeend", platFx(q)); }
   for (const n of NESTS) if (!n.found && seen[Math.floor(n.y / C) * GW + Math.floor(n.x / C)]) { n.found = true; $("#dlayer").insertAdjacentHTML("beforeend", `<g transform="translate(${n.x} ${n.y}) scale(1.6)">${criadero()}</g>`); toast("Un nido salvaje de La Colmena"); }
 }
 
@@ -308,18 +308,15 @@ function padFx(bx, by, sc, sides, per) {
 // a lamp: its halo breathes when given a beat (dur), and stays steady otherwise (the many causeway lamps, to stay light)
 const halo = (x, y, rx, ry, a, dur, begin) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)})"><ellipse rx="${rx}" ry="${ry}" fill="url(#padHalo)" opacity=".8">${dur ? `<animate attributeName="opacity" values=".4;1;.4" dur="${dur}s" begin="${begin.toFixed(2)}s" repeatCount="indefinite"/>` : ""}</ellipse><rect x="${-rx * .3}" y="-1.1" width="${rx * .6}" height="2.2" rx="1" fill="#fff1d0"/></g>`;
 function platFx(q) {
-  const { x, y, r } = q;
-  if (q.kind === "pad") return padFx(x, y, r / 172, q.sides, 2);
-  if (q.kind === "way") { const dx = q.x2 - x, dy = q.y2 - y, L = Math.hypot(dx, dy), a = Math.atan2(dy, dx), ux = dx / L, uy = dy / L; let s = "";
-    for (let t = 20, n = 0; t < L - 10; t += 40, n++) for (const side of [-1, 1]) s += halo(x + ux * t - uy * side * 11.8, y + uy * t + ux * side * 11.8, 9, 5, a * 180 / Math.PI, 0, 0);
-    return s; }
-  if (q.kind === "terrace") { let s = ""; const sz = r * 0.52, c = Math.cos(q.rot), sn = Math.sin(q.rot), P2 = (px, py) => [x + px * c - py * sn, y + px * sn + py * c];
-    [[0, -sz + 3.3, 0], [0, sz - 3.3, 0], [-sz + 3.3, 0, 90], [sz - 3.3, 0, 90]].forEach(([px, py, rot], i) => { const [wx, wy] = P2(px, py); s += halo(wx, wy, sz * .7, 6, rot + q.rot * 180 / Math.PI, 3, i * .4); });
-    return s; }
-  if (q.kind === "node") return `<circle cx="${x}" cy="${y}" r="${r * .55}" fill="url(#padCyan)"><animate attributeName="opacity" values=".35;1;.35" dur="1.4s" repeatCount="indefinite"/></circle><g filter="url(#padGlow)">${[0, 3.14].map((a0) => `<path d="M${x + Math.cos(a0) * r * .7},${y + Math.sin(a0) * r * .7} A${r * .7},${r * .7} 0 0 1 ${x + Math.cos(a0 + .8) * r * .7},${y + Math.sin(a0 + .8) * r * .7}" fill="none" stroke="#7fe8ff" stroke-width="3" stroke-linecap="round"/>`).join("")}<animateTransform attributeName="transform" type="rotate" from="0 ${x} ${y}" to="360 ${x} ${y}" dur="3s" repeatCount="indefinite"/></g><circle cx="${x}" cy="${y}" r="3" fill="#eaffff"/>`;
-  if (q.kind === "well") return `<circle cx="${x}" cy="${y}" r="${r * .7}" fill="url(#padField)"><animate attributeName="opacity" values=".4;1;.4" dur="4s" repeatCount="indefinite"/></circle>`;
-  if (q.kind === "dome") return `<circle cx="${x}" cy="${y}" r="${r * .5}" fill="url(#beacon)"><animate attributeName="opacity" values="1;1;.1;.1;1" keyTimes="0;.45;.5;.95;1" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="${x}" cy="${y}" r="2.2" fill="#ffd0d0"/>`;
-  return "";
+  const { x, y } = q, h = MOD / 2, r = h * 0.8; let s = "";
+  // steady lamps along the free edges
+  [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], k) => { if (!q.free[k]) return; for (const t of [-0.5, 0, 0.5]) { const lx = x + dx * (h - 5) + (dy ? t * 2 * h : 0), ly = y + dy * (h - 5) + (dx ? t * 2 * h : 0); if (Math.hypot(lx - BASE.x, ly - BASE.y) < 168 * PAD + 6) continue; s += halo(lx, ly, 10, 5.5, dy ? 0 : 90, 0, 0); } });
+  if (q.kind === "pad") return padFx(x, y, h * 0.92 / 168, 6, 1) + s;
+  if (q.kind === "terrace") { const t0 = r * 0.92; return s + [-1, 1].map((k, i) => halo(x, y + k * (t0 - 3.2), t0 * .7, 5, 0, 3, i * .7)).join(""); }
+  if (q.kind === "node") return s + `<circle cx="${x}" cy="${y}" r="${r * .55}" fill="url(#padCyan)"><animate attributeName="opacity" values=".35;1;.35" dur="1.4s" repeatCount="indefinite"/></circle><g filter="url(#padGlow)">${[0, 3.14].map((a0) => `<path d="M${x + Math.cos(a0) * r * .7},${y + Math.sin(a0) * r * .7} A${r * .7},${r * .7} 0 0 1 ${x + Math.cos(a0 + .8) * r * .7},${y + Math.sin(a0 + .8) * r * .7}" fill="none" stroke="#7fe8ff" stroke-width="3" stroke-linecap="round"/>`).join("")}<animateTransform attributeName="transform" type="rotate" from="0 ${x} ${y}" to="360 ${x} ${y}" dur="3s" repeatCount="indefinite"/></g><circle cx="${x}" cy="${y}" r="3" fill="#eaffff"/>`;
+  if (q.kind === "well") return s + `<circle cx="${x}" cy="${y}" r="${r * .7}" fill="url(#padField)"><animate attributeName="opacity" values=".4;1;.4" dur="4s" repeatCount="indefinite"/></circle>`;
+  if (q.kind === "dome") return s + `<circle cx="${x}" cy="${y}" r="${r * .4}" fill="url(#beacon)"><animate attributeName="opacity" values="1;1;.1;.1;1" keyTimes="0;.45;.5;.95;1" dur="1.8s" repeatCount="indefinite"/></circle><circle cx="${x}" cy="${y}" r="2.2" fill="#ffd0d0"/>`;
+  return s;
 }
 const PAD_DEFS = `<radialGradient id="padField"><stop offset="0" stop-color="#59d8ff" stop-opacity=".22"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".06"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>
 <radialGradient id="padCyan"><stop offset="0" stop-color="#bff6ff" stop-opacity=".95"/><stop offset=".35" stop-color="#59d8ff" stop-opacity=".55"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>
