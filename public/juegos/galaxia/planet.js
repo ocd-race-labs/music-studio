@@ -68,6 +68,7 @@ export function makePlanet(seed = 11, base = { x: 2000, y: 2650 }) {
   P.reach = reach;
   P.deposits = placeDeposits(P);
   P.nests = placeNests(P);
+  P.plats = placePlats(P);
   return P;
 }
 
@@ -140,6 +141,139 @@ export function findPath(P, x0, y0, x1, y1) {
   for (let i = 0; i < cells.length; i++) { const k = cells[i], nx = cells[i + 1]; const d = nx !== undefined ? (nx - k) : null; if (d !== pd || nx === undefined) pts.push([cx(k), cy(k)]); pd = d; }
   if (pts.length) { const lastCell = cells[cells.length - 1]; if (lastCell === P.at(Math.floor(x1 / C), Math.floor(y1 / C))) pts[pts.length - 1] = [x1, y1]; }
   return pts;
+}
+
+
+/* ---------- built ground: the landing pad and the other platforms, all in one language of concrete, coils and light ---------- */
+const poly = (ctx, x, y, n, r, rot = 0.5) => { ctx.beginPath(); for (let k = 0; k < n; k++) { const a = (k + rot) / n * Math.PI * 2; ctx[k ? "lineTo" : "moveTo"](x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); };
+const concrete = (ctx, x, y, r) => { const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, "#5a5752"); g.addColorStop(1, "#3a3835"); return g; };
+// an edge lit on the upper left, in shade on the lower right
+function bevel(ctx, pts, w) { ctx.lineWidth = w; for (let k = 0; k < pts.length; k++) { const [ax, ay] = pts[k], [bx, by] = pts[(k + 1) % pts.length], nx = by - ay, ny = -(bx - ax), L = Math.hypot(nx, ny) || 1, lit = -(nx + ny) / L / 1.414;
+  ctx.strokeStyle = lit > 0 ? `rgba(220,214,204,${(0.12 + lit * 0.38).toFixed(2)})` : `rgba(0,0,0,${(0.2 - lit * 0.38).toFixed(2)})`; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); } }
+const polyPts = (x, y, n, r, rot = 0.5) => Array.from({ length: n }, (_, k) => { const a = (k + rot) / n * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
+function hexGrid(ctx, x, y, r, hs, a = .13) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip(); ctx.strokeStyle = `rgba(89,216,255,${a})`; ctx.lineWidth = .8; const hh = hs * Math.sqrt(3), n = Math.ceil(r / hs / 1.5) + 1;
+  for (let row = -n * 2; row <= n * 2; row++) for (let col = -n; col <= n; col++) { const cx = x + col * hs * 3 + (row % 2 ? hs * 1.5 : 0), cy = y + row * hh / 2; ctx.beginPath(); for (let q = 0; q < 6; q++) { const t = q / 6 * Math.PI * 2; ctx[q ? "lineTo" : "moveTo"](cx + Math.cos(t) * hs, cy + Math.sin(t) * hs); } ctx.closePath(); ctx.stroke(); } ctx.restore(); }
+// a landing pad: a polygon of concrete plates, an induction coil with clamps, a steel guide ring, a dark field plate
+// with a hex grid, and recessed slots for the approach lights (lit by the game)
+export function drawPad(ctx, bx, by, sc, sides, lamps) {
+  ctx.save(); ctx.translate(bx, by); ctx.scale(sc, sc); ctx.translate(-bx, -by);
+  const rot = sides === 8 ? 0.5 : 0;
+  ctx.fillStyle = "rgba(0,0,0,.45)"; poly(ctx, bx + 6, by + 8, sides, 172, rot); ctx.fill();
+  ctx.fillStyle = concrete(ctx, bx, by, 170); poly(ctx, bx, by, sides, 168, rot); ctx.fill();
+  bevel(ctx, polyPts(bx, by, sides, 165, rot), 5);
+  for (const [c, o] of [["rgba(0,0,0,.45)", 0], ["rgba(200,192,180,.18)", -1]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = 1.4; for (let k = 0; k < sides * 2; k++) { const a = k / (sides * 2) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(bx + o + Math.cos(a) * 128, by + o + Math.sin(a) * 128); ctx.lineTo(bx + o + Math.cos(a) * 146, by + o + Math.sin(a) * 146); ctx.stroke(); }
+    poly(ctx, bx + o, by + o, sides, 146, rot); ctx.stroke();
+  }
+  ctx.lineWidth = 22; ctx.strokeStyle = "#1c1b1a"; ctx.beginPath(); ctx.arc(bx, by, 112, 0, 7); ctx.stroke();
+  const cg = ctx.createLinearGradient(bx - 112, by - 112, bx + 112, by + 112); cg.addColorStop(0, "#d08a4e"); cg.addColorStop(.5, "#9a5a2c"); cg.addColorStop(1, "#5a3018");
+  ctx.lineWidth = 14; ctx.strokeStyle = cg; ctx.beginPath(); ctx.arc(bx, by, 112, 0, 7); ctx.stroke();
+  ctx.strokeStyle = "rgba(30,16,8,.7)"; ctx.lineWidth = 1; for (let k = 0; k < 180; k++) { const a = k / 180 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(bx + Math.cos(a) * 105, by + Math.sin(a) * 105); ctx.lineTo(bx + Math.cos(a) * 119, by + Math.sin(a) * 119); ctx.stroke(); }
+  ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(255,220,180,.35)"; ctx.beginPath(); ctx.arc(bx - .7, by - .7, 104.5, Math.PI * .75, Math.PI * 1.75); ctx.stroke();
+  for (let k = 0; k < sides; k++) { const a = k / sides * Math.PI * 2; ctx.save(); ctx.translate(bx + Math.cos(a) * 112, by + Math.sin(a) * 112); ctx.rotate(a);
+    ctx.fillStyle = "#2a2a2c"; ctx.fillRect(-14, -9, 28, 18); ctx.fillStyle = "#4a4a4e"; ctx.fillRect(-14, -9, 28, 7); ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1; ctx.strokeRect(-14, -9, 28, 18); ctx.restore(); }
+  ctx.lineWidth = 7; ctx.strokeStyle = "#6b6d70"; ctx.beginPath(); ctx.arc(bx, by, 90, 0, 7); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(bx - .6, by - .6, 92.5, Math.PI * .8, Math.PI * 1.7); ctx.stroke();
+  const fg = ctx.createRadialGradient(bx - 20, by - 20, 4, bx, by, 86); fg.addColorStop(0, "#2a2d31"); fg.addColorStop(1, "#16171a");
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(bx, by, 86, 0, 7); ctx.fill(); hexGrid(ctx, bx, by, 85, 9);
+  for (const [x, y, a] of lampSpots(bx, by, sides, lamps, 157)) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = "#121212"; ctx.fillRect(-7, -2.6, 14, 5.2); ctx.strokeStyle = "rgba(255,255,255,.15)"; ctx.lineWidth = .8; ctx.strokeRect(-7, -2.6, 14, 5.2); ctx.restore(); }
+  ctx.restore();
+}
+// where a pad's approach lights sit: evenly along each edge, turned along it (in the pad's own, unscaled units)
+export function lampSpots(bx, by, sides, per, r) {
+  const rot = sides === 8 ? 0.5 : 0, out = [];
+  for (let k = 0; k < sides; k++) { const a0 = (k + rot) / sides * Math.PI * 2, a1 = (k + 1 + rot) / sides * Math.PI * 2;
+    for (let q = 0; q < per; q++) { const f = (q + 1) / (per + 1) * 0.8 + 0.1, ax = Math.cos(a0) * (1 - f) + Math.cos(a1) * f, ay = Math.sin(a0) * (1 - f) + Math.sin(a1) * f; out.push([bx + ax * r, by + ay * r, Math.atan2(Math.sin(a1) - Math.sin(a0), Math.cos(a1) - Math.cos(a0))]); } }
+  return out;
+}
+function drawPlat(ctx, q) {
+  const { x, y, r } = q;
+  if (q.kind === "pad") return drawPad(ctx, x, y, r / 172, q.sides, 2);
+  if (q.kind === "way") {
+    // a causeway: a concrete band between two platforms, kerbs, joints, lamp slots along both edges
+    const dx = q.x2 - x, dy = q.y2 - y, L = Math.hypot(dx, dy), a = Math.atan2(dy, dx), w = 26;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(4, -w / 2 + 6, L, w);
+    ctx.fillStyle = concrete(ctx, L / 2, 0, L / 2); ctx.fillRect(0, -w / 2, L, w);
+    ctx.fillStyle = "#2c2a28"; ctx.fillRect(0, -w / 2, L, 3); ctx.fillRect(0, w / 2 - 3, L, 3);
+    ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = 1; for (let t = 30; t < L; t += 30) { ctx.beginPath(); ctx.moveTo(t, -w / 2); ctx.lineTo(t, w / 2); ctx.stroke(); }
+    ctx.fillStyle = "#121212"; for (let t = 20; t < L - 10; t += 40) { ctx.fillRect(t - 4, -w / 2 + .6, 8, 1.8); ctx.fillRect(t - 4, w / 2 - 2.4, 8, 1.8); }
+    ctx.restore(); return;
+  }
+  if (q.kind === "terrace") {
+    // a stepped block of terraces, each level a little smaller and lighter, a lamp slot along each edge
+    ctx.save(); ctx.translate(x, y); ctx.rotate(q.rot);
+    ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(-r + 8, -r + 10, 2 * r, 2 * r);
+    for (let t = 0; t < 3; t++) { const s = r * (1 - t * 0.24), v = 72 + t * 14, pts = [[-s, -s], [s, -s], [s, s], [-s, s]];
+      ctx.fillStyle = `rgb(${v + 6},${v + 3},${v})`; ctx.fillRect(-s, -s, 2 * s, 2 * s); bevel(ctx, pts, 3.4);
+      ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-s * .5, -s); ctx.lineTo(-s * .5, s); ctx.moveTo(s * .5, -s); ctx.lineTo(s * .5, s); ctx.stroke();
+      ctx.fillStyle = "#121212"; for (const [ex, ey, w, h] of [[-s * .6, -s + 2, s * 1.2, 2.6], [-s * .6, s - 4.6, s * 1.2, 2.6], [-s + 2, -s * .6, 2.6, s * 1.2], [s - 4.6, -s * .6, 2.6, s * 1.2]]) ctx.fillRect(ex, ey, w, h); }
+    ctx.restore(); return;
+  }
+  if (q.kind === "node") {
+    // an energy node: a round base, a coil round a heavy cylinder, radial fins, a lit cap
+    ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.beginPath(); ctx.arc(x + 8, y + 10, r, 0, 7); ctx.fill();
+    ctx.fillStyle = concrete(ctx, x, y, r); poly(ctx, x, y, 12, r, 0); ctx.fill(); bevel(ctx, polyPts(x, y, 12, r - 2, 0), 3);
+    ctx.lineWidth = r * .16; ctx.strokeStyle = "#5a3018"; ctx.beginPath(); ctx.arc(x, y, r * .7, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "rgba(30,16,8,.7)"; ctx.lineWidth = .8; for (let k = 0; k < 90; k++) { const a = k / 90 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62); ctx.lineTo(x + Math.cos(a) * r * .78, y + Math.sin(a) * r * .78); ctx.stroke(); }
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = "#3a3a3e"; ctx.fillRect(r * .3, -2.4, r * .62, 4.8); ctx.fillStyle = "#5a5a60"; ctx.fillRect(r * .3, -2.4, r * .62, 1.6); ctx.restore(); }
+    const cg = ctx.createRadialGradient(x - r * .12, y - r * .12, 1, x, y, r * .32); cg.addColorStop(0, "#9a9ca0"); cg.addColorStop(1, "#3a3c40");
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.beginPath(); ctx.arc(x + 5, y + 6, r * .32, 0, 7); ctx.fill(); ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, r * .32, 0, 7); ctx.fill();
+    ctx.fillStyle = "#141518"; ctx.beginPath(); ctx.arc(x, y, r * .14, 0, 7); ctx.fill(); return;
+  }
+  if (q.kind === "well") {
+    // a sunken shaft: a bevelled rim, a deep dark throat with a grating and a faint glow far below
+    ctx.fillStyle = concrete(ctx, x, y, r); poly(ctx, x, y, 8, r, 0.5); ctx.fill(); bevel(ctx, polyPts(x, y, 8, r - 2), 3);
+    const wg = ctx.createRadialGradient(x + r * .15, y + r * .2, 2, x, y, r * .78); wg.addColorStop(0, "#0d1418"); wg.addColorStop(.7, "#08090b"); wg.addColorStop(1, "#1e1d1b");
+    ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(x, y, r * .78, 0, 7); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.beginPath(); ctx.arc(x, y, r * .78, Math.PI * .75, Math.PI * 1.75); ctx.stroke();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(210,205,195,.3)"; ctx.beginPath(); ctx.arc(x, y, r * .8, -Math.PI * .25, Math.PI * .75); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * .76, 0, 7); ctx.clip(); ctx.strokeStyle = "rgba(120,124,130,.55)"; ctx.lineWidth = 1.6;
+    for (let t = -r; t <= r; t += 7) { ctx.beginPath(); ctx.moveTo(x + t, y - r); ctx.lineTo(x + t, y + r); ctx.stroke(); }
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x + r, y); ctx.moveTo(x, y - r); ctx.lineTo(x, y + r); ctx.stroke(); ctx.restore(); return;
+  }
+  if (q.kind === "dome") {
+    // a dome on a ring of plates: lit from the upper left, with ribs, a skylight band and a beacon mast
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.beginPath(); ctx.ellipse(x + r * .35, y + r * .4, r * 1.05, r * .95, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = concrete(ctx, x, y, r * 1.2); poly(ctx, x, y, 10, r * 1.18, 0); ctx.fill(); bevel(ctx, polyPts(x, y, 10, r * 1.16, 0), 3);
+    const dg = ctx.createRadialGradient(x - r * .4, y - r * .45, r * .05, x, y, r); dg.addColorStop(0, "#d8d4cc"); dg.addColorStop(.45, "#8a8680"); dg.addColorStop(1, "#2e2c2a");
+    ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1.2; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * .18, y + Math.sin(a) * r * .18); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = r * .1; ctx.beginPath(); ctx.arc(x, y, r * .62, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#3a3c40"; ctx.beginPath(); ctx.arc(x, y, r * .18, 0, 7); ctx.fill(); return;
+  }
+}
+// the old settlement: platforms on flat, dry ground, away from the base, the nests and the deposits; nearby ones on the
+// same level are joined by causeways
+function placePlats(P) {
+  const R = rng(P.seed + 900), out = [], kinds = ["pad", "pad", "terrace", "terrace", "node", "well", "dome"];
+  const ok = (x, y, r) => {
+    const k0 = P.at(Math.floor(x / C), Math.floor(y / C)); if (k0 < 0 || !P.reach[k0]) return false; const L = P.levelAt(k0);
+    for (let dy = -r; dy <= r; dy += C) for (let dx = -r; dx <= r; dx += C) { if (dx * dx + dy * dy > r * r) continue; const k = P.at(Math.floor((x + dx) / C), Math.floor((y + dy) / C)); if (k < 0 || !P.passable(k) || P.levelAt(k) !== L || P.ramp[k]) return false; }
+    return true;
+  };
+  // districts: clusters of platforms like the quarters of a city, plus a few loose ones between them
+  const hubs = []; for (let t = 0; t < 400 && hubs.length < 11; t++) { const x = 300 + R() * (W - 600), y = 300 + R() * (H - 600); if (Math.hypot(x - P.base.x, y - P.base.y) > 700 && hubs.every((h) => Math.hypot(h.x - x, h.y - y) > 900) && P.nests.every((n) => Math.hypot(n.x - x, n.y - y) > 700)) hubs.push({ x, y }); }
+  for (let t = 0; t < 9000 && out.length < 78; t++) {
+    const kind = kinds[Math.floor(R() * kinds.length)], r = kind === "pad" ? 62 + R() * 30 : kind === "terrace" ? 40 + R() * 34 : kind === "dome" ? 22 + R() * 14 : 30 + R() * 16;
+    const h = R() < 0.82 ? hubs[Math.floor(R() * hubs.length)] : null, g = () => (R() + R() + R() - 1.5) * 380;
+    const x = h ? h.x + g() : 120 + R() * (W - 240), y = h ? h.y + g() : 120 + R() * (H - 240);
+    if (x < 100 || y < 100 || x > W - 100 || y > H - 100) continue;
+    if (Math.hypot(x - P.base.x, y - P.base.y) < 420 + r) continue;
+    if (P.nests.some((n) => Math.hypot(n.x - x, n.y - y) < 380 + r) || P.deposits.some((d) => Math.hypot(d.x - x, d.y - y) < d.r + r + 50) || out.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r + 70)) continue;
+    if (!ok(x, y, r + 10)) continue;
+    out.push({ kind, x, y, r, sides: R() < 0.5 ? 6 : 8, rot: Math.floor(R() * 6) * Math.PI / 12 });
+  }
+  // causeways between near neighbours on the same level, when the ground between is all walkable at that level
+  const ways = [];
+  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+    const a = out[i], b = out[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 460 || ways.filter((w) => w.a === a || w.b === a || w.a === b || w.b === b).length > 4) continue;
+    const L = P.levelAt(P.at(Math.floor(a.x / C), Math.floor(a.y / C))); let good = true;
+    for (let t = 0; t <= 1 && good; t += 10 / d) { const k = P.at(Math.floor((a.x + (b.x - a.x) * t) / C), Math.floor((a.y + (b.y - a.y) * t) / C)); if (k < 0 || !P.passable(k) || P.levelAt(k) !== L) good = false; }
+    if (good) { const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d; ways.push({ kind: "way", a, b, x: a.x + ux * a.r * .9, y: a.y + uy * a.r * .9, x2: b.x - ux * b.r * .9, y2: b.y - uy * b.r * .9, r: d / 2 }); }
+  }
+  // draw order: causeways first, under the platforms
+  return [...ways.map((w) => ({ ...w, x: w.x, y: w.y, cx: (w.x + w.x2) / 2, cy: (w.y + w.y2) / 2 })), ...out];
 }
 
 /* ---------- painting a tile of ground ---------- */
@@ -221,49 +355,10 @@ export function renderTile(P, tx, ty, ps) {
     ctx.fillStyle = top[1]; ctx.beginPath(); pts.forEach(([px, py], q) => q ? ctx.lineTo(px, py + rr * 0.4) : ctx.moveTo(px, py + rr * 0.4)); ctx.fill();
     ctx.fillStyle = top[0]; ctx.beginPath(); pts.forEach(([px, py], q) => q ? ctx.lineTo(px - rr * 0.1, py - rr * 0.2) : ctx.moveTo(px - rr * 0.1, py - rr * 0.2)); ctx.fill();
   }
-  // the landing pad
+  // the platforms of an older settlement scattered over the planet, then the Arca's own landing platform
+  for (const q of P.plats) { const m = q.r + 40, qx = q.cx ?? q.x, qy = q.cy ?? q.y; if (qx > x0 - m && qx < x0 + T + m && qy > y0 - m && qy < y0 + T + m) drawPlat(ctx, q); }
   const { base } = P;
-  if (base.x > x0 - 270 && base.x < x0 + T + 270 && base.y > y0 - 270 && base.y < y0 + T + 270) {
-    // the landing platform: an octagon of heavy concrete plates around an electromagnetic cradle. Outside in: a
-    // bevelled rim, plate seams, the induction coil (copper windings in a steel channel), a steel guide ring, and the
-    // dark field plate the Arca rests on. The moving light (lamps, field, coil pulses) is drawn over it by the game.
-    const bx = base.x, by = base.y, oct = (r) => { ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2; ctx[k ? "lineTo" : "moveTo"](bx + Math.cos(a) * r, by + Math.sin(a) * r); } ctx.closePath(); };
-    ctx.save(); ctx.translate(bx, by); ctx.scale(PAD, PAD); ctx.translate(-bx, -by);
-    ctx.fillStyle = "rgba(0,0,0,.45)"; oct(178); ctx.fill();
-    const pg = ctx.createLinearGradient(bx - 170, by - 170, bx + 170, by + 170); pg.addColorStop(0, "#5a5752"); pg.addColorStop(1, "#3a3835");
-    ctx.fillStyle = pg; oct(168); ctx.fill();
-    // bevel: the rim lit on the upper left, in shade on the lower right
-    ctx.lineWidth = 5; for (let k = 0; k < 8; k++) { const a0 = (k + 0.5) / 8 * Math.PI * 2, a1 = (k + 1.5) / 8 * Math.PI * 2, mid = (a0 + a1) / 2, lit = Math.cos(mid - Math.PI * 1.25);
-      ctx.strokeStyle = lit > 0 ? `rgba(220,214,204,${(0.15 + lit * 0.35).toFixed(2)})` : `rgba(0,0,0,${(0.2 - lit * 0.35).toFixed(2)})`;
-      ctx.beginPath(); ctx.moveTo(bx + Math.cos(a0) * 165, by + Math.sin(a0) * 165); ctx.lineTo(bx + Math.cos(a1) * 165, by + Math.sin(a1) * 165); ctx.stroke(); }
-    // plate seams: radial joints and an inner octagon of joints, each a dark groove with a light lip
-    for (const [c, o] of [["rgba(0,0,0,.45)", 0], ["rgba(200,192,180,.18)", -1]]) {
-      ctx.strokeStyle = c; ctx.lineWidth = 1.4; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(bx + o + Math.cos(a) * 128, by + o + Math.sin(a) * 128); ctx.lineTo(bx + o + Math.cos(a) * 150, by + o + Math.sin(a) * 150); ctx.stroke(); }
-      ctx.save(); ctx.translate(o, o); oct(146); ctx.restore(); ctx.stroke();
-    }
-    // the induction coil: a deep steel channel, copper windings across it, a bright inner edge
-    ctx.lineWidth = 22; ctx.strokeStyle = "#1c1b1a"; ctx.beginPath(); ctx.arc(bx, by, 112, 0, 7); ctx.stroke();
-    const cg = ctx.createLinearGradient(bx - 112, by - 112, bx + 112, by + 112); cg.addColorStop(0, "#d08a4e"); cg.addColorStop(.5, "#9a5a2c"); cg.addColorStop(1, "#5a3018");
-    ctx.lineWidth = 14; ctx.strokeStyle = cg; ctx.beginPath(); ctx.arc(bx, by, 112, 0, 7); ctx.stroke();
-    ctx.strokeStyle = "rgba(30,16,8,.7)"; ctx.lineWidth = 1; for (let k = 0; k < 180; k++) { const a = k / 180 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(bx + Math.cos(a) * 105, by + Math.sin(a) * 105); ctx.lineTo(bx + Math.cos(a) * 119, by + Math.sin(a) * 119); ctx.stroke(); }
-    ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(255,220,180,.35)"; ctx.beginPath(); ctx.arc(bx - .7, by - .7, 104.5, Math.PI * .75, Math.PI * 1.75); ctx.stroke();
-    // eight coil clamps (steel blocks) where the field emitters sit
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; ctx.save(); ctx.translate(bx + Math.cos(a) * 112, by + Math.sin(a) * 112); ctx.rotate(a);
-      ctx.fillStyle = "#2a2a2c"; ctx.fillRect(-14, -9, 28, 18); ctx.fillStyle = "#4a4a4e"; ctx.fillRect(-14, -9, 28, 7); ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1; ctx.strokeRect(-14, -9, 28, 18); ctx.restore(); }
-    // steel guide ring and the field plate: dark metal with a fine hexagonal grid
-    ctx.lineWidth = 7; ctx.strokeStyle = "#6b6d70"; ctx.beginPath(); ctx.arc(bx, by, 90, 0, 7); ctx.stroke();
-    ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(bx - .6, by - .6, 92.5, Math.PI * .8, Math.PI * 1.7); ctx.stroke();
-    const fg = ctx.createRadialGradient(bx - 20, by - 20, 4, bx, by, 86); fg.addColorStop(0, "#2a2d31"); fg.addColorStop(1, "#16171a");
-    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(bx, by, 86, 0, 7); ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(bx, by, 85, 0, 7); ctx.clip(); ctx.strokeStyle = "rgba(89,216,255,.13)"; ctx.lineWidth = .8;
-    const hs = 9, hh = hs * Math.sqrt(3);
-    for (let row = -12; row <= 12; row++) for (let col = -8; col <= 8; col++) { const cx = bx + col * hs * 3 + (row % 2 ? hs * 1.5 : 0), cy = by + row * hh / 2; ctx.beginPath(); for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2; ctx[q ? "lineTo" : "moveTo"](cx + Math.cos(a) * hs, cy + Math.sin(a) * hs); } ctx.closePath(); ctx.stroke(); }
-    ctx.restore();
-    // lamp housings along the rim, recessed slots for the approach lights
-    for (let k = 0; k < 8; k++) { const a0 = (k + 0.5) / 8 * Math.PI * 2, a1 = (k + 1.5) / 8 * Math.PI * 2; for (const f of [.3, .5, .7]) { const ax = Math.cos(a0) * (1 - f) + Math.cos(a1) * f, ay = Math.sin(a0) * (1 - f) + Math.sin(a1) * f;
-      ctx.save(); ctx.translate(bx + ax * 157, by + ay * 157); ctx.rotate((a0 + a1) / 2 + Math.PI / 2); ctx.fillStyle = "#121212"; ctx.fillRect(-7, -2.6, 14, 5.2); ctx.strokeStyle = "rgba(255,255,255,.15)"; ctx.lineWidth = .8; ctx.strokeRect(-7, -2.6, 14, 5.2); ctx.restore(); } }
-    ctx.restore();
-  }
+  if (base.x > x0 - 270 && base.x < x0 + T + 270 && base.y > y0 - 270 && base.y < y0 + T + 270) drawPad(ctx, base.x, base.y, PAD, 8, 3);
   ctx.restore();
   return cv;
 }
