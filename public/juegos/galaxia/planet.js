@@ -224,7 +224,12 @@ export function renderTile(P, tx, ty, ps) {
   if (base.x > x0 - 200 && base.x < x0 + T + 200 && base.y > y0 - 200 && base.y < y0 + T + 200) {
     const gr = ctx.createRadialGradient(base.x, base.y, 10, base.x, base.y, 190); gr.addColorStop(0, "#5a5044"); gr.addColorStop(0.8, "#4a4238"); gr.addColorStop(1, "rgba(42,36,30,0)");
     ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(base.x, base.y, 190, 160, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = "rgba(255,159,46,.85)"; ctx.lineWidth = 2.4; ctx.setLineDash([14, 9]); ctx.beginPath(); ctx.ellipse(base.x, base.y, 150, 125, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    // the landing pad's edge: a recessed concrete band with a lit lip, and amber landing lights set into it
+    ctx.strokeStyle = "rgba(20,17,14,.55)"; ctx.lineWidth = 9; ctx.beginPath(); ctx.ellipse(base.x, base.y, 150, 125, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "rgba(160,150,135,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(base.x - 1, base.y - 1, 145, 120, 0, 0, 7); ctx.stroke();
+    for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, lx = base.x + Math.cos(a) * 150, ly = base.y + Math.sin(a) * 125;
+      const gl = ctx.createRadialGradient(lx, ly, 0, lx, ly, 7); gl.addColorStop(0, "rgba(255,214,140,1)"); gl.addColorStop(.25, "rgba(255,159,46,.85)"); gl.addColorStop(1, "rgba(255,120,20,0)");
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 7, 0, 7); ctx.fill(); }
   }
   ctx.restore();
   return cv;

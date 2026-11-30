@@ -102,7 +102,7 @@ body.flat #vig{display:none}
 <div id="toast"></div>
 <div id="loading">GENERANDO AURORA…</div>
 <script type="module">
-import { W, H, C, GW, GH, T, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=2";
+import { W, H, C, GW, GH, T, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=3";
 import { COLMENA_DEFS, criadero } from "./colmena.js?v=4";
 const P = makePlanet(11);
 import { UNIT_DEFS } from "./units.js?v=16";
@@ -557,6 +557,9 @@ function arrive(u) {
 
 /* ---------- drawing ---------- */
 let sortT = 0;
+const ring = (x, y, rx, ry, c = "#59d8ff") => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity=".08" stroke="${c}" stroke-width="3.2" stroke-opacity=".22"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${c}" stroke-width="1.1" stroke-opacity=".9"/>`;
+// four corner brackets marking a footprint on the ground
+const brackets = (x0, y0, x1, y1, c, L = 8) => `<path d="M${x0},${y0 + L} V${y0} H${x0 + L} M${x1 - L},${y0} H${x1} V${y0 + L} M${x1},${y1 - L} V${y1} H${x1 - L} M${x0 + L},${y1} H${x0} V${y1 - L}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="square"/>`;
 function draw(dt) {
   for (const u of units) place(u);
   // back to front, now and then
@@ -570,24 +573,28 @@ function draw(dt) {
     over += `<text x="${bx}" y="${by + 11}" text-anchor="middle" font-family="Orbitron,sans-serif" font-size="7" font-weight="800" fill="#fff" stroke="#000" stroke-width="1.6" paint-order="stroke">${Math.floor(d.pile)}${rt ? ` +${rt.toFixed(1).replace(".", ",")}/s` : ""}</text>`;
   }
   // the building being placed: a ghost, green or red
-  if (buildMode && buildMode.x != null) { const b = buildMode, r = (TYPES[b.type].r * KS), c = b.ok ? "#5dff9a" : "#ff4a4a"; under += `<circle cx="${b.x}" cy="${b.y}" r="${r + 4}" fill="${c}" opacity=".18" stroke="${c}" stroke-width="1.4" stroke-dasharray="4 3"/><g opacity=".6" transform="translate(${b.x} ${b.y}) scale(${K})">${sprite(b.type)}</g>`; }
+  if (buildMode && buildMode.x != null) { const b = buildMode, r = (TYPES[b.type].r * KS), c = b.ok ? "#5dff9a" : "#ff4a4a"; under += ring(b.x, b.y, r + 4, r + 4, c) + `<g opacity=".6" transform="translate(${b.x} ${b.y}) scale(${K})">${sprite(b.type)}</g>`; }
   // building sites: sparks while someone works, and how far along
   for (const s of units) if (s.isSite && !s.done) {
     const r = (TYPES[s.type].r * KS), w = Math.max(18, r * 1.6);
     over += `<rect x="${s.x - w / 2}" y="${s.y - r - 10}" width="${w}" height="3.4" fill="#000" opacity=".7"/><rect x="${s.x - w / 2}" y="${s.y - r - 10}" width="${w * s.prog}" height="3.4" fill="#ff9f2e"/>`;
-    under += `<rect x="${s.x - r - 3}" y="${s.y - r - 3}" width="${2 * r + 6}" height="${2 * r + 6}" fill="none" stroke="#ff9f2e" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>`;
+    under += brackets(s.x - r - 3, s.y - r - 3, s.x + r + 3, s.y + r + 3, "#ff9f2e");
     if (units.some((o) => o.site === s && o.state === "building")) for (let i = 0; i < 2; i++) over += `<circle cx="${s.x + (Math.random() - 0.5) * r}" cy="${s.y + (Math.random() - 0.5) * r}" r="${1 + Math.random() * 2}" fill="#ffd27a"/>`;
   }
   // order markers: a ring that closes in
   markers = markers.filter((m) => (m.t += dt) < 0.8);
   for (const m of markers) under += `<circle cx="${m.x}" cy="${m.y}" r="${(1 - m.t / 0.8) * 12 + 3}" fill="none" stroke="#59d8ff" stroke-width="1.4" opacity="${1 - m.t / 0.8}"/>`;
-  for (const u of grp) under += `<ellipse cx="${u.x}" cy="${u.y + 2}" rx="${15 * KS}" ry="${10 * KS}" fill="none" stroke="#59d8ff" stroke-width="1.4" stroke-dasharray="4 3"/>`;
-  if (box) under += `<rect x="${Math.min(box.x0, box.x1)}" y="${Math.min(box.y0, box.y1)}" width="${Math.abs(box.x1 - box.x0)}" height="${Math.abs(box.y1 - box.y0)}" fill="#59d8ff" fill-opacity=".1" stroke="#59d8ff" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+  for (const u of grp) under += ring(u.x, u.y + 2, 15 * KS, 10 * KS);
+  if (box) under += `<rect x="${Math.min(box.x0, box.x1)}" y="${Math.min(box.y0, box.y1)}" width="${Math.abs(box.x1 - box.x0)}" height="${Math.abs(box.y1 - box.y0)}" fill="#59d8ff" fill-opacity=".1" stroke="#59d8ff" stroke-width="1.2"/>` + brackets(Math.min(box.x0, box.x1), Math.min(box.y0, box.y1), Math.max(box.x0, box.x1), Math.max(box.y0, box.y1), "#59d8ff", 10);
   // the selected machine: a ring under it
-  if (sel) { const big = (sel.type === "arca" ? [46, 30] : sel.type === "astillero" ? [28, 20] : TYPES[sel.type].struct ? [TYPES[sel.type].r * 1.15, TYPES[sel.type].r * .8] : [15, 10]).map((v) => v * KS); under += `<ellipse cx="${sel.x}" cy="${sel.y + 2}" rx="${big[0]}" ry="${big[1]}" fill="none" stroke="#59d8ff" stroke-width="1.6" stroke-dasharray="4 3"/>`; }
+  if (sel) { const big = (sel.type === "arca" ? [46, 30] : sel.type === "astillero" ? [28, 20] : TYPES[sel.type].struct ? [TYPES[sel.type].r * 1.15, TYPES[sel.type].r * .8] : [15, 10]).map((v) => v * KS); under += ring(sel.x, sel.y + 2, big[0], big[1]); }
   if (sel && sel.type === "mula") {
     const d = sel.route || sel.pickup;
-    if (d) { const sp = pickSpot(d); under += `<path d="M${sp.x},${sp.y} L${BASE.x + 30},${BASE.y + 40}" stroke="${sel.route ? "#ff9f2e" : "#59d8ff"}" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity=".85"><animate attributeName="stroke-dashoffset" from="0" to="-18" dur="1s" repeatCount="indefinite"/></path><circle cx="${sp.x}" cy="${sp.y}" r="5" fill="none" stroke="${sel.route ? "#ff9f2e" : "#59d8ff"}" stroke-width="1.4"/>`; }
+    // the route: a faint beam on the ground with pulses of light running along it to the base
+    if (d) { const sp = pickSpot(d), c = sel.route ? "#ff9f2e" : "#59d8ff", ex = BASE.x + 30, ey = BASE.y + 40, now = performance.now() / 1000;
+      under += `<path d="M${sp.x},${sp.y} L${ex},${ey}" stroke="${c}" stroke-width="4" stroke-opacity=".12" fill="none"/><path d="M${sp.x},${sp.y} L${ex},${ey}" stroke="${c}" stroke-width="1" stroke-opacity=".5" fill="none"/>`;
+      for (let i = 0; i < 4; i++) { const f = (now * 0.35 + i / 4) % 1; under += `<circle cx="${sp.x + (ex - sp.x) * f}" cy="${sp.y + (ey - sp.y) * f}" r="2.4" fill="${c}" opacity="${(Math.sin(f * Math.PI) * 0.9).toFixed(2)}"/>`; }
+      under += ring(sp.x, sp.y, 6, 4.4, c); }
   }
   for (const u of units) {
     if (TYPES[u.type].air && !HD) under += `<ellipse cx="${u.x + 6}" cy="${u.y + 10}" rx="7" ry="4" fill="#000" opacity=".3"/>`;
