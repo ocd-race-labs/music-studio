@@ -3511,7 +3511,10 @@ html[data-sec="mercados"]{--sec:var(--s-mercados);--sec-ink:var(--i-mercados)}
 applyTheme();
 function pzStartStation(){const n=store.get("dial-start-radio",null);return n?S.find(x=>x.n===n)||null:null}
 // Al abrir la app sin enlace compartido, la radio de inicio queda lista para sonar (el iPhone exige un toque para empezar)
-function armStart(){if(current)return;const s=pzStartStation();if(!s)return;current=s;F=s;layout();npReset(s);setBand(s);mset("bT",s.n);mset("bA",stationDesc(s));setStatus("toca ▶");setBtn(false);if(window.altSync)altSync()}
+// La radio lista para empezar es siempre la primera del Top 3; si no hay top, la radio de inicio de Tu Dial
+function armStart(re){const s=(typeof topList==="function"&&topList()[0])||pzStartStation();if(!s)return;
+  if(current){if(!re||wantPlay||!audio.paused||current===s||!ARMED)return}
+  ARMED=true;current=s;F=s;layout();npReset(s);setBand(s);mset("bT",s.n);mset("bA",stationDesc(s));setStatus("toca ▶");setBtn(false);if(window.altSync)altSync()}
 let PZT=PZ.k||"sol",PZQ="",PZASK=true;
 function pzOpen(){PZT=PZ.k||"sol";PZQ="";PZASK=true;let sc=document.getElementById("pzScrim");
   if(!sc){sc=document.createElement("div");sc.id="pzScrim";sc.className="pz-scrim";sc.onclick=pzClose;document.body.appendChild(sc);
@@ -3565,7 +3568,7 @@ ${((store.get("dial-bg",null)||{}).b)==="Del tema"?`<label class="pz-tint"><span
   }}
 $("homeBtn").onclick=pzOpen;
 function pzReload(){PZ=store.get("dial-theme",null)||{k:"sol",n:"Lima"};applyTheme();armStart();pzRender();const o=store.get("dial-open",null);if(o&&!location.hash)location.hash=o}
-resetView();layout();openShared();armStart();syncFavs().then(()=>renderSync());renderSync();
+let ARMED=false;resetView();layout();openShared();armStart();syncFavs().then(()=>{renderSync();armStart(true)});renderSync();
 
 /* ===== Mis canciones: me gusta a la canción que suena, una sola lista por usuario (su clave), guardada en Supabase ===== */
 let SONGS=null,SGS={k:"at",d:-1};
@@ -3823,7 +3826,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-11-30f";
+const APP_VERSION="2026-11-30g";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
