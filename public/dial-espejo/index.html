@@ -1582,6 +1582,13 @@ html.band-hide .player{transform:translateY(calc(100% + 14px));opacity:0;pointer
 .np-meta .np-song{height:auto!important;max-height:calc(1.2em*2)}
 .np-lkt{position:absolute;left:0;right:0;top:100%;margin-top:4px}
 .np-lrow:not(:has(.np-it:not([hidden]))){display:none}
+
+/* Computador: "Mis canciones" se abre en el lugar de la carátula (columna izquierda), con su propio scroll; la columna derecha no se mueve */
+@media (min-width:900px){
+  html .np .np-songs{grid-column:1;grid-row:3/span 7;align-self:center;justify-self:center;width:min(40vw,60vh,560px);max-height:min(40vw,60vh,560px);box-sizing:border-box;overflow:auto;margin:0;z-index:3;background:rgba(8,8,10,.86);backdrop-filter:blur(10px)}
+  html .np .np-songs .nps-l{max-height:none;overflow:visible}
+  html .np:has(.np-songs:not([hidden])) .np-stage{visibility:hidden}
+}
 </style>
 </head>
 <body>
