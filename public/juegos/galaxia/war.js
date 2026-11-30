@@ -17,7 +17,7 @@ export const WAR_DEFS = `
 <linearGradient id="gx-con" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6d2ca"/><stop offset=".45" stop-color="#8f8b83"/><stop offset="1" stop-color="#3b3a37"/></linearGradient>
 <linearGradient id="gx-con2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a7770"/><stop offset="1" stop-color="#262624"/></linearGradient>
 <radialGradient id="gx-sing" r=".5"><stop offset="0" stop-color="#000"/><stop offset=".55" stop-color="#000"/><stop offset=".7" stop-color="#ffb347"/><stop offset=".85" stop-color="#ff9f2e" stop-opacity=".35"/><stop offset="1" stop-color="#ff9f2e" stop-opacity="0"/></radialGradient>
-<filter id="gx-mrim" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation=".9" flood-color="#ff2f9e" flood-opacity=".6"/></filter><radialGradient id="gx-bfire" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#9fe6ff"/><stop offset=".7" stop-color="#2f8cff" stop-opacity=".45"/><stop offset="1" stop-color="#1f5cff" stop-opacity="0"/></radialGradient><radialGradient id="gx-ion" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#bff3ff"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".35"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>`;
+<radialGradient id="gx-bfire" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#9fe6ff"/><stop offset=".7" stop-color="#2f8cff" stop-opacity=".45"/><stop offset="1" stop-color="#1f5cff" stop-opacity="0"/></radialGradient><radialGradient id="gx-ion" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#bff3ff"/><stop offset=".7" stop-color="#59d8ff" stop-opacity=".35"/><stop offset="1" stop-color="#59d8ff" stop-opacity="0"/></radialGradient>`;
 
 const g = (s) => `<g>${s}</g>`;
 const hull = (d, fill = "url(#gx-sand)") => `<path d="${d}" fill="${fill}" stroke="#2b2418" stroke-width=".4" stroke-linejoin="round"/>`;
@@ -334,17 +334,16 @@ const darkHex = (h, edge) => {
   const mx = Math.max(...x) / 255, mn = Math.min(...x) / 255, sat = mx ? (mx - mn) / mx : 0, L = (mx + mn) / 2;
   if (sat >= .6 || (sat >= .45 && mx >= .85)) return h;
   const hx = (n) => Math.round(n).toString(16).padStart(2, "0");
-  // edges turn dark magenta so the silhouette reads; surfaces stay matte black with a faint magenta cast
-  if (edge) return "#" + hx(110 + L * 90) + hx(22 + L * 30) + hx(74 + L * 60);
-  const v = (.09 + L * .22) * 255;
-  return "#" + hx(v + 6) + hx(v - 2) + hx(v + 3);
+  // surfaces go matte black; edges go a dark grey a step lighter, so the silhouette still reads on dark ground
+  const v = edge ? (.3 + L * .14) * 255 : (.08 + L * .2) * 255;
+  return "#" + hx(v) + hx(v) + hx(v);
 };
-// Mk III: matte black stealth mixed with magenta; dull hull colours go near-black, edges and light seams go magenta,
-// fire and signal lights stay; a soft magenta rim keeps every silhouette visible on dark ground
-export const stealth = (svg) => svg.replace(SURF, "#1c181b").replace(SURF_L, "#2f292d")
-  .replace(/#ffb347/gi, "#ff4fb0").replace(/#d6d2ca/gi, "#5a2a46")
+// Mk III: matte black stealth in black and dark grey; dull hull colours go near-black, edges and light seams go
+// dark grey, fire and signal lights stay
+export const stealth = (svg) => svg.replace(SURF, "#161616").replace(SURF_L, "#2b2b2b")
+  .replace(/#ffb347/gi, "#6e6e6e").replace(/#d6d2ca/gi, "#4a4a4a")
   .replace(/(fill|stroke|stop-color)="(#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)"/g, (m, a, h) => `${a}="${darkHex(h, a === "stroke")}"`)
-  .replace(/values="\.45;1;\.45"/g, 'values=".35;.8;.35"');
+  .replace(/values="\.45;1;\.45"/g, 'values=".4;.8;.4"');
 export function drawLevel(u, lvl = 1) {
   if (lvl === 3) return stealth(drawLevel0(u, 3));
   return drawLevel0(u, lvl);
