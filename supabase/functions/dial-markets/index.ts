@@ -428,7 +428,7 @@ async function compute() {
     if (X.length < 40) return null; const o = ols(X, yv); if (!o) return null;
     const sdx = fs.map((_, j) => sd(X.map((r) => r[j])));
     const rk = fs.map(([id], j) => ({ id, b: Math.round(o.b[j + 1] * 100) / 100, t: o.se[j + 1] ? o.b[j + 1] / o.se[j + 1] : 0, w: Math.abs(o.b[j + 1] * sdx[j]) }))
-      .filter((x) => Math.abs(x.t) >= 2).sort((a, b) => b.w - a.w).slice(0, 2).map(({ id, b, t }) => ({ id, b, t: Math.round(t * 10) / 10 }));
+      .sort((a, b) => (Math.abs(b.t) >= 2 ? 1 : 0) - (Math.abs(a.t) >= 2 ? 1 : 0) || b.w - a.w).slice(0, 2).map(({ id, b, t }) => ({ id, b, t: Math.round(t * 10) / 10 }));
     return { r2: Math.round(o.r2 * 100), n: X.length, d: rk };
   };
   countries.forEach((c: any) => { const i0 = c.idx[0]; if (i0) i0.drv = drivers(Y[i0.s] || [], c.cur); });

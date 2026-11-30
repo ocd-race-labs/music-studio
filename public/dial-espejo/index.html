@@ -1067,6 +1067,22 @@ html.adv-open #player{z-index:35}
 .mk-cb i.p{left:50%;background:#2FD3A0}.mk-cb i.m{right:50%;background:#FF5C7A}
 .mk-con small{font:500 10.5px var(--mono);white-space:nowrap}
 @media (max-width:430px){.mk-coh,.mk-cor{grid-template-columns:14px minmax(0,1fr) 62px 48px 66px;gap:6px}.mk-cor .mk-fxv{font-size:11.5px}.mk-cor .mk-fxd{font-size:11px}.mk-cor .fl{font-size:16px}}
+.mk-heroes{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.mk-heroes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.mk-hero3{padding:14px;display:grid;gap:10px;align-content:start;border-top:3px solid var(--sec)}
+.mk-h3h{display:flex;gap:10px;align-items:center}
+.mk-h3h .fl{font-size:26px;line-height:1}
+.mk-h3h b{display:block;font-size:16px;font-weight:600}
+.mk-h3h small{display:block;font:400 11px var(--mono);color:var(--dim);margin-top:2px}
+.mk-h3k{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.mk-h3k span{display:block;font:400 10.5px var(--mono);color:var(--dim)}
+.mk-h3k b{font:500 22px var(--mono)}
+.mk-spk{width:120px;height:34px;flex:none}
+.mk-h3t{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--sec);border-top:1px solid var(--line);padding-top:10px}
+.mk-drv{display:grid;gap:8px}
+.mk-dv1 b{font-size:13px;font-weight:600}
+.mk-dv1 p{margin:2px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.mk-weak{font:500 9.5px var(--mono);color:#F2B544;margin-left:6px;border:1px solid #F2B54466;border-radius:4px;padding:0 4px}
 .mk-evs{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .mk-ev{padding:12px 14px;display:grid;gap:6px;align-content:start}
 .mk-evh{display:flex;justify-content:space-between;gap:8px;font:500 11.5px var(--mono);color:var(--dim)}
@@ -3843,7 +3859,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-11-30mk1";
+const APP_VERSION="2026-11-30mk2";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
@@ -3911,8 +3927,8 @@ function mkGauge(v){const a=Math.PI*(1-v/100),x=70+56*Math.cos(a),y=74-56*Math.s
   return `<svg viewBox="0 0 140 84" aria-hidden="true"><path d="M14 74 A56 56 0 0 1 126 74" stroke="var(--panel-2)" stroke-width="10" fill="none" stroke-linecap="round"/>${v>0?`<path d="M14 74 A56 56 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/>`:""}<text x="70" y="70" text-anchor="middle" fill="var(--ink)" font-family="var(--mono)" font-weight="500" font-size="26">${v}</text></svg><b style="color:${c}">${lb}</b>`}
 function mkRender(){const k=mkH,R=MK.read[k],hz=MK_HZ[k];
   const at=new Date(MK.at);$("mkStamp").textContent=`${MKT("Actualizado","Updated","Atualizado")} ${at.toLocaleTimeString(MKLOC,{hour:"2-digit",minute:"2-digit"})}${MK.stale?MKT(" · sin conexión a las fuentes, último cálculo guardado"," · sources unreachable, showing the last saved calculation"," · sem conexão com as fontes, último cálculo salvo"):""}`;
-  if(mkV==="cty"){$("mkBody").innerHTML=mkTop()+mkCountry(k,hz);mkBind();return}
-  if(mkV==="co"){$("mkBody").innerHTML=mkTop()+mkCompany(k,hz);mkBind();return}
+  if(mkV==="cty"){$("mkBody").innerHTML=mkTop()+mkHeroes("cty",k,hz)+mkCountry(k,hz);mkBind();return}
+  if(mkV==="co"){$("mkBody").innerHTML=mkTop()+mkHeroes("co",k,hz)+mkCompany(k,hz);mkBind();return}
   $("mkBody").innerHTML=mkTop()+mkSecRead(k,R,hz)+mkSecInd(k,hz)+mkSecCone()+mkSecEv(k)+mkSecFx(k,hz);
   mkBind();
 }
@@ -4130,6 +4146,44 @@ function mkBind(){
   document.querySelectorAll("#mkBody .mk-ir[data-i]").forEach(r=>r.onclick=()=>{mkIndSel=mkIndSel===r.dataset.i?"":r.dataset.i;mkRender()});
   document.querySelectorAll("#mkBody .mk-fxr[data-c]").forEach(r=>r.onclick=()=>{mkFxSel=mkFxSel===r.dataset.c?"":r.dataset.c;store.set("dial-mk-fxsel",mkFxSel);mkRender()});
 }
+
+/* ---- Mercados: 3 hero cards por vista (País y Compañías) con los 2 indicadores que más los mueven ---- */
+// Peso aproximado de cada país en el valor bursátil del mundo (participación en la capitalización mundial)
+const MK_W={US:.60,JP:.05,GB:.035,IN:.035,CA:.03,CN:.03,FR:.025,HK:.02,DE:.02,CH:.02,TW:.02,AU:.018,KR:.012,BR:.006,ES:.006,IT:.006,MX:.003,CL:.0015,SA:.02};
+const MK_FN=k=>({tnx:MKT("Treasury 10 años","10-year Treasury","Treasury 10 anos"),vix:MKT("VIX (miedo)","VIX (fear)","VIX (medo)"),dxy:MKT("Dólar global","Global dollar","Dólar global"),bz:MKT("Petróleo Brent","Brent crude","Petróleo Brent"),hg:MKT("Cobre","Copper","Cobre"),gc:MKT("Oro","Gold","Ouro")})[k];
+function mkFMove(id,cur,k){ // movimiento del indicador en el período, en sus unidades
+  const g=x=>MK.inds.find(i=>i.id===x)?.d[k]?.x;
+  if(id==="tnx"){const v=g("tnx");return v==null?null:{u:v/10,s:`${v>0?"+":"−"}${Math.abs(Math.round(v))} pb`}}
+  if(id==="vix"){const v=g("vix");return v==null?null:{u:v,s:`${v>0?"+":"−"}${mkDec(Math.abs(v).toFixed(1))} ${MKT("pts","pts","pts")}`}}
+  if(id==="dxy"){const v=g("dxy");return v==null?null:{u:v,s:mkPct(v)}}
+  if(id==="ccy"){const f=(MK.fx||[]).find(x=>x.c===cur),v=f?.usd?.d[k]?.x;return v==null?null:{u:v,s:mkPct(v)}}
+  const v=g(id);return v==null?null:{u:v/5,s:mkPct(v)}}
+function mkDrv(drv,cur,name,k,hz){if(!drv||!drv.d||!drv.d.length)return `<p class="mk-src">${MKT("Sin indicadores con relación clara en los últimos 2 años.","No indicator with a clear link over the last 2 years.","Sem indicadores com relação clara nos últimos 2 anos.")}</p>`;
+  const per=MKT(["Hoy","Esta semana","Este mes","Este trimestre","Este año"][k],["Today","This week","This month","This quarter","This year"][k],["Hoje","Nesta semana","Neste mês","Neste trimestre","Neste ano"][k]);
+  return `<div class="mk-drv">`+drv.d.map(d=>{const fn=d.id==="ccy"?`${cur} ${MKT("vs dólar","vs dollar","vs dólar")}`:MK_FN(d.id);
+    const unit=d.id==="tnx"?MKT("sube 10 pb","rises 10 bp","sobe 10 pb"):d.id==="vix"?MKT("sube 1 punto","rises 1 point","sobe 1 ponto"):d.id==="ccy"?MKT("se aprecia 1%","strengthens 1%","se valoriza 1%"):["bz","hg","gc"].includes(d.id)?MKT("sube 5%","rises 5%","sobe 5%"):MKT("sube 1%","rises 1%","sobe 1%");
+    const dir=d.b>=0?MKT("subir","rise","subir"):MKT("caer","fall","cair"),m=mkFMove(d.id,cur,k),eff=m?d.b*m.u:null,weak=Math.abs(d.t)<2;
+    return `<div class="mk-dv1"><b>${esc(fn)}</b>${weak?`<small class="mk-weak">${MKT("señal débil","weak signal","sinal fraco")}</small>`:""}<p>${MKT(`Cuando ${unit}, ${esc(name)} tiende a ${dir} ${mkDec(Math.abs(d.b).toFixed(1))}%.`,`When it ${unit}, ${esc(name)} tends to ${dir} ${Math.abs(d.b).toFixed(1)}%.`,`Quando ${unit}, ${esc(name)} tende a ${dir} ${mkDec(Math.abs(d.b).toFixed(1))}%.`)}${m?` ${per}: ${m.s} → ${MKT("efecto estimado","estimated effect","efeito estimado")} <span class="${eff>0?"mk-up":eff<0?"mk-dn":""}">${mkPct(eff)}</span>.`:""}</p></div>`}).join("")+
+  `<p class="mk-src">${MKT(`Los 7 indicadores explican el ${drv.r2}% de sus movimientos semanales (2 años).`,`The 7 indicators explain ${drv.r2}% of its weekly moves (2 years).`,`Os 7 indicadores explicam ${drv.r2}% dos seus movimentos semanais (2 anos).`)}</p></div>`}
+function mkSpark(ser,k){const s=mkWin(ser||[],k);if(s.length<2)return "";const vs=s.map(p=>p[1]),mn=Math.min(...vs),mx=Math.max(...vs),W=120,H=34,c=vs[vs.length-1]>=vs[0]?"#2FD3A0":"#FF5C7A";
+  return `<svg class="mk-spk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${s.map((p,i)=>`${(i/(s.length-1)*W).toFixed(1)},${(H-2-(p[1]-mn)/((mx-mn)||1)*(H-4)).toFixed(1)}`).join(" ")}" fill="none" stroke="${c}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`}
+function mkHeroes(kind,k,hz){let items=[];
+  if(kind==="cty"){(MK.countries||[]).forEach(c=>{const i=c.idx[0];if(!i||!i.d[k]||MK_W[c.cc]==null)return;const f=(MK.fx||[]).find(x=>x.c===c.cur),fx=c.cur==="USD"?0:f?.usd?.d[k]?.x;if(fx==null)return;
+      const ru=((1+i.d[k].x/100)*(1+fx/100)-1)*100;items.push({c,i,ru,imp:MK_W[c.cc]*ru})});
+    items.sort((a,b)=>Math.abs(b.imp)-Math.abs(a.imp));items=items.slice(0,3);
+    if(!items.length)return "";
+    return `<section class="topic"><div class="topic-head"><div><h2>${MKT("Los 3 países que más movieron al mundo","The 3 countries that moved the world most","Os 3 países que mais moveram o mundo")} ${hz[1]}</h2><p class="meta">${MKT("Variación de su bolsa en dólares por su peso en el valor bursátil mundial","Their market's change in dollars times their weight in world market value","Variação da bolsa em dólares vezes o peso no valor de mercado mundial")}</p></div></div><div class="mk-heroes">`+
+      items.map(({c,i,ru,imp})=>`<div class="sp-card mk-hero3"><div class="mk-h3h"><span class="fl">${c.f}</span><span><b>${esc(MK_CN[c.cc]||c.cc)}</b><small>${esc(i.n)} ${esc(i.d[k].s)} · ${MKT("en dólares","in dollars","em dólares")} ${mkPct(ru)}</small></span></div>
+      <div class="mk-h3k"><div><span>${MKT("Aporte al mundo","Impact on the world","Impacto no mundo")}</span><b class="${imp>0?"mk-up":imp<0?"mk-dn":""}">${Math.abs(imp)<0.01?"< 0,01".replace(",",MKL==="en"?".":","):(imp>0?"+":"−")+mkDec(Math.abs(imp).toFixed(2))} pp</b></div>${mkSpark(i.ser,k)}</div>
+      <div class="mk-h3t">${MKT("Lo que lo mueve","What moves it","O que o move")}</div>${mkDrv(i.drv,c.cur,i.n,k,hz)}</div>`).join("")+`</div>
+      <p class="fc-disc">${MKT("Pesos por país aproximados (participación en la capitalización bursátil mundial). Los indicadores muestran asociación estadística, no causa.","Country weights are approximate (share of world market capitalisation). The indicators show statistical association, not cause.","Pesos por país aproximados (participação na capitalização de mercado mundial). Os indicadores mostram associação estatística, não causa.")}</p></section>`}
+  (MK.cos||[]).forEach(c=>{if(c.con&&c.con[k]!=null)items.push(c)});items.sort((a,b)=>Math.abs(b.con[k])-Math.abs(a.con[k]));items=items.slice(0,3);
+  if(!items.length)return "";
+  return `<section class="topic"><div class="topic-head"><div><h2>${MKT("Las 3 compañías que más movieron al mundo","The 3 companies that moved the world most","As 3 empresas que mais moveram o mundo")} ${hz[1]}</h2><p class="meta">${MKT("Por el valor de mercado que sumaron o restaron en dólares","By the market value they added or lost in dollars","Pelo valor de mercado que somaram ou perderam em dólares")}</p></div></div><div class="mk-heroes">`+
+    items.map(c=>`<div class="sp-card mk-hero3"><div class="mk-h3h"><span class="fl">${c.f}</span><span><b>${esc(c.n)}</b><small>${esc(MK_SEC[c.sec]||c.sec)} · ${c.d[k]?esc(c.d[k].s):"s/d"} ${hz[2]}</small></span></div>
+    <div class="mk-h3k"><div><span>${MKT("Valor sumado o restado","Value added or lost","Valor somado ou perdido")}</span><b class="${c.con[k]>0?"mk-up":"mk-dn"}">${mkCap(c.con[k],1)}</b></div>${mkSpark(c.ser,k)}</div>
+    <div class="mk-h3t">${MKT("Lo que la mueve","What moves it","O que a move")}</div>${mkDrv(c.drv,c.cur,c.n,k,hz)}</div>`).join("")+`</div>
+    <p class="fc-disc">${MKT("Los indicadores muestran asociación estadística, no causa.","The indicators show statistical association, not cause.","Os indicadores mostram associação estatística, não causa.")}</p></section>`}
 
 /* ---- Noticias ---- */
 const SECTIONS=[["politica","Política"],["economia","Economía"],["deportes_extremos","Deportes extremos"],["nba","NBA"],["nfl","NFL"],["tecnologia","Tecnología"],["ia","IA"],["educacion","Educación"],["salud","Salud"],["ciencias","Ciencias"],["cultura","Cultura"],["musica","Música"],["aviacion","Aviación"],["guerra","Guerra"]];
