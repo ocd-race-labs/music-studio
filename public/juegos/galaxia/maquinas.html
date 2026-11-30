@@ -28,7 +28,7 @@ h1{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:3px;font-size:
 <body><div class="wrap">
 <h1>GALAXIA · MÁQUINAS</h1>
 <p class="sub"><a href="fichas.html" style="color:#ff9f2e">Ver fichas completas: todas las unidades humanas en Mk I, II y III →</a></p>
-<div class="lbl" style="margin-top:6px">La Colmena</div>
+<div class="lbl" style="margin-top:6px">La Hive</div>
 <p class="sub">Segunda civilización: sus máquinas están vivas; nada se construye, todo crece. Caparazones de quitina, membranas de carne y luz bioluminiscente. Respiran, caminan y muerden.</p>
 <div class="p scene" id="sceneC"></div>
 <div class="grid" id="gridC" style="margin-top:10px"></div>
@@ -45,7 +45,7 @@ h1{font-family:Orbitron,sans-serif;font-weight:900;letter-spacing:3px;font-size:
 <svg width="0" height="0" style="position:absolute"><defs id="defs"></defs><defs id="defsC"></defs></svg>
 <script type="module">
 import { UNIT_DEFS, HUMANS, HUMANS_MIL, tripulante, mulaM } from "./units.js?v=12";
-import { COLMENA_DEFS, COLMENA } from "./colmena.js?v=4";
+import { COLMENA_DEFS, COLMENA } from "./colmena.js?v=5";
 document.getElementById("defsC").innerHTML = COLMENA_DEFS;
 document.getElementById("defs").innerHTML = UNIT_DEFS;
 for (const [id, list] of [["gridC", COLMENA], ["grid", HUMANS_MIL], ["grid0", HUMANS]]) for (const u of list) {

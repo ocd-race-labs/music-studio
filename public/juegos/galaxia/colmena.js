@@ -207,12 +207,12 @@ export function criadero() {
 }
 
 export const COLMENA = [
-  { id: "madre", name: "Madre", role: "Nave nodriza", job: "Una criatura gigante que cruza el espacio; al posarse se vuelve la colmena.", draw: madre },
-  { id: "espora", name: "Espora", role: "Explorador", job: "Una vaina entreabierta que flota con sus aletas y siente lo que hay bajo la niebla.", draw: espora },
-  { id: "mandibula", name: "Mandíbula", role: "Extractor de superficie", job: "Un escarabajo que muerde la roca de las vetas con sus tenazas dentadas.", draw: mandibula },
-  { id: "gusano", name: "Gusano excavador", role: "Extractor profundo", job: "Se hunde girando su boca de dientes hasta las vetas profundas.", draw: gusano },
-  { id: "rumiante", name: "Rumiante", role: "Cosechador", job: "Pasta los suelos fértiles con sus tentáculos y guarda el alimento en sus sacos.", draw: rumiante },
-  { id: "larva", name: "Larva", role: "Obrero", job: "Pequeña, blindada y sin descanso: mastica, carga y cuida la colmena.", draw: larva },
-  { id: "buche", name: "Buche", role: "Transporte de carga", job: "Lleva el mineral dentro de su vientre, que brilla desde adentro.", draw: buche },
-  { id: "criadero", name: "Criadero", role: "Fábrica", job: "De sus huevos nacen las criaturas; su tierra viva se extiende alrededor.", draw: criadero },
+  { id: "madre", name: "Mother", role: "Nave nodriza", job: "Una criatura gigante que cruza el espacio; al posarse se vuelve la Hive.", draw: madre },
+  { id: "espora", name: "Spore", role: "Explorador", job: "Una vaina entreabierta que flota con sus aletas y siente lo que hay bajo la niebla.", draw: espora },
+  { id: "mandibula", name: "Pincer", role: "Extractor de superficie", job: "Un escarabajo que muerde la roca de las vetas con sus tenazas dentadas.", draw: mandibula },
+  { id: "gusano", name: "Burrower", role: "Extractor profundo", job: "Se hunde girando su boca de dientes hasta las vetas profundas.", draw: gusano },
+  { id: "rumiante", name: "Grazer", role: "Cosechador", job: "Pasta los suelos fértiles con sus tentáculos y guarda el alimento en sus sacos.", draw: rumiante },
+  { id: "larva", name: "Larva", role: "Obrero", job: "Pequeña, blindada y sin descanso: mastica, carga y cuida la Hive.", draw: larva },
+  { id: "buche", name: "Gizzard", role: "Transporte de carga", job: "Lleva el mineral dentro de su vientre, que brilla desde adentro.", draw: buche },
+  { id: "criadero", name: "Hatchery", role: "Fábrica", job: "De sus huevos nacen las criaturas; su tierra viva se extiende alrededor.", draw: criadero },
 ];

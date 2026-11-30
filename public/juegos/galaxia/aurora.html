@@ -103,7 +103,7 @@ body.flat #vig{display:none}
 <div id="loading">GENERANDO AURORA…</div>
 <script type="module">
 import { W, H, C, GW, GH, T, PAD, MOD, lampSpots, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=10";
-import { COLMENA_DEFS, criadero, mandibula, espora, gusano } from "./colmena.js?v=4";
+import { COLMENA_DEFS, criadero, mandibula, espora, gusano } from "./colmena.js?v=5";
 const P = makePlanet(11);
 import { UNIT_DEFS } from "./units.js?v=16";
 import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=32";
@@ -146,9 +146,9 @@ const TYPES = {
   halconC: { n: "Qubit", role: "Ataque aire contra tierra", draw: mk1("halconC"), speed: 36, air: true, mil: true, cost: { hierro: 120, silicio: 60, combustible: 40 }, time: 16 },
   carguero: { n: "Teleporter", role: "Transporte aéreo", draw: mk1("carguero"), speed: 30, air: true, mil: true, cost: { hierro: 180, titanio: 80, combustible: 60 }, time: 20 },
   // the Colmena's fighters (foe: they belong to the enemy)
-  mandibula: { n: "Mandíbula", role: "Colmena · asalto", draw: () => `<g transform="scale(.75)">${noSheen(mandibula())}</g>`, speed: 30, foe: true },
-  espora: { n: "Espora", role: "Colmena · aérea", draw: () => `<g transform="scale(1.4)">${noSheen(espora())}</g>`, speed: 40, air: true, foe: true },
-  gusano: { n: "Gusano", role: "Colmena · pesado", draw: () => `<g transform="scale(.8)">${noSheen(gusano())}</g>`, speed: 16, foe: true },
+  mandibula: { n: "Pincer", role: "Hive · asalto", draw: () => `<g transform="scale(.75)">${noSheen(mandibula())}</g>`, speed: 30, foe: true },
+  espora: { n: "Spore", role: "Hive · aérea", draw: () => `<g transform="scale(1.4)">${noSheen(espora())}</g>`, speed: 40, air: true, foe: true },
+  gusano: { n: "Burrower", role: "Hive · pesado", draw: () => `<g transform="scale(.8)">${noSheen(gusano())}</g>`, speed: 16, foe: true },
   // what an Autómata builds (r: the space it takes on the ground)
   arsenal: { n: "Arsenal", role: "Fábrica de tierra", draw: mk1("arsenal"), speed: 0, struct: true, r: 26, fac: ["centinela", "tripulante", "rinoceronte", "lanza", "oruga"], cost: { hierro: 250, cobre: 80, titanio: 40 }, time: 40, note: "Fabrica las fuerzas de tierra." },
   hangar: { n: "Hangar", role: "Fábrica de aire", draw: mk1("hangar"), speed: 0, struct: true, r: 27, fac: ["avispa", "halconC", "carguero"], cost: { hierro: 250, silicio: 100, titanio: 60 }, time: 45, note: "Fabrica las naves de guerra." },
@@ -574,6 +574,8 @@ function hurt(t, d, typ, from) {
   const dome = units.find((o) => o.team === t.team && CB[o.type] && CB[o.type].dome && o.done !== false && o.pool > 0 && Math.hypot(o.x - t.x, o.y - t.y) < CB[o.type].dome.r * KS);
   for (const sh of [t.sh > 0 ? t : null, dome].filter(Boolean)) { const key = sh === t ? "sh" : "pool", m = MULT[typ].sh, take = Math.min(sh[key], left * m); sh[key] -= take; left -= take / m; if (sh === dome) fx.push({ k: "dome", x: dome.x, y: dome.y, r: CB[dome.type].dome.r * KS, t: 0, life: 0.35 }); if (left <= 0) break; }
   if (left > 0) t.hp -= Math.max(1, left * MULT[typ][CB[t.type].cls] - (CB[t.type].arm || 0));
+  // in Aurora ("muy fácil") the Arca never falls below 1, as the design document says
+  if (t.type === "arca") t.hp = Math.max(1, t.hp);
   t.hit = performance.now() / 1000; t.lastFoe = from;
   // a gatherer under fire runs home
   if (t.team === "h" && TYPES[t.type].speed && !CB[t.type].w && !TYPES[t.type].struct && t.state !== "flee") { t.job = null; t.route = null; t.pickup = null; t.auto = false; if (go(t, BASE.x + (Math.random() - 0.5) * 120, BASE.y + 140, "moving")) t.state = "moving"; }
@@ -641,7 +643,7 @@ function combat(dt) {
 function raid(kinds = ["mandibula", "mandibula", "mandibula", "espora"]) {
   const a = Math.random() * Math.PI * 2, d = 980, x = BASE.x + Math.cos(a) * d, y = BASE.y + Math.sin(a) * d;
   kinds.forEach((k, i) => { const u = add(k, x + (i % 3) * 30, y + Math.floor(i / 3) * 30); u.vis = true; });
-  toast("¡La Colmena viene hacia la base!");
+  toast("¡La Hive viene hacia la base!");
 }
 let armyN = 0;
 function step(dt) {
