@@ -103,7 +103,7 @@ body.flat #vig{display:none}
 <div id="loading">GENERANDO AURORA…</div>
 <script type="module">
 import { W, H, C, GW, GH, T, PAD, MOD, lampSpots, makePlanet, findPath, renderTile, miniImage } from "./planet.js?v=10";
-import { COLMENA_DEFS, criadero } from "./colmena.js?v=4";
+import { COLMENA_DEFS, criadero, mandibula, espora, gusano } from "./colmena.js?v=4";
 const P = makePlanet(11);
 import { UNIT_DEFS } from "./units.js?v=16";
 import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=32";
@@ -145,6 +145,10 @@ const TYPES = {
   avispa: { n: "Photon", role: "Caza aire contra aire", draw: mk1("avispa"), speed: 50, air: true, mil: true, cost: { hierro: 100, silicio: 60, iridio: 20 }, time: 14 },
   halconC: { n: "Qubit", role: "Ataque aire contra tierra", draw: mk1("halconC"), speed: 36, air: true, mil: true, cost: { hierro: 120, silicio: 60, combustible: 40 }, time: 16 },
   carguero: { n: "Teleporter", role: "Transporte aéreo", draw: mk1("carguero"), speed: 30, air: true, mil: true, cost: { hierro: 180, titanio: 80, combustible: 60 }, time: 20 },
+  // the Colmena's fighters (foe: they belong to the enemy)
+  mandibula: { n: "Mandíbula", role: "Colmena · asalto", draw: () => `<g transform="scale(1.5)">${mandibula()}</g>`, speed: 30, foe: true },
+  espora: { n: "Espora", role: "Colmena · aérea", draw: () => `<g transform="scale(1.3)">${espora()}</g>`, speed: 40, air: true, foe: true },
+  gusano: { n: "Gusano", role: "Colmena · pesado", draw: () => `<g transform="scale(1.4)">${gusano()}</g>`, speed: 16, foe: true },
   // what an Autómata builds (r: the space it takes on the ground)
   arsenal: { n: "Arsenal", role: "Fábrica de tierra", draw: mk1("arsenal"), speed: 0, struct: true, r: 26, fac: ["centinela", "tripulante", "rinoceronte", "lanza", "oruga"], cost: { hierro: 250, cobre: 80, titanio: 40 }, time: 40, note: "Fabrica las fuerzas de tierra." },
   hangar: { n: "Hangar", role: "Fábrica de aire", draw: mk1("hangar"), speed: 0, struct: true, r: 27, fac: ["avispa", "halconC", "carguero"], cost: { hierro: 250, silicio: 100, titanio: 60 }, time: 45, note: "Fabrica las naves de guerra." },
@@ -174,6 +178,7 @@ const NS = "http://www.w3.org/2000/svg";
 const add = (type, x, y, extra = {}) => {
   const u = { id: ++uid, type, x, y, a: 0, state: "idle", target: null, job: null, load: 0, loadMat: null, ...extra };
   if (TYPES[type].fac) { u.queue = []; u.lvl = 1; }
+  u.team = TYPES[type].foe ? "c" : "h"; const cb = CB[type] || {}; u.hp = u.maxHp = cb.hp || 100; u.sh = u.maxSh = cb.sh || 0; u.cd = 0; u.hit = -99;
   u.el = document.createElementNS(NS, "g"); u.body = document.createElementNS(NS, "g"); u.body.innerHTML = sprite(type); u.el.appendChild(u.body); document.getElementById("layer").appendChild(u.el);
   setFx(u);
   units.push(u); place(u); return u;
@@ -239,7 +244,7 @@ function reveal(x, y, r) {
 }
 const VISION = { arca: 720, astillero: 340, halcon: 460 };
 function updateFog() {
-  for (const u of units) reveal(u.x, u.y, VISION[u.type] || 240);
+  for (const u of units) if (u.team === "h") reveal(u.x, u.y, VISION[u.type] || 240);
   if (!fogDirty) return; fogDirty = false; fogX.putImageData(fogImg, 0, 0);
   for (const d of DEPOS) if (!d.found && seen[Math.floor(d.y / C) * GW + Math.floor(d.x / C)]) { d.found = true; drawDepo(d); if (performance.now() > 4000) toast(`Descubriste ${d.name}${d.deep ? " · veta profunda" : ""}`); }
   for (const q of PLATS) if (!q.found && seen[Math.floor(q.y / C) * GW + Math.floor(q.x / C)]) { q.found = true; $("#platfx").insertAdjacentHTML("beforeend", platFx(q)); }
@@ -373,6 +378,7 @@ const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add
 const unitAt = (x, y) => {
   const finger = 30 / cam.z; let best = null, bs = 1e9;
   for (const u of units) {
+    if (u.team === "c" && !u.vis) continue;
     const body = u.type === "arca" ? 40 * KS : u.type === "astillero" ? 30 * KS : TYPES[u.type].struct ? TYPES[u.type].r * KS + 4 : 16 * KS;
     const r = Math.max(body + 8, finger), d = Math.hypot(u.x - x, u.y - y), s = d / r;
     if (s < 1 && s < bs) { bs = s; best = u; }
@@ -404,6 +410,10 @@ function sendBuilder(u, s) {
   release();
 }
 function tap(x, y) {
+  { const e = unitAt(x, y); if (e && e.team === "c") {
+    const shooters = (grp.length ? grp : sel ? [sel] : []).filter((u) => CB[u.type] && CB[u.type].w && TYPES[u.type].speed && canHit(CB[u.type].w, e));
+    if (shooters.length) { for (const u of shooters) { u.atk = e; u.chaseT = 0; } marker(e.x, e.y); toast(`${shooters.length === 1 ? TYPES[shooters[0].type].n : shooters.length + " unidades"} → atacar ${TYPES[e.type].n}`); release(); return; }
+    sel = e; grp = []; panel(); return; } }
   if (grp.length) { const u = unitAt(x, y); if (u) { grp = []; sel = u; panel(); } else orderGroup(x, y); return; }
   { // a double tap on a unit: every unit of that type on screen
     const u = unitAt(x, y), now = performance.now();
@@ -440,12 +450,12 @@ function go(u, x, y, state) {
   if (!p || !p.length) { u.state = "idle"; return false; }
   u.path = p.map(([a, b]) => ({ x: a, y: b })); u.target = u.path.shift(); u.state = state; return true;
 }
-function order(u, to, job) { u.job = job; if (!go(u, to.x, to.y, "moving")) { toast("No hay camino hasta ahí"); u.job = null; return; } marker(to.x, to.y); release(); }
+function order(u, to, job) { u.job = job; u.atk = null; if (!go(u, to.x, to.y, "moving")) { toast("No hay camino hasta ahí"); u.job = null; return; } marker(to.x, to.y); release(); }
 function release() { sel = null; grp = []; buildMode = null; panel(); }
 // a group goes to a point in a loose block, each to its own place, so they don't pile up
 function orderGroup(x, y) {
   const n = grp.length, cols = Math.ceil(Math.sqrt(n)), gap = 26;
-  grp.forEach((u, i) => { const cx = (i % cols - (cols - 1) / 2) * gap, cy = (Math.floor(i / cols) - (Math.ceil(n / cols) - 1) / 2) * gap; u.job = null; if (u.type === "mula") { u.auto = false; u.route = null; u.pickup = null; } go(u, x + cx, y + cy, "moving"); });
+  grp.forEach((u, i) => { u.atk = null; const cx = (i % cols - (cols - 1) / 2) * gap, cy = (Math.floor(i / cols) - (Math.ceil(n / cols) - 1) / 2) * gap; u.job = null; if (u.type === "mula") { u.auto = false; u.route = null; u.pickup = null; } go(u, x + cx, y + cy, "moving"); });
   marker(x, y); toast(`${n} ${n === 1 ? "unidad" : "unidades"} en camino`); release();
 }
 let markers = [];
@@ -463,7 +473,8 @@ function panel() {
   }
   if (!sel) {
     const army = units.filter((u) => TYPES[u.type].mil).length;
-    p.innerHTML = `<div class="n">Tu base en Aurora</div><div class="s">${boxMode ? "Arrastra un recuadro sobre el mapa para elegir varias unidades." : "Toca una máquina para darle una orden. El Astillero, el Arsenal y el Hangar fabrican. Arrastra para moverte."}</div><div class="builds"><button id="army" ${army ? "" : "disabled"}><b>Ejército</b><small>${army ? `elegir las ${army} unidades` : "aún no tienes"}</small></button><button id="boxb"><b>${boxMode ? "Cancelar" : "Recuadro"}</b><small>${boxMode ? "volver a mover el mapa" : "elegir varias arrastrando"}</small></button></div>`;
+    p.innerHTML = `<div class="n">Tu base en Aurora</div><div class="s">${boxMode ? "Arrastra un recuadro sobre el mapa para elegir varias unidades." : "Toca una máquina para darle una orden. El Astillero, el Arsenal y el Hangar fabrican. Arrastra para moverte."}</div><div class="builds"><button id="army" ${army ? "" : "disabled"}><b>Ejército</b><small>${army ? `${army} unidades` : "aún no tienes"}</small></button><button id="boxb"><b>${boxMode ? "Cancelar" : "Recuadro"}</b><small>${boxMode ? "volver al mapa" : "elegir arrastrando"}</small></button><button id="raidb"><b>Simulacro</b><small>ataque de práctica</small></button></div>`;
+    p.querySelector("#raidb").onclick = () => raid();
     p.querySelector("#army").onclick = () => { grp = units.filter((u) => TYPES[u.type].mil); panel(); };
     p.querySelector("#boxb").onclick = () => { boxMode = !boxMode; panel(); };
     return;
@@ -503,6 +514,7 @@ function panel() {
     fitThumbs(p);
     return;
   }
+  if (sel.team === "c") { p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">Vida ${Math.ceil(sel.hp)} de ${sel.maxHp}</div><div class="h">Elige tus unidades y toca esta criatura para atacarla.</div>`; return; }
   if (t.mil) { p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}</div><div class="h">${SHEET[sel.type].stats.split(" · ").filter((x) => !/hierro|cobre|silicio|titanio|iridio|combustible|alimentos/.test(x)).join(" · ")}<br>Toca el suelo para moverla. Doble toque: todas las de su tipo.</div>`; return; }
   const rate = sel.state === "working" && sel.job ? ` · +${(t.rate * (sel.job.rich ? 1.6 : 1)).toFixed(1).replace(".", ",")} ${MAT[sel.job.mat].n.toLowerCase()}/s` : "";
   const hint = sel.type === "halcon" ? "Toca cualquier lugar para mandarlo a explorar." : `Toca un depósito: ${t.works.map((m) => MAT[m].n.toLowerCase()).join(", ")}.`;
@@ -523,7 +535,114 @@ function resources() {
 
 /* ---------- the world running ---------- */
 const floats = [];
+/* ---------- combat: the rules of the design document ---------- */
+// hp: life; cls: L light, H heavy, S structure; arm: armour (taken off every hit, minimum 1); sh: shield; w: weapon
+// (d damage, t k kinetic / x explosive / e energy, cd seconds between shots, r range, g hits ground, a hits air, sp splash)
+const CB = {
+  arca: { hp: 2000, cls: "S", arm: 2, w: { d: 20, t: "k", cd: 1, r: 90, g: 1, a: 1 } },
+  astillero: { hp: 900, cls: "S", arm: 1 }, arsenal: { hp: 900, cls: "S", arm: 1 }, hangar: { hp: 900, cls: "S", arm: 1 },
+  perforadora: { hp: 220, cls: "H" }, taladro: { hp: 300, cls: "H", arm: 1 }, segadora: { hp: 180, cls: "L" }, automata: { hp: 120, cls: "L" }, mula: { hp: 260, cls: "H" }, halcon: { hp: 90, cls: "L" },
+  tripulante: { hp: 45, cls: "L", w: { d: 6, t: "k", cd: 1, r: 50, g: 1 } },
+  centinela: { hp: 140, cls: "L", arm: 1, w: { d: 8, t: "k", cd: 0.6, r: 60, g: 1, a: 1 } },
+  rinoceronte: { hp: 520, cls: "H", arm: 3, w: { d: 40, t: "x", cd: 2, r: 80, g: 1 } },
+  lanza: { hp: 200, cls: "H", w: { d: 60, t: "x", cd: 3.5, r: 200, g: 1, sp: 20 } },
+  oruga: { hp: 450, cls: "H", arm: 2, w: { d: 8, t: "k", cd: 0.6, r: 60, g: 1 } },
+  avispa: { hp: 130, cls: "L", sh: 40, w: { d: 14, t: "e", cd: 0.8, r: 90, a: 1 } },
+  halconC: { hp: 150, cls: "L", sh: 30, w: { d: 24, t: "x", cd: 1.5, r: 70, g: 1 } },
+  carguero: { hp: 300, cls: "H", sh: 60 },
+  torreta: { hp: 400, cls: "S", arm: 2, w: { d: 14, t: "k", cd: 0.8, r: 90, g: 1 } },
+  bateria: { hp: 320, cls: "S", arm: 1, w: { d: 22, t: "x", cd: 1.2, r: 130, a: 1 } },
+  escudo: { hp: 350, cls: "S", dome: { r: 90, pool: 150 } }, muro: { hp: 600, cls: "S", arm: 3 }, mina: { hp: 30, cls: "S", mine: { d: 120, r: 25 } },
+  mandibula: { hp: 120, cls: "L", w: { d: 14, t: "k", cd: 1, r: 22, g: 1 } },
+  espora: { hp: 70, cls: "L", w: { d: 10, t: "e", cd: 1, r: 45, g: 1, a: 1 } },
+  gusano: { hp: 600, cls: "H", arm: 2, w: { d: 40, t: "x", cd: 2, r: 26, g: 1 } },
+};
+const MULT = { k: { L: 1, H: 0.5, S: 0.4, sh: 0.75 }, x: { L: 0.6, H: 1.25, S: 1.5, sh: 0.75 }, e: { L: 0.8, H: 0.8, S: 0.6, sh: 1.75 } };
+const alive = (u) => u && u.hp > 0 && units.includes(u) && !(u.isSite && !u.done);
+const canHit = (w, t) => (TYPES[t.type].air ? w.a : w.g);
+const rng = (u) => CB[u.type].w.r * KS;
+let fx = [], wrecks = [], BLOCK = new Uint8Array(GW * GH);
+{ const pass0 = P.passable; P.passable = (k) => pass0(k) && !BLOCK[k]; }
+// a hit, by the document's steps: the shield (or a Coherence dome over the target) takes it first, then the hull
+function hurt(t, d, typ, from) {
+  if (!alive(t)) return;
+  let left = d;
+  const dome = units.find((o) => o.team === t.team && CB[o.type] && CB[o.type].dome && o.done !== false && o.pool > 0 && Math.hypot(o.x - t.x, o.y - t.y) < CB[o.type].dome.r * KS);
+  for (const sh of [t.sh > 0 ? t : null, dome].filter(Boolean)) { const key = sh === t ? "sh" : "pool", m = MULT[typ].sh, take = Math.min(sh[key], left * m); sh[key] -= take; left -= take / m; if (sh === dome) fx.push({ k: "dome", x: dome.x, y: dome.y, r: CB[dome.type].dome.r * KS, t: 0, life: 0.35 }); if (left <= 0) break; }
+  if (left > 0) t.hp -= Math.max(1, left * MULT[typ][CB[t.type].cls] - (CB[t.type].arm || 0));
+  t.hit = performance.now() / 1000; t.lastFoe = from;
+  // a gatherer under fire runs home
+  if (t.team === "h" && TYPES[t.type].speed && !CB[t.type].w && !TYPES[t.type].struct && t.state !== "flee") { t.job = null; t.route = null; t.pickup = null; t.auto = false; if (go(t, BASE.x + (Math.random() - 0.5) * 120, BASE.y + 140, "moving")) t.state = "moving"; }
+  if (t.hp <= 0) kill(t);
+}
+function kill(u) {
+  const i = units.indexOf(u); if (i < 0) return; units.splice(i, 1); u.el.remove(); u.hp = 0;
+  fx.push({ k: "boom", x: u.x, y: u.y, r: (TYPES[u.type].struct ? TYPES[u.type].r * KS : 16 * KS) * 1.4, t: 0, life: 0.9 });
+  wrecks.push({ x: u.x, y: u.y, r: TYPES[u.type].struct ? TYPES[u.type].r * KS * 0.8 : 9 * KS, foe: u.team === "c", t: 0 }); if (wrecks.length > 60) wrecks.shift();
+  if (u.type === "muro") setBlock(u, 0);
+  if (sel === u) release(); grp = grp.filter((o) => o !== u);
+  if (u.team === "h" && !CB[u.type].mine) toast(`Perdiste ${TYPES[u.type].n}`);
+  if (u.type === "arca") { toast("El Arca cayó. Fin de la partida."); gameOver = true; }
+}
+let gameOver = false;
+function setBlock(u, v) { const r = TYPES[u.type].r * KS; for (let y = u.y - r; y <= u.y + r; y += C / 2) for (let x = u.x - r; x <= u.x + r; x += C / 2) { const k = P.at(Math.floor(x / C), Math.floor(y / C)); if (k >= 0) BLOCK[k] = v; } }
+function fire(u, t) {
+  const w = CB[u.type].w; u.cd = w.cd; u.aim = t;
+  if (TYPES[u.type].speed && !TYPES[u.type].air) u.a = Math.atan2(t.x - u.x, -(t.y - u.y)) * 180 / Math.PI;
+  const col = u.team === "c" ? "#b4ff3c" : w.t === "e" ? "#7fe8ff" : w.t === "x" ? "#ffb347" : "#fff1c0", fly = w.t === "x" ? 0.45 + Math.hypot(t.x - u.x, t.y - u.y) / 900 : 0.08;
+  fx.push({ k: "shot", x: u.x, y: u.y - (TYPES[u.type].air ? 8 : 0), tx: t.x, ty: t.y - (TYPES[t.type].air ? 8 : 0), c: col, typ: w.t, t: 0, life: fly, hit: () => {
+    if (w.sp) { for (const o of units.slice()) if (o.team !== u.team && !TYPES[o.type].air && Math.hypot(o.x - t.x, o.y - t.y) < w.sp * KS) hurt(o, w.d, w.t, u); fx.push({ k: "boom", x: t.x, y: t.y, r: w.sp * KS, t: 0, life: 0.5 }); }
+    else hurt(t, w.d, w.t, u);
+  } });
+}
+// who a unit wants: its ordered target, else the nearest enemy it can hit within reach (a little farther when idle)
+function pickTarget(u, reach) { let best = null, bd = reach; for (const o of units) { if (o.team === u.team || !canHit(CB[u.type].w, o) || (o.isSite && !o.done)) continue; const d = Math.hypot(o.x - u.x, o.y - u.y); if (d < bd) { bd = d; best = o; } } return best; }
+function combat(dt) {
+  if (gameOver) return;
+  const now = performance.now() / 1000;
+  for (const u of units.slice()) {
+    if (!alive(u)) continue; const cb = CB[u.type]; if (!cb) continue;
+    // shields recharge after 4 s out of fire; Coherence domes refill slowly; near the Arca, damage is repaired for iron
+    if (u.maxSh && now - u.hit > 4) u.sh = Math.min(u.maxSh, u.sh + 8 * dt);
+    if (cb.dome) { if (u.pool == null) u.pool = cb.dome.pool; u.pool = Math.min(cb.dome.pool, u.pool + 5 * dt); }
+    if (u.team === "h" && u.hp < u.maxHp && now - u.hit > 3 && Math.hypot(u.x - BASE.x, u.y - BASE.y) < 260 && store.hierro >= 0.2 * dt * 5) { u.hp = Math.min(u.maxHp, u.hp + 5 * dt); store.hierro -= 0.2 * 5 * dt; }
+    if (cb.mine) { if (!u.done && u.isSite) continue; const foe = units.find((o) => o.team !== u.team && !TYPES[o.type].air && Math.hypot(o.x - u.x, o.y - u.y) < cb.mine.r * KS); if (foe) { for (const o of units.slice()) if (o.team !== u.team && !TYPES[o.type].air && Math.hypot(o.x - u.x, o.y - u.y) < cb.mine.r * KS * 1.6) hurt(o, cb.mine.d, "x", u); kill(u); } continue; }
+    if (u.type === "muro" && u.done && !u.blocked) { u.blocked = true; setBlock(u, 1); }
+    const w = cb.w; if (!w || (u.isSite && !u.done)) continue;
+    u.cd = Math.max(0, u.cd - dt);
+    // the Colmena: go for the nearest human thing it notices, else march on the Arca
+    if (u.team === "c") {
+      if (!alive(u.atk) || Math.random() < dt * 0.5) { u.atk = pickTarget(u, 420) || units.find((o) => o.type === "arca"); }
+      const t = u.atk; if (!t) continue; const d = Math.hypot(t.x - u.x, t.y - u.y), reach = rng(u) + (TYPES[t.type].struct ? TYPES[t.type].r * KS : 8);
+      if (d <= reach) { u.state = "idle"; u.path = []; if (!u.cd) fire(u, t); }
+      else if (u.state !== "moving" || !u.chaseT || now - u.chaseT > 1.2) { u.chaseT = now; go(u, t.x, t.y, "moving"); }
+      continue;
+    }
+    // humans: an ordered target is chased; otherwise fire at what comes in reach, and idle soldiers step toward it
+    // when the ordered target falls, a soldier keeps fighting whatever is close
+    if (u.atk && !alive(u.atk)) u.atk = TYPES[u.type].speed ? pickTarget(u, 420) : null;
+    let t = alive(u.atk) ? u.atk : null; if (!t) u.atk = null;
+    if (!t && (!u.aim || !alive(u.aim) || Math.hypot(u.aim.x - u.x, u.aim.y - u.y) > rng(u) || Math.random() < dt * 2)) u.aim = pickTarget(u, rng(u) + (u.state === "idle" && TYPES[u.type].speed ? 120 : 0));
+    t = t || (alive(u.aim) ? u.aim : null); if (!t) continue;
+    const d = Math.hypot(t.x - u.x, t.y - u.y), reach = rng(u) + (TYPES[t.type].struct ? TYPES[t.type].r * KS : 6);
+    if (d <= reach) { if (u.atk && u.state === "moving") { u.state = "idle"; u.path = []; } if (!u.cd) fire(u, t); }
+    else if (TYPES[u.type].speed && (u.atk || u.state === "idle") && (!u.chaseT || now - u.chaseT > 1)) { u.chaseT = now; go(u, t.x, t.y, "moving"); }
+  }
+  for (const f of fx) { f.t += dt; if (f.hit && f.t >= f.life) { const h = f.hit; f.hit = null; h(); } }
+  fx = fx.filter((f) => f.t < f.life + (f.k === "shot" ? 0.12 : 0));
+  // the Colmena is seen only inside your units' vision
+  for (const u of units) if (u.team === "c") { const vis = units.some((o) => o.team === "h" && Math.hypot(o.x - u.x, o.y - u.y) < (VISION[o.type] || 240)); if (vis !== u.vis) { u.vis = vis; u.el.style.display = vis ? "" : "none"; } }
+}
+// a practice raid: a small Colmena party walks in from the edge of the explored land
+function raid(kinds = ["mandibula", "mandibula", "mandibula", "espora"]) {
+  const a = Math.random() * Math.PI * 2, d = 980, x = BASE.x + Math.cos(a) * d, y = BASE.y + Math.sin(a) * d;
+  kinds.forEach((k, i) => { const u = add(k, x + (i % 3) * 30, y + Math.floor(i / 3) * 30); u.vis = true; });
+  toast("¡La Colmena viene hacia la base!");
+}
+let armyN = 0;
 function step(dt) {
+  combat(dt);
+  if (!sel && !grp.length && !buildMode) { const n = units.filter((u) => TYPES[u.type].mil).length; if (n !== armyN) { armyN = n; panel(); } }
   for (const u of units) {
     const t = TYPES[u.type];
     if (u.state === "moving" || u.state === "haul" || u.state === "fetch" || u.state === "toBuild") {
@@ -636,6 +755,21 @@ function draw(dt) {
     if (u.load) over += `<rect x="${u.x - 6}" y="${u.y - 22}" width="12" height="3" fill="#000" opacity=".6"/><rect x="${u.x - 6}" y="${u.y - 22}" width="${12 * u.load / TYPES.mula.cap}" height="3" fill="${MAT[u.loadMat].c}"/>`;
     if (u.state === "working") over += `<circle cx="${u.x}" cy="${u.y - 14}" r="2" fill="#59d8ff" opacity=".8"/>`;
   }
+  // wrecks: dark scorched scrap that smoulders a while
+  for (const w of wrecks) { w.t += dt; under += `<ellipse cx="${w.x}" cy="${w.y + 2}" rx="${w.r * 1.3}" ry="${w.r}" fill="#0a0908" opacity=".55"/>` + [0, 1, 2].map((i) => `<rect x="${w.x - w.r * .6 + i * w.r * .45}" y="${w.y - w.r * .3 + (i % 2) * w.r * .3}" width="${w.r * .5}" height="${w.r * .35}" rx="1" fill="${w.foe ? "#2a1024" : "#2b2a28"}" transform="rotate(${(i * 37 + w.x) % 60 - 30} ${w.x} ${w.y})"/>`).join("") + (w.t < 20 ? `<circle cx="${w.x}" cy="${w.y - 4 - (w.t * 6) % 14}" r="${3 + (w.t * 3) % 4}" fill="#555" opacity="${(0.35 * (1 - ((w.t * 6) % 14) / 14)).toFixed(2)}"/>` : ""); }
+  // life and shield bars over anything hurt (and the selection)
+  for (const u of units) { if (!u.maxHp || (u.hp >= u.maxHp && u.sh >= u.maxSh && u !== sel && !grp.includes(u)) || (u.team === "c" && !u.vis)) continue;
+    const big = TYPES[u.type].struct ? TYPES[u.type].r * KS : 14 * KS, w = Math.max(22, big * 1.3), y = u.y - big - 10 - (TYPES[u.type].air ? 8 : 0), f = u.hp / u.maxHp, c = u.team === "c" ? "#b4ff3c" : f > 0.5 ? "#5dff9a" : f > 0.25 ? "#ffcf3e" : "#ff4a4a";
+    over += `<rect x="${u.x - w / 2 - 1}" y="${y - 1}" width="${w + 2}" height="${u.maxSh ? 7 : 4.6}" fill="#000" opacity=".75"/><rect x="${u.x - w / 2}" y="${y}" width="${w * f}" height="2.6" fill="${c}"/>` + (u.maxSh ? `<rect x="${u.x - w / 2}" y="${y + 3.4}" width="${w * u.sh / u.maxSh}" height="2" fill="#7fe8ff"/>` : ""); }
+  // shots, blasts and dome flashes
+  for (const f of fx) {
+    if (f.k === "shot") { const p = Math.min(1, f.t / f.life), x = f.x + (f.tx - f.x) * p, y = f.y + (f.ty - f.y) * p - (f.typ === "x" ? Math.sin(p * Math.PI) * 18 : 0);
+      if (f.typ === "x") over += `<circle cx="${x}" cy="${y}" r="2.6" fill="${f.c}"/><circle cx="${x}" cy="${y}" r="6" fill="${f.c}" opacity=".25"/>`;
+      else { const x0 = f.x + (f.tx - f.x) * Math.max(0, p - 0.5), y0 = f.y + (f.ty - f.y) * Math.max(0, p - 0.5); over += `<line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}" stroke="${f.c}" stroke-width="${f.typ === "e" ? 2.2 : 1.4}" stroke-linecap="round" opacity="${f.t > f.life ? 0.4 : 0.95}"/>`; }
+      if (f.t < 0.06) over += `<circle cx="${f.x}" cy="${f.y}" r="5" fill="${f.c}" opacity=".6"/>`; }
+    else if (f.k === "boom") { const p = f.t / f.life; over += `<circle cx="${f.x}" cy="${f.y}" r="${f.r * (0.3 + p)}" fill="#ffb347" opacity="${(0.8 * (1 - p)).toFixed(2)}"/><circle cx="${f.x}" cy="${f.y}" r="${f.r * (0.15 + p * 0.5)}" fill="#fff3c8" opacity="${(0.9 * (1 - p)).toFixed(2)}"/>`; }
+    else if (f.k === "dome") over += `<circle cx="${f.x}" cy="${f.y}" r="${f.r}" fill="#59d8ff" fill-opacity="${(0.12 * (1 - f.t / f.life)).toFixed(3)}" stroke="#7fe8ff" stroke-width="1.6" stroke-opacity="${(0.8 * (1 - f.t / f.life)).toFixed(2)}"/>`;
+  }
   // what arrives at the base
   for (const fl of floats) fl.t += dt;
   while (floats.length && floats[0].t >= 1.6) floats.shift();
@@ -652,7 +786,7 @@ function loop(now) {
   paintOne();
   if ((fogT += dt) > 0.25) { fogT = 0; updateFog(); drawMini(); }
   if (Math.random() < 0.05) resources();
-  window.__dbg = { units, DEPOS, P, drawDepo, add, store, build, TYPES, tap, cam, setSel: (u) => { sel = u; grp = []; panel(); } };
+  window.__dbg = { units, DEPOS, P, drawDepo, add, store, build, TYPES, tap, cam, raid, CB, setSel: (u) => { sel = u; grp = []; panel(); } };
   requestAnimationFrame(loop);
 }
 
