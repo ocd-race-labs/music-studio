@@ -889,9 +889,9 @@ function carguero2() {
 }
 function carguero3() {
   const pts = [[0, -46], [8, -36], [12, -30], [12, 34], [9, 38]];
-  let s = shadow("M-22,-46 h44 v104 h-44z", 6, 8, .3);
-  s += `<g transform="translate(0 44)"><circle cx="0" cy="0" r="20" fill="url(#gx-ion)" opacity=".12"/>${ringD(17, 4.4, "5 1.4", 9)}${ringD(12, 3, "3.4 1", 6, true)}
-    ${[45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 19.4).toFixed(2)}" y2="${(sn * 19.4).toFixed(2)}" stroke="#262624" stroke-width="1.8"/><rect x="${(c * 17 - 2.2).toFixed(2)}" y="${(sn * 17 - 2.2).toFixed(2)}" width="4.4" height="4.4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35" transform="rotate(${a} ${(c * 17).toFixed(2)} ${(sn * 17).toFixed(2)})"/>`; }).join("")}</g>` + slitExhaust(37.6, 14);
+  let s = shadow("M-22,-46 h44 v84 h-44z", 6, 8, .3);
+  s += `<g transform="translate(0 20)"><circle cx="0" cy="0" r="27" fill="url(#gx-ion)" opacity=".12"/>${ringD(24, 4.6, "5 1.4", 9)}${ringD(19.4, 3.2, "3.4 1", 6, true)}
+    ${[45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<line x1="${(c * 4).toFixed(2)}" y1="${(sn * 4).toFixed(2)}" x2="${(c * 23).toFixed(2)}" y2="${(sn * 23).toFixed(2)}" stroke="#262624" stroke-width="1.8"/><rect x="${(c * 24 - 2.2).toFixed(2)}" y="${(sn * 24 - 2.2).toFixed(2)}" width="4.4" height="4.4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".35" transform="rotate(${a} ${(c * 24).toFixed(2)} ${(sn * 24).toFixed(2)})"/>`; }).join("")}</g>` + slitExhaust(37.6, 14);
   // three pairs of heavy cargo blocks clamped along the hull
   for (const k of [-1, 1]) [-24, -4, 16].forEach((y, i) => { s += `<rect x="${k > 0 ? 11 : -13}" y="${y + 7}" width="2" height="3" fill="#262624"/>` + block(k > 0 ? 12.6 : -21, y, 8.4, 17, (i + (k > 0 ? 1 : 0)) % 2 === 0); });
   s += terr(pts, TONES) + grooves(8, -22, 32, 4.4) + liftSlots(11.2, [-26, -6, 14, 28]);
@@ -1293,13 +1293,17 @@ function astillero2() {
   return g(s + stencil(0, -27.6, "ASTILLERO II", 2.2) + badge(0, 26, 2, 1.6) + blink(-45, -29, 1.6, "gx-red", 1.4) + blink(45, 31, 1.6, "gx-red", 1.4, .7));
 }
 function astillero3() {
-  let s = astillero2().replace(/^<g>/, "").replace(/<\/g>$/, "").replace(badge(0, 26, 2, 1.6), "");
-  // the automatic line: a conveyor out of both bays to a launch rail, robot arms working along it
-  s += `<rect x="-46" y="31" width="92" height="9" fill="#2a2926" stroke="#1d1c1a" stroke-width=".5"/><line x1="-45" y1="35.5" x2="45" y2="35.5" stroke="#4b5059" stroke-width="6" stroke-dasharray="1 1.4"><animate attributeName="stroke-dashoffset" from="0" to="-4.8" dur=".6s" repeatCount="indefinite"/></line>`;
-  [-36, -18, 0, 18, 36].forEach((x, i) => { s += `<rect x="${x}" y="33" width="5" height="5" fill="${["#b59a68", "#8a8578", "#6b6a44", "#c9864f", "#a9a59d"][i]}" stroke="#1d1c1a" stroke-width=".3"><animate attributeName="x" values="${x};${x + 12}" dur="2s" repeatCount="indefinite"/></rect>`; });
-  for (const x of [-27, -9, 9, 27]) s += rot(x, 30, `<circle cx="${x}" cy="30" r="2" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/><path d="M${x},30 L${x + 5},33 L${x + 7},36" fill="none" stroke="url(#gx-amber)" stroke-width="1.2" stroke-linecap="round"/>${flash(x + 7, 36, 1, .5)}`, -40, 40, 1.4);
-  s += fullRing(40, 9, 3.2, 6);
-  return g(s + badge(0, 26, 3, 1.6));
+  // three bays side by side, each with its own gantry, and the automatic launch line along the front
+  let s = shadow("M-62,-30 h124 v72 h-124z", 4, 5, .45) + padBase(124, 62) + `<rect x="-62" y="27" width="124" height="3" fill="url(#gx-haz)"/>`;
+  s += bay(-46, -26, 26, 46, 9) + bay(-13, -26, 26, 46, 7) + bay(20, -26, 26, 46, 8);
+  s += conBlock(-60, -27, 12, 22) + vents(-58.6, -24, 9, 7, 2.4) + conBlock(-60, 8, 12, 16);
+  s += conBlock(48, -27, 12, 12) + `<rect x="49.6" y="-25" width="8.8" height="4" rx=".8" fill="url(#gx-visor)"/>` + conBlock(48, -12, 12, 20) + conBlock(48, 10, 12, 14);
+  for (const [x, y] of [[51, 17], [57, 17]]) s += `<circle cx="${x}" cy="${y}" r="2.4" fill="#1c1f25" stroke="#6b717c" stroke-width=".6"/>` + puff(x, y, 1.6);
+  for (const x of [-18.5, 14.5]) s += `<rect x="${x}" y="-28" width="4" height="52" rx=".6" fill="url(#gx-con)" stroke="#1d1c1a" stroke-width=".4"/>` + seam(`M${x + 2},-26 L${x + 2},22`, .3);
+  s += seam("M-61,-29 L61,-29", .35, 3);
+  s += `<rect x="-58" y="31" width="116" height="9" fill="#2a2926" stroke="#1d1c1a" stroke-width=".5"/><line x1="-57" y1="35.5" x2="57" y2="35.5" stroke="#4b5059" stroke-width="6" stroke-dasharray="1 1.4"><animate attributeName="stroke-dashoffset" from="0" to="-4.8" dur=".6s" repeatCount="indefinite"/></line>`;
+  [-44, -22, 0, 22, 44].forEach((x, i) => { s += `<rect x="${x}" y="33" width="5" height="5" fill="${["#b59a68", "#8a8578", "#6b6a44", "#c9864f", "#a9a59d"][i]}" stroke="#1d1c1a" stroke-width=".3"><animate attributeName="x" values="${x};${x + 22}" dur="2.6s" repeatCount="indefinite"/></rect>`; });
+  return g(s + stencil(0, -27.6, "ASTILLERO III", 2.2) + badge(0, 26, 3, 1.6) + blink(-61, -29, 1.6, "gx-red", 1.4) + blink(61, 31, 1.6, "gx-red", 1.4, .7));
 }
 
 function laboratorio1() {
