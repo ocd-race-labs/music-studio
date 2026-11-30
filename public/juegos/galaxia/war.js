@@ -368,7 +368,7 @@ export const CATALOG = [
     { id: "arca", name: "Arca", role: "Base principal", draw: arcaM, stats: "Vida 2000 · Estructura, blindaje 2 · Cañón 20 cinético, alcance 90 · +20 de mando",
       lv: M("Una hoja colosal de gris concreto en terrazas brutalistas, con cuatro patas de aterrizaje: almacena, repara y da 20 de mando.", "Hangares laterales con bahías iluminadas y un radar dorsal; vida 2600 y blindaje 3.", "Dos anillos de salto gigantes contrarrotantes, sostenidos por seis rayos, y escudo propio de 400.") },
     { id: "astillero", name: "Astillero", role: "Fábrica", draw: astilleroM, stats: "Vida 900 · Estructura, blindaje 1 · 300 hierro, 100 cobre · 60 s",
-      lv: M("Plataforma de concreto con una bahía de montaje, grúa puente, torres de control y de energía; fabrica una máquina a la vez.", "Segunda bahía en paralelo con su propia grúa: fabrica dos máquinas a la vez.", "Línea automática: cinta de salida con brazos robóticos y una herradura de anillo para lanzar lo fabricado; tiempos 30 % menores.") },
+      lv: M("Plataforma de concreto con una bahía de montaje, grúa puente, torres de control y de energía; fabrica una máquina a la vez.", "Segunda bahía en paralelo con su propia grúa: fabrica dos máquinas a la vez.", "Línea automática: cinta de salida con brazos robóticos y un anillo de salto completo para lanzar lo fabricado; tiempos 30 % menores.") },
     { id: "perforadora", name: "Perforadora", role: "Extractor de superficie", draw: perforadoraM, stats: "Vida 220 · Pesada · Hierro, cobre, silicio, titanio · 120 hierro, 40 cobre · 20 s",
       lv: M("Orugas y broca frontal: 2,2 por segundo.", "Doble broca con rociadores, faldones, cinta transportadora a la tolva trasera, jaula antivuelco y barra de luces: 40 % más rápida.", "Cuatro orugas y un tambor de corte ancho con dientes de diamante; cinta central a una tolva grande y cabina enjaulada: +80 % y vida 300.") },
     { id: "taladro", name: "Taladro profundo", role: "Extractor profundo", draw: taladroM, stats: "Vida 300 · Pesada, blindaje 1 · Iridio y plasma · 200 hierro, 60 titanio · 35 s",
@@ -398,7 +398,7 @@ export const CATALOG = [
   ]},
   { group: "Transporte de tropas", units: [
     { id: "carguero", name: "Teleporter", role: "Transporte aéreo", draw: carguero, stats: "Vida 300 · Pesada, aire · Escudo 60 · Sin arma · 4 cupos · 180 hierro, 80 titanio, 60 combustible",
-      lv: M("Bloque monolítico con proa de hoja, terrazas brutalistas, ranuras de sustentación en los costados y escape en rendija; lleva 4 cupos o 3 bombas.", "Más largo, con la hoja como espina, bloques de carga apernados a los costados y la herradura del anillo de salto en la popa: 6 cupos.", "Portacarga pesado: seis bloques de carga apernados y anillo de salto doble en la popa; escudo de 150 y suelta tropas sin aterrizar.") },
+      lv: M("Bloque monolítico con proa de hoja, terrazas brutalistas, ranuras de sustentación en los costados y escape en rendija; lleva 4 cupos o 3 bombas.", "Más largo, con la hoja como espina, bloques de carga apernados a los costados y un anillo de salto completo en la popa: 6 cupos.", "Portacarga pesado: seis bloques de carga apernados y anillo de salto doble en la popa; escudo de 150 y suelta tropas sin aterrizar.") },
     { id: "oruga", name: "Ancilla", role: "Transporte terrestre", draw: oruga, stats: "Vida 450 · Pesada, blindaje 2 · Ametralladora 8 cinético · 6 cupos · 160 hierro, 60 titanio",
       lv: M("Orugas, escotillas y troneras: las tropas disparan desde dentro.", "Blindado 8x8 con ejes pórtico, estación de armas giratoria, lanzahumo, barra de luces y rampa trasera: daño 14.", "Sobre orugas con jaula de listones, torreta con protección activa y módulo médico trasero: 8 cupos y repara a sus tropas.") },
   ]},
@@ -860,10 +860,9 @@ function sable3() {
 }
 
 // ---- Teleporter: the same family as the Photon (a blade prow, brutalist terraces, slit exhaust, the jump ring
-// growing from a horseshoe to a full double ring), stretched into a long monolithic cargo block
-const horseshoe = (cy, r, w) => { const a = .35, A = (rr) => `M${(-rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)} A${rr},${rr} 0 0 0 ${(rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`;
-  return `<path d="${A(r)}" fill="none" stroke="url(#gx-con2)" stroke-width="${w}"/><path d="${A(r)}" fill="none" stroke="#d6d2ca" stroke-width="${w * .32}" stroke-dasharray="4 1.4" opacity=".8"><animate attributeName="stroke-dashoffset" from="0" to="-10.8" dur="2.4s" repeatCount="indefinite"/></path><path d="${A(r)}" fill="none" stroke="#ffb347" stroke-width=".25" stroke-dasharray="1 5" opacity=".9"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="2.4s" repeatCount="indefinite"/></path>` +
-    [-1, 1].map((k) => `<rect x="${(k * r * Math.cos(a) - 2).toFixed(2)}" y="${(cy + r * Math.sin(a) - 1.8).toFixed(2)}" width="4" height="3.6" rx=".4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/>`).join(""); };
+// growing from one full ring to a double ring), stretched into a long monolithic cargo block
+const fullRing = (cy, r, w, dur = 8) => `<g transform="translate(0 ${cy})"><circle cx="0" cy="0" r="${r + 2.4}" fill="url(#gx-ion)" opacity=".08"/>${spin(0, 0, ringS(r, w, "5 1.4"), dur)}` +
+  [45, 135, 225, 315].map((a) => { const c = Math.cos(a * Math.PI / 180), sn = Math.sin(a * Math.PI / 180); return `<rect x="${(c * r - 2).toFixed(2)}" y="${(sn * r - 2).toFixed(2)}" width="4" height="4" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3" transform="rotate(${a} ${(c * r).toFixed(2)} ${(sn * r).toFixed(2)})"/>`; }).join("") + `</g>`;
 const slitExhaust = (y, w) => `<rect x="${-w / 2}" y="${y}" width="${w}" height="1.6" rx=".4" fill="#0b0b0a"/><rect x="${-w / 2 + .6}" y="${y + 1}" width="${w - 1.2}" height="5" rx="2" fill="url(#gx-fire)" opacity=".9"><animate attributeName="height" values="3.6;6;3.6" dur=".25s" repeatCount="indefinite"/></rect>`;
 const grooves = (x, y0, y1, step) => { let s = ""; for (let y = y0; y <= y1; y += step) s += `<rect x="${-x}" y="${y}" width="${2 * x}" height=".7" fill="#1d1c1a" opacity=".55"/>`; return s; };
 const liftSlots = (x, ys) => ys.map((y) => [-1, 1].map((k) => `<rect x="${k * x - .5}" y="${y - 2.4}" width="1" height="4.8" rx=".4" fill="#0b0b0a"/><rect x="${k * x - .35}" y="${y - 2}" width=".7" height="4" rx=".3" fill="#59d8ff" opacity=".6"><animate attributeName="opacity" values=".3;.8;.3" dur="1.4s" begin="${y * .03}s" repeatCount="indefinite"/></rect>`).join("")).join("");
@@ -881,7 +880,7 @@ function carguero1() {
 }
 function carguero2() {
   const pts = [[0, -38], [7, -28], [11, -22], [11, 24], [8, 28]];
-  let s = shadow("M0,-38 L15,-16 L15,26 L-15,26 L-15,-16 Z", 5, 7, .34) + horseshoe(26, 14, 4.4) + slitExhaust(27.6, 14);
+  let s = shadow("M0,-38 L15,-16 L15,26 L-15,26 L-15,-16 Z M-21,0 h42 v42 h-42z", 5, 7, .34) + fullRing(20, 19, 4.2) + slitExhaust(27.6, 14);
   for (const k of [-1, 1]) s += block(k > 0 ? 10.6 : -15, -16, 4.4, 17, k > 0) + block(k > 0 ? 10.6 : -15, 3, 4.4, 17, k < 0);
   s += terr(pts, TONES) + grooves(7.4, -14, 22, 4.4) + liftSlots(10.2, [-16, -2, 12]);
   s += blade(36, 20, 2.6, 1.6) + seam("M0,-34 L0,22", .3) + seam("M-9.6,-20 L-9.6,24 M9.6,-20 L9.6,24", .22, 3);
@@ -1299,7 +1298,7 @@ function astillero3() {
   s += `<rect x="-46" y="31" width="92" height="9" fill="#2a2926" stroke="#1d1c1a" stroke-width=".5"/><line x1="-45" y1="35.5" x2="45" y2="35.5" stroke="#4b5059" stroke-width="6" stroke-dasharray="1 1.4"><animate attributeName="stroke-dashoffset" from="0" to="-4.8" dur=".6s" repeatCount="indefinite"/></line>`;
   [-36, -18, 0, 18, 36].forEach((x, i) => { s += `<rect x="${x}" y="33" width="5" height="5" fill="${["#b59a68", "#8a8578", "#6b6a44", "#c9864f", "#a9a59d"][i]}" stroke="#1d1c1a" stroke-width=".3"><animate attributeName="x" values="${x};${x + 12}" dur="2s" repeatCount="indefinite"/></rect>`; });
   for (const x of [-27, -9, 9, 27]) s += rot(x, 30, `<circle cx="${x}" cy="30" r="2" fill="url(#gx-con2)" stroke="#1d1c1a" stroke-width=".3"/><path d="M${x},30 L${x + 5},33 L${x + 7},36" fill="none" stroke="url(#gx-amber)" stroke-width="1.2" stroke-linecap="round"/>${flash(x + 7, 36, 1, .5)}`, -40, 40, 1.4);
-  s += `<g transform="translate(0 44)">${horseshoe(-6, 10, 3.4)}</g>`;
+  s += fullRing(40, 9, 3.2, 6);
   return g(s + badge(0, 26, 3, 1.6));
 }
 
