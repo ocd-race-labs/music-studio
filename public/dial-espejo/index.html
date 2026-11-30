@@ -1589,6 +1589,12 @@ html.band-hide .player{transform:translateY(calc(100% + 14px));opacity:0;pointer
   html .np .np-songs .nps-l{max-height:none;overflow:visible}
   html .np:has(.np-songs:not([hidden])) .np-stage{visibility:hidden}
 }
+
+/* Computador: los íconos ↗ compartir i suben sobre el panel LED de la radio, centrados; la fila de botones queda centrada en la columna */
+@media (min-width:900px){
+  html .np .np-lrow{grid-row:3;align-self:end;justify-content:center}
+  html .np .np-ctl{justify-content:center}
+}
 </style>
 </head>
 <body>
@@ -3808,7 +3814,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-11-30d";
+const APP_VERSION="2026-11-30e";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
