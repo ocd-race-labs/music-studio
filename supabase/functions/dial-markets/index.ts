@@ -58,6 +58,24 @@ async function yahoo(sym: string, range = "10y"): Promise<Ser> {
   }
   return [];
 }
+// IPSA e IGPA oficiales (administrados por MSCI desde el 1 sep 2026). Yahoo solo entrega el valor del día y el cierre
+// anterior, así que la historia se va guardando en dial_mkt_cl desde el 30 nov 2026.
+async function chileIdx() {
+  const L: [string, string][] = [["MXIPSAGC.SN", "IPSA"], ["MXIGPAGC.SN", "IGPA"]];
+  const out = await Promise.all(L.map(async ([sym, n]) => {
+    try {
+      const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1d`, { headers: UA, signal: AbortSignal.timeout(8000) });
+      const m = (await r.json())?.chart?.result?.[0]?.meta; if (!m?.regularMarketPrice) return null;
+      const t = Math.floor((m.regularMarketTime + (m.gmtoffset ?? -10800)) / 86400);
+      await db.from("dial_mkt_cl").upsert({ sym, d: iso(t), v: m.regularMarketPrice });
+      const { data } = await db.from("dial_mkt_cl").select("d,v").eq("sym", sym).order("d");
+      const ser = (data || []).map((x: { d: string; v: number }) => [Math.floor(Date.parse(x.d) / DAYMS), x.v] as [number, number]);
+      const prev = m.chartPreviousClose || null;
+      return { s: sym, n, v: m.regularMarketPrice, prev, d1: prev ? Math.round((m.regularMarketPrice / prev - 1) * 10000) / 100 : null, asof: iso(t), ser };
+    } catch (_) { return null; }
+  }));
+  return out.filter(Boolean);
+}
 async function cape(): Promise<Ser> {
   try {
     const r = await fetch("https://www.multpl.com/shiller-pe/table/by-month", { headers: UA, signal: AbortSignal.timeout(10000) });
@@ -171,7 +189,7 @@ async function compute() {
   const syms = [...new Set([...EXCH.map((e) => e[0]).filter((s) => s !== "CHL"), ...MACRO, ...FX.map((f) => f[3])])];
   const [got, gotCo] = await Promise.all([Promise.all(syms.map((s) => yahoo(s))), Promise.all(COS.map((c) => yahoo(c[0], "2y")))]);
   const Y: Record<string, Ser> = {}; syms.forEach((s, i) => (Y[s] = got[i]));
-  const [F, CA] = await Promise.all([fred(), cape()]);
+  const [F, CA, CLX] = await Promise.all([fred(), cape(), chileIdx()]);
   // MSCI Chile en pesos = ECH (USD) × dólar en Chile
   Y["CHL"] = (Y["ECH"] || []).map((p) => { const c = at(Y["CLP=X"] || [], p.t); return c ? { t: p.t, v: p.v * c } : null; }).filter(Boolean) as Ser;
   const T = today();
@@ -385,7 +403,7 @@ async function compute() {
   const { data: first } = await db.from("dial_mkt_forecasts").select("made_on").order("made_on").limit(1);
   const track = { first: first?.[0]?.made_on || iso(T), n: ev?.length || 0, c80: ev?.length ? Math.round((ev.filter((e: any) => e.realized >= e.p10 && e.realized <= e.p90).length / ev.length) * 100) : null };
 
-  return { at: new Date().toISOString(), read, inds, fx, fxs: FXS, countries, cos, evs, cones, track,
+  return { at: new Date().toISOString(), read, inds, fx, fxs: FXS, countries, cos, clx: CLX, evs, cones, track,
     sources: ["Yahoo Finance (índices, tasas, monedas, materias primas)", "FRED, Fed de St. Louis (spreads, NFCI, curva, tasa real)", "multpl.com (CAPE de Shiller)"] };
 }
 
