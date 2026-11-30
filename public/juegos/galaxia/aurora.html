@@ -41,6 +41,9 @@ html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Cha
 .zoom button{width:38px;height:38px;border:none;background:rgba(16,18,23,.88);color:#f1e9dc;font:800 18px Orbitron,sans-serif;box-shadow:inset 0 0 0 1px rgba(255,159,46,.35)}
 #toast{position:fixed;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);z-index:6;padding:8px 14px;font-size:12.5px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;max-width:88vw;text-align:center;background:#16130f;box-shadow:inset 0 0 0 1px #ff9f2e;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 #toast.on{opacity:1}
+#vig{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+body.flat #vig{display:none}
+#fxb{font-size:13px!important;letter-spacing:1px}
 #loading{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#05060a;font-family:Orbitron,sans-serif;letter-spacing:3px;color:#ff9f2e;font-size:12px}
 /* bigger, more readable text everywhere; on wide screens the HUD stays compact and centred */
 .hud .t{font-size:16px}
@@ -94,7 +97,7 @@ html,body{margin:0;height:100%;background:#05060a;color:#f1e9dc;font-family:'Cha
 <div id="stage"><div id="world"><div id="tiles"></div><svg id="depo" viewBox="0 0 4000 5000" xmlns="http://www.w3.org/2000/svg"><defs id="ddefs"></defs><g id="dlayer"></g></svg><canvas id="fog" width="200" height="250"></canvas><svg id="units" viewBox="0 0 4000 5000" xmlns="http://www.w3.org/2000/svg"><defs id="udefs"></defs><g id="under"></g><g id="layer"></g><g id="over"></g></svg></div></div>
 <canvas id="mini" width="96" height="120"></canvas>
 <div class="hud"><div class="row"><a href="./" aria-label="Volver">‹</a><span class="t">AURORA</span><span style="flex:1"></span><span style="font-size:12px;letter-spacing:2px;color:#59d8ff">PRUEBA · MUY FÁCIL</span></div><div class="res" id="res"></div></div>
-<div class="zoom"><button id="zin">+</button><button id="zout">−</button></div>
+<div id="vig"></div><div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="fxb" title="Gráficos">HD</button></div>
 <div class="panel" id="panel"></div>
 <div id="toast"></div>
 <div id="loading">GENERANDO AURORA…</div>
@@ -170,10 +173,30 @@ const NS = "http://www.w3.org/2000/svg";
 const add = (type, x, y, extra = {}) => {
   const u = { id: ++uid, type, x, y, a: 0, state: "idle", target: null, job: null, load: 0, loadMat: null, ...extra };
   if (TYPES[type].fac) { u.queue = []; u.lvl = 1; }
-  u.el = document.createElementNS(NS, "g"); u.el.innerHTML = sprite(type); document.getElementById("layer").appendChild(u.el);
+  u.el = document.createElementNS(NS, "g"); u.body = document.createElementNS(NS, "g"); u.body.innerHTML = sprite(type); u.el.appendChild(u.body); document.getElementById("layer").appendChild(u.el);
+  setFx(u);
   units.push(u); place(u); return u;
 };
-const place = (u) => { if (u.isSite) u.el.setAttribute("opacity", u.done ? 1 : (0.35 + 0.5 * u.prog).toFixed(2)); u.el.setAttribute("transform", `translate(${u.x.toFixed(1)} ${(u.y - (TYPES[u.type].air ? 8 : 0)).toFixed(1)}) rotate(${u.a.toFixed(0)}) scale(${K * (BOOST[u.type] || 1)})`); };
+const place = (u) => { if (u.isSite) u.el.setAttribute("opacity", u.done ? 1 : (0.35 + 0.5 * u.prog).toFixed(2)); u.el.setAttribute("transform", `translate(${u.x.toFixed(1)} ${(u.y - (TYPES[u.type].air ? 8 : 0)).toFixed(1)})`); u.body.setAttribute("transform", `rotate(${u.a.toFixed(0)}) scale(${K * (BOOST[u.type] || 1)})`); };
+/* ---------- the look: light from the upper left, relief, cast shadows and glow (HD), or flat (Simple) ---------- */
+let HD = true; try { HD = localStorage.getItem("aurora-fx") !== "flat"; } catch (e) {}
+// relief: the unit's own outline blurred into a height map, lit from the upper left (diffuse for the shading, specular for
+// the sheen); its brightest lights bloom; it casts a soft shadow away from the light, far below it when it flies
+const fxDefs = (id, dx, dy, sb, so) => `<filter id="${id}" x="-40%" y="-40%" width="200%" height="200%" color-interpolation-filters="sRGB">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="1.3" result="h"/>
+  <feDiffuseLighting in="h" surfaceScale="4" diffuseConstant="1.38" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+  <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1" result="lit"/>
+  <feSpecularLighting in="h" surfaceScale="4" specularConstant=".7" specularExponent="16" lighting-color="#fff3dc" result="sp"><feDistantLight azimuth="225" elevation="38"/></feSpecularLighting>
+  <feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2"/>
+  <feComposite in="lit" in2="sp2" operator="arithmetic" k1=".9" k2="1" result="shiny"/>
+  <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  3 3 3 0 -8" result="hot"/>
+  <feGaussianBlur in="hot" stdDeviation="2.4" result="bloom"/>
+  <feGaussianBlur in="SourceAlpha" stdDeviation="${sb}" result="sb"/><feOffset in="sb" dx="${dx}" dy="${dy}" result="so"/>
+  <feFlood flood-color="#000" flood-opacity="${so}"/><feComposite in2="so" operator="in" result="shadow"/>
+  <feMerge><feMergeNode in="shadow"/><feMergeNode in="shiny"/><feMergeNode in="bloom"/></feMerge></filter>`;
+const FX_DEFS = fxDefs("fx-g", 4, 6, 2.6, .5) + fxDefs("fx-a", 16, 24, 5, .32);
+function setFx(u) { if (HD) u.el.setAttribute("filter", `url(#${TYPES[u.type].air ? "fx-a" : "fx-g"})`); else u.el.removeAttribute("filter"); }
+function applyFx() { document.body.classList.toggle("flat", !HD); for (const u of units) setFx(u); const b = document.getElementById("fxb"); if (b) b.textContent = HD ? "HD" : "S"; }
 let arca, yard;
 
 /* ---------- the ground: painted in tiles, only near where the camera looks ---------- */
@@ -187,9 +210,21 @@ function wantTiles() {
   // forget tiles far away, so memory stays small
   if (tiles.size > 28) for (const [k, cv] of tiles) if (!want.includes(k)) { cv.remove(); tiles.delete(k); if (tiles.size <= 22) break; }
 }
+// the ground graded like a night-lit battlefield: darker mids, firmer contrast, a touch more colour
+function grade(cv) {
+  const x = cv.getContext("2d"), im = x.getImageData(0, 0, cv.width, cv.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255; const l = 0.3 * r + 0.59 * g + 0.11 * b;
+    r = l + (r - l) * 1.18; g = l + (g - l) * 1.18; b = l + (b - l) * 1.18;
+    const c = (v) => Math.max(0, Math.min(255, (((v - 0.5) * 1.22 + 0.5) * 0.8) ** 1.08 * 255));
+    d[i] = c(r); d[i + 1] = c(g); d[i + 2] = c(b);
+  }
+  x.putImageData(im, 0, 0);
+}
 function paintOne() {
   const k = tileQ.shift(); if (!k || tiles.has(k)) return;
   const [tx, ty] = k.split(",").map(Number), cv = renderTile(P, tx, ty, PS);
+  if (HD) grade(cv);
   cv.style.left = tx * T + "px"; cv.style.top = ty * T + "px"; $("#tiles").appendChild(cv); tiles.set(k, cv);
 }
 
@@ -555,7 +590,7 @@ function draw(dt) {
     if (d) { const sp = pickSpot(d); under += `<path d="M${sp.x},${sp.y} L${BASE.x + 30},${BASE.y + 40}" stroke="${sel.route ? "#ff9f2e" : "#59d8ff"}" stroke-width="1.6" stroke-dasharray="5 4" fill="none" opacity=".85"><animate attributeName="stroke-dashoffset" from="0" to="-18" dur="1s" repeatCount="indefinite"/></path><circle cx="${sp.x}" cy="${sp.y}" r="5" fill="none" stroke="${sel.route ? "#ff9f2e" : "#59d8ff"}" stroke-width="1.4"/>`; }
   }
   for (const u of units) {
-    if (TYPES[u.type].air) under += `<ellipse cx="${u.x + 6}" cy="${u.y + 10}" rx="7" ry="4" fill="#000" opacity=".3"/>`;
+    if (TYPES[u.type].air && !HD) under += `<ellipse cx="${u.x + 6}" cy="${u.y + 10}" rx="7" ry="4" fill="#000" opacity=".3"/>`;
     if (u.load) over += `<rect x="${u.x - 6}" y="${u.y - 22}" width="12" height="3" fill="#000" opacity=".6"/><rect x="${u.x - 6}" y="${u.y - 22}" width="${12 * u.load / TYPES.mula.cap}" height="3" fill="${MAT[u.loadMat].c}"/>`;
     if (u.state === "working") over += `<circle cx="${u.x}" cy="${u.y - 14}" r="2" fill="#59d8ff" opacity=".8"/>`;
   }
@@ -566,10 +601,11 @@ function draw(dt) {
   document.getElementById("under").innerHTML = under;
   document.getElementById("over").innerHTML = over;
 }
-let last = performance.now(), acc = 0, fogT = 0;
+let last = performance.now(), acc = 0, fogT = 0, fpsN = 0, fpsT = 0, fpsChecked = false;
 function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   step(dt); acc += dt;
+  if (!fpsChecked && HD) { fpsN++; fpsT += dt; if (fpsT > 6) { fpsChecked = true; if (fpsN / fpsT < 24) { HD = false; applyFx(); toast("Tu equipo va lento en HD: cambié a gráficos simples (botón S/HD)"); } } }
   if (acc > 0.033) { draw(acc); acc = 0; }
   paintOne();
   if ((fogT += dt) > 0.25) { fogT = 0; updateFog(); drawMini(); }
@@ -580,7 +616,9 @@ function loop(now) {
 
 /* ---------- landing ---------- */
 async function start() {
-  document.getElementById("udefs").innerHTML = UNIT_DEFS + WAR_DEFS;
+  document.getElementById("udefs").innerHTML = UNIT_DEFS + WAR_DEFS + FX_DEFS;
+  applyFx();
+  $("#fxb").onclick = (e) => { e.stopPropagation(); HD = !HD; try { localStorage.setItem("aurora-fx", HD ? "hd" : "flat"); } catch (er) {} applyFx(); for (const [, cv] of tiles) cv.remove(); tiles.clear(); wantTiles(); toast(HD ? "Gráficos HD: luz, relieve y sombras" : "Gráficos simples"); };
   document.getElementById("ddefs").innerHTML = COLMENA_DEFS + `<filter id="dsoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>`;
   const bx = BASE.x, by = BASE.y, o = (dx, dy) => [bx + dx * 1.7, by + dy * 1.7];
   arca = add("arca", bx, by); yard = add("astillero", ...o(-6, 100)); yard.queue = [];
