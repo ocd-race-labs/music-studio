@@ -93,6 +93,7 @@ body.flat #vig{display:none}
 .qs{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:4px}.qs span{font-size:12.5px;color:#ff9f2e}.qs .bar{margin-top:1px}
 @media (min-width:700px){.qs span{font-size:16px}}
 @media (min-width:700px){.tray button{width:96px}.tray svg{width:48px;height:48px}.tray b{font-size:13.5px}.tray small{font-size:12px}}
+.tray button.on{border-color:#ff9f2e;box-shadow:0 0 0 1px #ff9f2e inset;background:rgba(60,36,12,.9)}
 </style>
 </head>
 <body>
@@ -111,7 +112,9 @@ import { UNIT_DEFS } from "./units.js?v=16";
 import { WAR_DEFS, CATALOG, drawLevel } from "./war.js?v=32";
 // every machine is drawn from its R&D sheet, at level Mk I
 const SHEET = Object.fromEntries(CATALOG.flatMap((g) => g.units).map((u) => [u.id, u]));
-const mk1 = (id) => () => drawLevel(SHEET[id], 1);
+// LV: the Mk each kind of unit has reached in the Laboratorio (1 to 3); every drawing follows it
+const LV = {};
+const mk1 = (id) => () => drawLevel(SHEET[id], LV[id] || 1);
 const $ = (s) => document.querySelector(s);
 const K = 1.15;                  // map units per metre of machine
 const KS = K / 0.75;             // how much bigger than the first map's drawings
@@ -174,7 +177,7 @@ const BOOST = { automata: 1.9, halcon: 1.35, tripulante: 3, centinela: 2.2 };
 const SLOTS = [0, 4, 6, 8];
 const slots = (f) => SLOTS[f.lvl || 1];
 const SPRITE = {};
-const sprite = (t) => SPRITE[t] || (SPRITE[t] = TYPES[t].draw());
+const sprite = (t) => { const k = t + ":" + (LV[t] || 1); return SPRITE[k] || (SPRITE[k] = TYPES[t].draw()); };
 
 let uid = 0;
 const units = [];
@@ -182,8 +185,8 @@ const units = [];
 const NS = "http://www.w3.org/2000/svg";
 const add = (type, x, y, extra = {}) => {
   const u = { id: ++uid, type, x, y, a: 0, state: "idle", target: null, job: null, load: 0, loadMat: null, ...extra };
-  if (TYPES[type].fac) { u.queue = []; u.lvl = 1; }
-  u.team = TYPES[type].foe ? "c" : "h"; const cb = CB[type] || {}; u.hp = u.maxHp = cb.hp || 100; u.sh = u.maxSh = cb.sh || 0; u.cd = 0; u.hit = -99;
+  if (TYPES[type].fac) { u.queue = []; u.lvl = LV[type] || 1; }
+  u.team = TYPES[type].foe ? "c" : "h"; const cb = CB[type] || (CB[type] = { hp: TYPES[type].struct ? 600 : 150, cls: TYPES[type].struct ? "S" : "L", arm: TYPES[type].struct ? 1 : 0 }); u.hp = u.maxHp = cb.hp || 100; u.sh = u.maxSh = cb.sh || 0; u.cd = 0; u.hit = -99;
   u.el = document.createElementNS(NS, "g"); u.body = document.createElementNS(NS, "g"); u.body.innerHTML = sprite(type); u.el.appendChild(u.body); document.getElementById("layer").appendChild(u.el);
   setFx(u);
   units.push(u); place(u); return u;
@@ -481,8 +484,8 @@ function panel() {
   const p = $("#panel"); p.dataset.sig = "";
   if (grp.length) {
     const cnt = {}; for (const u of grp) cnt[TYPES[u.type].n] = (cnt[TYPES[u.type].n] || 0) + 1;
-    p.innerHTML = `<div class="r">Grupo</div><div class="n">${grp.length} ${grp.length === 1 ? "unidad" : "unidades"}</div><div class="s">${Object.entries(cnt).map(([k, v]) => `${v} ${k}`).join(" · ")}</div><div class="h">Toca el suelo para moverlas juntas; toca una unidad para quedarte solo con esa.</div><div class="builds"><button id="drop"><b>Soltar</b><small>quitar la selección</small></button></div>`;
-    p.querySelector("#drop").onclick = release; return;
+    p.innerHTML = `<div class="r">Grupo</div><div class="n">${grp.length} ${grp.length === 1 ? "unidad" : "unidades"}</div><div class="s">${Object.entries(cnt).map(([k, v]) => `${v} ${k}`).join(" · ")}</div><div class="h">Toca el suelo para moverlas juntas; toca una unidad para quedarte solo con esa.</div><div class="builds"><button id="drop"><b>Soltar</b><small>quitar la selección</small></button></div>${cloakBtn(grp)}`;
+    p.querySelector("#drop").onclick = release; const cg = p.querySelector("#cloakb"); if (cg) cg.onclick = () => cloakUnits(grp); return;
   }
   if (!sel) {
     const army = units.filter((u) => TYPES[u.type].mil).length;
@@ -501,6 +504,7 @@ function panel() {
     p.dataset.sig = f.id + ":" + f.queue.length; fitThumbs(p);
     return;
   }
+  if (sel.type === "laboratorio" && sel.done) return labPanel(p);
   if (t.struct) {
     p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${sel.done ? t.note : `En construcción: ${Math.floor(sel.prog * 100)} %`}</div>${sel.done ? "" : `<div class="bar"><i style="width:${sel.prog * 100}%"></i></div><div class="h">Selecciona un Autómata y toca la obra para que ayude.</div>`}`;
     return;
@@ -528,7 +532,7 @@ function panel() {
     return;
   }
   if (sel.team === "c") { p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">Vida ${Math.ceil(sel.hp)} de ${sel.maxHp}</div><div class="h">Elige tus unidades y toca esta criatura para atacarla.</div>`; return; }
-  if (t.mil) { p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}</div><div class="h">${SHEET[sel.type].stats.split(" · ").filter((x) => !/hierro|cobre|silicio|titanio|iridio|combustible|alimentos/.test(x)).join(" · ")}<br>Toca el suelo para moverla. Doble toque: todas las de su tipo.</div>`; return; }
+  if (t.mil) { p.innerHTML = `<div class="r">${t.role} · Mk ${"I".repeat(LV[sel.type] || 1)}${cloaked(sel) ? ` · en sigilo ${Math.ceil(sel.cloak - performance.now() / 1000)} s` : ""}</div><div class="n">${t.n}</div><div class="s">${what}</div><div class="h">${liveStats(sel)}<br>Toca el suelo para moverla. Doble toque: todas las de su tipo.</div>${cloakBtn([sel])}`; const cb2 = p.querySelector("#cloakb"); if (cb2) cb2.onclick = (e) => { e.stopPropagation(); cloakUnits([sel]); }; return; }
   const rate = sel.state === "working" && sel.job ? ` · +${(t.rate * (sel.job.rich ? 1.6 : 1)).toFixed(1).replace(".", ",")} ${MAT[sel.job.mat].n.toLowerCase()}/s` : "";
   const hint = sel.type === "halcon" ? "Toca cualquier lugar para mandarlo a explorar." : `Toca un depósito: ${t.works.map((m) => MAT[m].n.toLowerCase()).join(", ")}.`;
   p.innerHTML = `<div class="r">${t.role}</div><div class="n">${t.n}</div><div class="s">${what}${rate}</div><div class="h">${hint}</div>`;
@@ -548,6 +552,80 @@ function resources() {
 
 /* ---------- the world running ---------- */
 const floats = [];
+/* ---------- R&D: the Laboratorio raises each kind of unit from Mk I to Mk III (design document's tree) ---------- */
+// what each jump changes, cumulative; numbers from the document's tables
+const UP = {
+  perforadora: { 2: { rate: 1.4 }, 3: { rate: 1.8 / 1.4, hp: 300 } }, taladro: { 2: { rate: 1.4 }, 3: { rate: 1.9 / 1.4 } }, segadora: { 2: { rate: 1.4 }, 3: { rate: 1.8 / 1.4 } },
+  automata: { 2: { build: 1.5 }, 3: { repair: 5 } }, mula: { 2: { cap: 60, hp: 340 }, 3: { cap: 100, speedx: 1.3 } }, halcon: { 2: { vision: 300 * 1.53 }, 3: {} },
+  tripulante: { 2: { hp: 70, d: 9 }, 3: { d: 14, t: "e" } }, centinela: { 2: { d: 11 }, 3: { hp: 190, sh: 30 } }, rinoceronte: { 2: { arm: 5 }, 3: { d: 60, t: "e", r: 100 } },
+  lanza: { 2: { r: 240 }, 3: { sp: 30 } }, oruga: { 2: { d: 14 }, 3: { heal: 2 } }, avispa: { 2: { speedx: 1.3 }, 3: { cd: 0.5 } }, halconC: { 2: { d: 30 }, 3: { sh: 60 } }, carguero: { 2: {}, 3: { sh: 150 } },
+  torreta: { 2: { d: 20 }, 3: { a: 1 } }, bateria: { 2: { r: 160 }, 3: { salvo: 3 } }, escudo: { 2: { domeR: 120 }, 3: { pool: 400 } }, muro: { 2: { hp: 900 }, 3: { reflect: 0.1 } }, mina: { 2: {}, 3: {} },
+  arca: { 2: { hp: 2600, arm: 3 }, 3: { sh: 400 } }, astillero: { 2: {}, 3: {} }, arsenal: { 2: {}, 3: {} }, hangar: { 2: {}, 3: {} },
+};
+const UPNOTE = {
+  perforadora: ["Broca templada: extrae 40 % más rápido", "Doble broca de diamante: +80 % y vida 300"], taladro: ["Refrigeración: +40 % de iridio y plasma", "Taladro de plasma: +90 %"], segadora: ["Cuchillas dobles: +40 % de comida", "Invernadero móvil: +80 %"],
+  automata: ["Servos: construye 50 % más rápido", "Brazo de reparación: repara máquinas a 5 por s"], mula: ["Chasis reforzado: carga 60, vida 340", "Remolque 6x6: carga 100, más rápida"], halcon: ["Sensores: visión 300", "Sigilo Mk III"],
+  tripulante: ["Exotraje: vida 70, rifle 9", "Rifle de plasma: 14 de energía"], centinela: ["Munición perforante: daño 11", "Exoesqueleto: vida 190 y escudo 30"], rinoceronte: ["Blindaje reactivo: blindaje 5", "Cañón de riel: 60 de energía, alcance 100"],
+  lanza: ["Tubo largo: alcance 240", "Obuses guiados: salpicadura 30"], oruga: ["Torreta: daño 14", "Repara a sus tropas a 2 por s"], avispa: ["Postquemador: más rápido", "Láser doble: cadencia 0,5 s"], halconC: ["Cohetes de racimo: daño 30", "Escudo 60"], carguero: ["Bodega ampliada", "Escudo 150"],
+  torreta: ["Cañón triple: daño 20", "También dispara a aire"], bateria: ["Radar: alcance 160", "Misiles en salva: 3 por disparo"], escudo: ["Radio 120", "Escudo extra hasta 400"], muro: ["Vida 900", "Devuelve 10 % del daño"], mina: ["Mk II", "Mk III"],
+  arca: ["Placas: vida 2600, blindaje 3", "Escudo propio de 400"], astillero: ["6 en paralelo", "8 en paralelo y tiempos 30 % menores"], arsenal: ["6 en paralelo", "8 en paralelo"], hangar: ["6 en paralelo", "8 en paralelo"],
+};
+const JUMP = { 2: { cost: { hierro: 150, silicio: 80, iridio: 30 }, time: 40 }, 3: { cost: { titanio: 250, iridio: 60, plasma: 40 }, time: 70 } };
+const LAB2 = { cost: { titanio: 200, iridio: 60 }, time: 60 };
+let research = null, labPick = null; // research: { type, to, t, time }
+function upgrade(type, to) {
+  LV[type] = to; const e = UP[type] && UP[type][to] || {}, cb = CB[type], ty = TYPES[type];
+  if (e.rate) ty.rate *= e.rate; if (e.build) ty.build = e.build; if (e.cap) ty.cap = e.cap; if (e.speedx) ty.speedx = e.speedx; if (e.vision) VISION[type] = e.vision;
+  if (cb) { if (e.hp) cb.hp = e.hp; if (e.sh) cb.sh = e.sh; if (e.arm) cb.arm = e.arm; if (e.repair) cb.repair = e.repair; if (e.heal) cb.heal = e.heal; if (e.reflect) cb.reflect = e.reflect;
+    if (e.domeR) cb.dome.r = e.domeR; if (e.pool) cb.dome.pool = e.pool;
+    if (cb.w) { if (e.d) cb.w.d = e.d; if (e.t) cb.w.t = e.t; if (e.r) cb.w.r = e.r; if (e.sp) cb.w.sp = e.sp; if (e.cd) cb.w.cd = e.cd; if (e.a) cb.w.a = 1; if (e.salvo) cb.w.salvo = e.salvo; } }
+  // the units already built take the new drawing and stats
+  for (const u of units) if (u.type === type) { u.body.innerHTML = sprite(type); if (cb) { u.hp += Math.max(0, cb.hp - u.maxHp); u.maxHp = cb.hp; u.maxSh = cb.sh || 0; } if (u.queue) u.lvl = to; }
+}
+const labDone = () => units.find((u) => u.type === "laboratorio" && u.done);
+function labStep(dt) {
+  if (!research || !labDone()) return;
+  research.t += dt;
+  if (research.t >= research.time) { const r = research; research = null;
+    if (r.type === "laboratorio") { LV.laboratorio = 2; for (const u of units) if (u.type === "laboratorio") u.body.innerHTML = sprite("laboratorio"); toast("Laboratorio Mk II listo: ya se puede investigar Mk III"); }
+    else { upgrade(r.type, r.to); toast(`${TYPES[r.type].n} Mk ${"I".repeat(r.to)} listo`); }
+    if (sel && sel.type === "laboratorio") panel(); }
+  else if (sel && sel.type === "laboratorio") { const b = $("#panel .rs i"); if (b) b.style.width = Math.round(research.t / research.time * 100) + "%"; }
+}
+const RD_GROUPS = [["Recolección", ["perforadora", "taladro", "segadora", "automata", "mula", "halcon"]], ["Tierra", ["tripulante", "centinela", "rinoceronte", "lanza", "oruga"]], ["Aire", ["avispa", "halconC", "carguero"]], ["Defensas", ["torreta", "bateria", "escudo", "muro", "mina"]], ["Base", ["arca", "astillero", "arsenal", "hangar"]]];
+const afford = (c) => Object.entries(c).every(([m, v]) => store[m] >= v);
+const costTxt = (c) => Object.entries(c).map(([m, q]) => `<i style="color:${MAT[m].c}">◆</i>${q}`).join(" ");
+function labPanel(p) {
+  const lab2 = (LV.laboratorio || 1) >= 2;
+  let h = `<div class="r">Investigación · Mk ${lab2 ? "II" : "I"}</div><div class="n">Laboratorio</div>`;
+  if (research) h += `<div class="s">Investigando ${research.type === "laboratorio" ? "Laboratorio Mk II" : `${TYPES[research.type].n} Mk ${"I".repeat(research.to)}`}</div><div class="bar rs" style="margin-top:3px"><i style="width:${Math.round(research.t / research.time * 100)}%"></i></div>`;
+  else h += `<div class="s">Elige qué investigar: una cosa a la vez; se aplica a todas las unidades de ese tipo.</div>`;
+  h += `<div class="tray">`;
+  if (!lab2) h += `<button data-lab="1" ${research || !afford(LAB2.cost) ? "disabled" : ""}><svg viewBox="-30 -30 60 60"><g>${sprite("laboratorio")}</g></svg><b>Lab Mk II</b><small>${costTxt(LAB2.cost)}</small></button>`;
+  for (const [, list] of RD_GROUPS) for (const k of list) { const to = (LV[k] || 1) + 1; if (to > 3) continue; const j = JUMP[to], ok = true;
+    h += `<button data-rd="${k}" class="${labPick === k ? "on" : ""}" ${ok ? "" : "disabled"}><svg viewBox="-30 -30 60 60"><g>${SHEET[k] ? drawLevel(SHEET[k], to) : sprite(k)}</g></svg><b>${SHORTB[k] || TYPES[k].n} Mk ${"I".repeat(to)}</b><small>${to === 3 && !lab2 ? "requiere Lab Mk II" : costTxt(j.cost)}</small></button>`; }
+  const pk = labPick && (LV[labPick] || 1) < 3 ? labPick : null, pto = pk && (LV[pk] || 1) + 1;
+  h += `</div>` + (pk ? `<div class="h">${TYPES[pk].n} Mk ${"I".repeat(pto)}: ${UPNOTE[pk][pto - 2]} · ${JUMP[pto].time} s</div><div class="builds"><button id="rdgo" ${research || !afford(JUMP[pto].cost) || (pto === 3 && (LV.laboratorio || 1) < 2) ? "disabled" : ""}><b>Investigar</b><small>${costTxt(JUMP[pto].cost)}</small></button></div>` : `<div class="h">Toca una mejora para ver qué cambia.</div>`);
+  p.innerHTML = h; fitThumbs(p);
+  p.querySelectorAll("[data-rd]").forEach((b) => { b.onclick = () => { labPick = b.dataset.rd; panel(); }; });
+  const go2 = p.querySelector("#rdgo"); if (go2) go2.onclick = () => { const k = pk, to = pto, j = JUMP[to]; if (!afford(j.cost)) return toast("Faltan materiales"); for (const [m, v] of Object.entries(j.cost)) store[m] -= v; research = { type: k, to, t: 0, time: j.time }; labPick = null; resources(); toast(`Investigando ${TYPES[k].n} Mk ${"I".repeat(to)}`); panel(); };
+  const lb = p.querySelector("[data-lab]"); if (lb) lb.onclick = () => { for (const [m, v] of Object.entries(LAB2.cost)) store[m] -= v; research = { type: "laboratorio", to: 2, t: 0, time: LAB2.time }; resources(); panel(); };
+}
+// a unit's numbers as they are now (after its upgrades)
+const TNAME = { k: "cinético", x: "explosivo", e: "energía" }, CLS = { L: "Ligera", H: "Pesada", S: "Estructura" };
+function liveStats(u) { const cb = CB[u.type], w = cb.w; return [`Vida ${Math.ceil(u.hp)}/${u.maxHp}`, u.maxSh ? `Escudo ${Math.ceil(u.sh)}/${u.maxSh}` : "", `${CLS[cb.cls]}${cb.arm ? `, blindaje ${cb.arm}` : ""}`, w ? `${w.d} ${TNAME[w.t]} cada ${String(w.cd).replace(".", ",")} s${w.salvo ? ` ×${w.salvo}` : ""}, alcance ${w.r}${w.sp ? `, salpicadura ${w.sp}` : ""} · ${w.g && w.a ? "Tierra y aire" : w.a ? "Solo aire" : "Solo tierra"}` : ""].filter(Boolean).join(" · "); }
+/* ---------- stealth: Mk III units can cloak (3 min, 2 min recharge, Plasma by size) ---------- */
+const CLOAK = { dur: 180, cd: 120 }, CLOAK_COST = (t) => ["avispa", "halcon", "centinela", "tripulante"].includes(t) ? 10 : ["rinoceronte", "carguero"].includes(t) ? 40 : 20;
+const canCloak = (u) => u.team === "h" && TYPES[u.type].speed && (LV[u.type] || 1) >= 3;
+const cloaked = (u) => u.cloak > performance.now() / 1000;
+function cloakUnits(list) {
+  const now = performance.now() / 1000, ready = list.filter((u) => canCloak(u) && !cloaked(u) && !(u.cloakCd > now)), cost = ready.reduce((a, u) => a + CLOAK_COST(u.type), 0);
+  if (!ready.length) return toast("Ninguna unidad lista para el sigilo"); if (store.plasma < cost) return toast(`Faltan ${Math.ceil(cost - store.plasma)} de Plasma`);
+  store.plasma -= cost; for (const u of ready) { u.cloak = now + CLOAK.dur; u.cloakCd = now + CLOAK.dur + CLOAK.cd; } resources(); toast(`Sigilo activo: ${ready.length === 1 ? TYPES[ready[0].type].n : ready.length + " unidades"} por 3 min`); panel();
+}
+const cloakBtn = (list) => { const c = list.filter(canCloak); if (!c.length) return ""; const now = performance.now() / 1000, on = c.filter(cloaked).length, ready = c.filter((u) => !cloaked(u) && !(u.cloakCd > now)), cost = ready.reduce((a, u) => a + CLOAK_COST(u.type), 0);
+  return `<div class="builds"><button id="cloakb" ${ready.length ? "" : "disabled"}><b>Sigilo</b><small>${on ? `activo en ${on}` : ready.length ? `${cost} Plasma · 3 min` : "recargando"}</small></button></div>`; };
+
 /* ---------- combat: the rules of the design document ---------- */
 // hp: life; cls: L light, H heavy, S structure; arm: armour (taken off every hit, minimum 1); sh: shield; w: weapon
 // (d damage, t k kinetic / x explosive / e energy, cd seconds between shots, r range, g hits ground, a hits air, sp splash)
@@ -565,6 +643,7 @@ const CB = {
   carguero: { hp: 300, cls: "H", sh: 60 },
   torreta: { hp: 400, cls: "S", arm: 2, w: { d: 14, t: "k", cd: 0.8, r: 90, g: 1 } },
   bateria: { hp: 320, cls: "S", arm: 1, w: { d: 22, t: "x", cd: 1.2, r: 130, a: 1 } },
+  laboratorio: { hp: 700, cls: "S", arm: 1 }, habitat: { hp: 500, cls: "S", arm: 1 },
   escudo: { hp: 350, cls: "S", dome: { r: 90, pool: 150 } }, muro: { hp: 600, cls: "S", arm: 3 }, mina: { hp: 30, cls: "S", mine: { d: 120, r: 25 } },
   // the wild Hive of Aurora, with the design document's numbers ("Fichas salvajes")
   mandibula: { hp: 90, cls: "L", w: { d: 10, t: "k", cd: 1, r: 15, g: 1 } },
@@ -584,7 +663,7 @@ function hurt(t, d, typ, from) {
   let left = d;
   const dome = units.find((o) => o.team === t.team && CB[o.type] && CB[o.type].dome && o.done !== false && o.pool > 0 && Math.hypot(o.x - t.x, o.y - t.y) < CB[o.type].dome.r * KS);
   for (const sh of [t.sh > 0 ? t : null, dome].filter(Boolean)) { const key = sh === t ? "sh" : "pool", m = MULT[typ].sh, take = Math.min(sh[key], left * m); sh[key] -= take; left -= take / m; if (sh === dome) fx.push({ k: "dome", x: dome.x, y: dome.y, r: CB[dome.type].dome.r * KS, t: 0, life: 0.35 }); if (left <= 0) break; }
-  if (left > 0) t.hp -= Math.max(1, left * MULT[typ][CB[t.type].cls] - (CB[t.type].arm || 0));
+  if (left > 0) { const dmg = Math.max(1, left * MULT[typ][CB[t.type].cls] - (CB[t.type].arm || 0)); t.hp -= dmg; if (CB[t.type].reflect && alive(from) && from !== t) hurt(from, dmg * CB[t.type].reflect, "k", t); }
   // in Aurora ("muy fácil") the Arca never falls below 1, as the design document says
   if (t.type === "arca") t.hp = Math.max(1, t.hp);
   t.hit = performance.now() / 1000; t.lastFoe = from;
@@ -605,7 +684,8 @@ function kill(u) {
 let gameOver = false;
 function setBlock(u, v) { const r = TYPES[u.type].r * KS; for (let y = u.y - r; y <= u.y + r; y += C / 2) for (let x = u.x - r; x <= u.x + r; x += C / 2) { const k = P.at(Math.floor(x / C), Math.floor(y / C)); if (k >= 0) BLOCK[k] = v; } }
 function fire(u, t) {
-  const w = CB[u.type].w; u.cd = w.cd; u.aim = t;
+  const w = CB[u.type].w; u.cd = w.cd; u.aim = t; if (cloaked(u)) u.reveal = performance.now() / 1000 + 2;
+  if (w.salvo && !u.inSalvo) { u.inSalvo = true; for (let i = 1; i < w.salvo; i++) setTimeout(() => { if (alive(u) && alive(t)) fire(u, t); }, i * 160); u.inSalvo = false; }
   if (TYPES[u.type].speed && !TYPES[u.type].air) u.a = Math.atan2(t.x - u.x, -(t.y - u.y)) * 180 / Math.PI;
   const col = u.team === "c" ? "#b4ff3c" : w.t === "e" ? "#7fe8ff" : w.t === "x" ? "#ffb347" : "#fff1c0", fly = w.t === "x" ? 0.45 + Math.hypot(t.x - u.x, t.y - u.y) / 900 : 0.08;
   fx.push({ k: "shot", x: u.x, y: u.y - (TYPES[u.type].air ? 8 : 0), tx: t.x, ty: t.y - (TYPES[t.type].air ? 8 : 0), c: col, typ: w.t, t: 0, life: fly, hit: () => {
@@ -616,7 +696,8 @@ function fire(u, t) {
 // who a unit wants: its ordered target, else the nearest enemy it can hit within reach (a little farther when idle)
 // (the Hive goes first for gatherers and defenses, as the design document says: they count as nearer)
 const prey = (o) => (TYPES[o.type].works || CB[o.type].w && TYPES[o.type].struct || TYPES[o.type].struct && (CB[o.type].dome || o.type === "muro")) ? 0.6 : 1;
-function pickTarget(u, reach) { let best = null, bd = reach; for (const o of units) { if (o.team === u.team || !canHit(CB[u.type].w, o) || (o.isSite && !o.done)) continue; const d = Math.hypot(o.x - u.x, o.y - u.y) * (u.team === "c" ? prey(o) : 1); if (d < bd) { bd = d; best = o; } } return best; }
+const hidden = (o, from) => cloaked(o) && !(o.reveal > performance.now() / 1000) && Math.hypot(o.x - from.x, o.y - from.y) > 60 * KS;
+function pickTarget(u, reach) { let best = null, bd = reach; for (const o of units) { if (o.team === u.team || !canHit(CB[u.type].w, o) || (o.isSite && !o.done) || (u.team === "c" && hidden(o, u))) continue; const d = Math.hypot(o.x - u.x, o.y - u.y) * (u.team === "c" ? prey(o) : 1); if (d < bd) { bd = d; best = o; } } return best; }
 function combat(dt) {
   if (gameOver) return;
   const now = performance.now() / 1000;
@@ -624,6 +705,8 @@ function combat(dt) {
     if (!alive(u)) continue; const cb = CB[u.type]; if (!cb) continue;
     // shields recharge after 4 s out of fire; Coherence domes refill slowly; near the Arca, damage is repaired for iron
     if (u.maxSh && now - u.hit > 4) u.sh = Math.min(u.maxSh, u.sh + 8 * dt);
+    // Mk III Autómata repairs machines near it; Mk III Ancilla mends its troops
+    if (u.team === "h" && (cb.repair || cb.heal)) for (const o of units) if (o.team === "h" && o !== u && o.hp < o.maxHp && Math.hypot(o.x - u.x, o.y - u.y) < 70 * KS && (cb.repair ? !CB[o.type].w || TYPES[o.type].works : CB[o.type].w && TYPES[o.type].speed)) o.hp = Math.min(o.maxHp, o.hp + (cb.repair || cb.heal) * dt);
     if (cb.dome) { if (u.pool == null) u.pool = cb.dome.pool; u.pool = Math.min(cb.dome.pool, u.pool + 5 * dt); }
     if (u.team === "h" && u.hp < u.maxHp && now - u.hit > 3 && Math.hypot(u.x - BASE.x, u.y - BASE.y) < 260 && store.hierro >= 0.2 * dt * 5) { u.hp = Math.min(u.maxHp, u.hp + 5 * dt); store.hierro -= 0.2 * 5 * dt; }
     if (cb.mine) { if (!u.done && u.isSite) continue; const foe = units.find((o) => o.team !== u.team && !TYPES[o.type].air && Math.hypot(o.x - u.x, o.y - u.y) < cb.mine.r * KS); if (foe) { for (const o of units.slice()) if (o.team !== u.team && !TYPES[o.type].air && Math.hypot(o.x - u.x, o.y - u.y) < cb.mine.r * KS * 1.6) hurt(o, cb.mine.d, "x", u); kill(u); } continue; }
@@ -632,7 +715,7 @@ function combat(dt) {
     u.cd = Math.max(0, u.cd - dt);
     // the Colmena: go for the nearest human thing it notices, else march on the Arca
     if (u.team === "c") {
-      if (!alive(u.atk) || Math.random() < dt * 0.5) { u.atk = pickTarget(u, 420) || units.find((o) => o.type === "arca"); }
+      if (!alive(u.atk) || hidden(u.atk, u) || Math.random() < dt * 0.5) { u.atk = pickTarget(u, 420) || units.find((o) => o.type === "arca"); }
       const t = u.atk; if (!t) continue; const d = Math.hypot(t.x - u.x, t.y - u.y), reach = rng(u) + (TYPES[t.type].struct ? TYPES[t.type].r * KS : 8);
       if (d <= reach) { u.state = "idle"; u.path = []; if (!u.cd) fire(u, t); }
       else if (u.state !== "moving" || !u.chaseT || now - u.chaseT > 1.2) { u.chaseT = now; go(u, t.x, t.y, "moving"); }
@@ -683,19 +766,19 @@ function raid(kinds = ["mandibula", "mandibula", "mandibula", "espora"]) {
 }
 let armyN = 0;
 function step(dt) {
-  combat(dt); waves(dt);
+  combat(dt); waves(dt); labStep(dt);
   if (!sel && !grp.length && !buildMode) { const n = units.filter((u) => TYPES[u.type].mil).length; if (n !== armyN) { armyN = n; panel(); } }
   for (const u of units) {
     const t = TYPES[u.type];
     if (u.state === "moving" || u.state === "haul" || u.state === "fetch" || u.state === "toBuild") {
-      const dx = u.target.x - u.x, dy = u.target.y - u.y, d = Math.hypot(dx, dy), v = t.speed * (u.type === "halcon" ? 2.4 : 1.8) * dt;
+      const dx = u.target.x - u.x, dy = u.target.y - u.y, d = Math.hypot(dx, dy), v = t.speed * (u.type === "halcon" ? 2.4 : 1.8) * (t.speedx || 1) * dt;
       if (d > 0.5) u.a = Math.atan2(dx, -dy) * 180 / Math.PI;
       if (d <= v) { u.x = u.target.x; u.y = u.target.y; if (u.path && u.path.length) u.target = u.path.shift(); else arrive(u); } else { u.x += dx / d * v; u.y += dy / d * v; }
     } else if (u.state === "building") {
       const s = u.site;
       if (!s || s.done) { u.state = "idle"; u.site = null; if (sel === u) panel(); continue; }
       u.a = Math.atan2(s.x - u.x, -(s.y - u.y)) * 180 / Math.PI;
-      s.prog = Math.min(1, s.prog + dt / TYPES[s.type].time);
+      s.prog = Math.min(1, s.prog + dt * (TYPES.automata.build || 1) / TYPES[s.type].time);
       if (s.prog >= 1) { s.done = true; s.prog = 1; place(s); toast(`${TYPES[s.type].n} terminada`); for (const o of units) if (o.site === s) { o.state = "idle"; o.site = null; } if (sel === s || sel === u) panel(); }
       else if ((sel === s || sel === u) && Math.random() < 0.1) panel();
     } else if (u.state === "working") {
@@ -725,7 +808,7 @@ function step(dt) {
     if (!f.queue || !f.queue.length || (f.isSite && !f.done)) continue;
     const act = f.queue.slice(0, slots(f));
     for (const q of act) {
-      q.t += dt; if (q.t < TYPES[q.type].time) continue;
+      q.t += dt * (f.type === "astillero" && LV.astillero === 3 ? 1 / 0.7 : 1); if (q.t < TYPES[q.type].time) continue;
       f.queue.splice(f.queue.indexOf(q), 1);
       const out = f.type === "astillero" ? 22 : TYPES[f.type].r * KS, u = add(q.type, f.x + (Math.random() - 0.5) * 16, f.y + out);
       u.a = 180; go(u, f.x + (Math.random() - 0.5) * 90, f.y + out + 30 + Math.random() * 30, "moving");
@@ -828,7 +911,7 @@ function loop(now) {
   paintOne();
   if ((fogT += dt) > 0.25) { fogT = 0; updateFog(); drawMini(); }
   if (Math.random() < 0.05) resources();
-  window.__dbg = { units, DEPOS, P, drawDepo, add, store, build, TYPES, tap, cam, raid, CB, NESTS, skip: (t) => { clock += t; }, setSel: (u) => { sel = u; grp = []; panel(); } };
+  window.__dbg = { units, DEPOS, P, drawDepo, add, store, build, TYPES, tap, cam, raid, CB, NESTS, LV, upgrade, cloakUnits, get research() { return research; }, setSel2: (u) => { sel = u; grp = []; panel(); }, skip: (t) => { clock += t; }, setSel: (u) => { sel = u; grp = []; panel(); } };
   requestAnimationFrame(loop);
 }
 
