@@ -52,6 +52,10 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
 .cb:active{transform:scale(.98)}
 .cb i{font-style:normal;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:24px;color:#fff;margin-bottom:6px}
 .cb b{font-size:16px;font-weight:800;line-height:1.15}.cb span{font-size:12px;color:#6c6f75}
+.cb .ib{position:relative}
+.ib u{position:absolute;text-decoration:none;border-radius:50%;display:grid;place-items:center;font:800 11px Sora,sans-serif;color:#d9363e;background:radial-gradient(circle at 35% 30%,#fffaf0,#efdcbc 75%);box-shadow:0 2px 0 #9e2a27,inset 0 0 0 2px #d9363e,inset 0 0 0 4px #fffaf0}
+.ib u:first-child{width:21px;height:21px;left:3px;top:3px;font-size:9px;place-items:start center;padding-top:4px;box-sizing:border-box}
+.ib u:last-child{width:27px;height:27px;right:3px;bottom:3px}
 .catbar{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
 .catbar button{width:44px;height:44px;border:none;border-radius:14px;background:#fbfbfa;font:800 26px Sora,sans-serif;color:#1d1f23;box-shadow:0 2px 0 rgba(80,40,0,.25)}
 .catbar h2{margin:0;color:#fff;font-size:20px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.3)}
@@ -117,7 +121,7 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
   <nav class="cats" id="cats">
     <button class="cb" data-c="naipe-ingles"><i style="background:#1f6b45">🃏</i><b>Naipe inglés</b><span>6 juegos</span></button>
     <button class="cb" data-c="naipe-espanol"><i style="background:#b5862a">🗡️</i><b>Naipe español</b><span>2 juegos</span></button>
-    <button class="cb" data-c="bingo"><i style="background:#d9363e">🎟️</i><b>Bingo y Lotería</b><span>1 juego</span></button>
+    <button class="cb" data-c="bingo"><i style="background:#d9363e" class="ib"><u>7</u><u>37</u></i><b>Bingo y Lotería</b><span>1 juego</span></button>
     <button class="cb" data-c="damas-ajedrez"><i style="background:#7a4f27">♞</i><b>Damas y Ajedrez</b><span>2 juegos</span></button>
     <button class="cb" data-c="tableros"><i style="background:#2c5d8f">🎲</i><b>Tableros</b><span>3 juegos</span></button>
     <button class="cb" data-c="fichas"><i style="background:#24272d">🀄</i><b>Fichas</b><span>1 juego · 3 pronto</span></button>
@@ -190,7 +194,7 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
 <script>
 // a newer menu on the server reloads this one, so a home-screen icon never stays behind
 (() => {
-  const BUILD = "1796128484";
+  const BUILD = "1796130947";
   const check = () => fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
     v = v.trim();
     if (v && BUILD.indexOf("__") !== 0 && v !== BUILD) location.reload();
