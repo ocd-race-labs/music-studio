@@ -98,6 +98,9 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
 .dmi b{width:7px;height:7px;border-radius:50%;background:#1d1f23}
 .a-soon{background:#e9e6df;font-size:40px}
 .a-cmc{background:linear-gradient(180deg,#e2c48f 0 38%,#94c46c 38%);font-size:44px}
+.a-rumi{background:#2c4a6b;display:flex;gap:6px;justify-content:center;align-items:center}
+.a-rumi .rt{width:30px;height:42px;border-radius:5px;background:linear-gradient(#fffdf6,#efe6cf);display:grid;place-items:center;font-weight:800;font-size:20px;box-shadow:0 2px 0 #c9bc98,0 3px 6px rgba(0,0,0,.35)}
+.a-rumi .R{color:#d22f3a}.a-rumi .A{color:#2367b5}.a-rumi .M{color:#df7a0e}.a-rumi .J{color:#7b5cd6}
 .a-gx{background:#05060a url(galaxia/portada.jpg?v=1) center 45%/cover}
 .a-nc{background:radial-gradient(90% 70% at 50% 100%,#2b3a66,#070a12);font-size:44px}
 .a-ajz{background:repeating-conic-gradient(#ecd9b9 0 25%,#ae7c50 0 50%) 0 0/28px 28px;font-size:48px;color:#24272d;text-shadow:0 2px 0 #fff,0 4px 8px rgba(0,0,0,.3)}
@@ -124,7 +127,7 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
     <button class="cb" data-c="bingo" data-go="t-bingo"><i style="background:#d9363e" class="ib"><u>7</u><u>37</u></i><b>Bingo y Lotería</b><span>1 juego</span></button>
     <button class="cb" data-c="damas-ajedrez"><i style="background:#7a4f27">♞</i><b>Damas y Ajedrez</b><span>2 juegos</span></button>
     <button class="cb" data-c="tableros"><i style="background:#2c5d8f">🎲</i><b>Tableros</b><span>3 juegos</span></button>
-    <button class="cb" data-c="fichas"><i style="background:#24272d">🀄</i><b>Fichas</b><span>1 juego · 3 pronto</span></button>
+    <button class="cb" data-c="fichas"><i style="background:#24272d">🀄</i><b>Fichas</b><span>2 juegos · 3 pronto</span></button>
     <button class="cb" data-c="losetas"><i style="background:#4f8f3a">🏰</i><b>Losetas</b><span>2 juegos</span></button>
     <button class="cb" data-c="estrategia"><i style="background:#12131c">🪐</i><b>Estrategia</b><span>1 juego</span></button>
   </nav>
@@ -172,8 +175,9 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
   <h2 class="sec">Fichas</h2>
   <div class="grid">
     <a class="tile" href="domino/"><span class="go">Jugar</span><div class="art a-dom"><div class="dmi"><i><b></b><b></b></i><i><b></b><b></b><b></b></i></div></div><b>Dominó</b><span>2 a 4 · doble seis</span></a>
-    <div class="tile soon"><div class="art a-soon"><span>🔢</span></div><b>Rummikub</b><span>Pronto · 2 a 4 jugadores</span></div>
+    <a class="tile" href="rumi/"><span class="go">Jugar</span><div class="art a-rumi"><span class="rt R">7</span><span class="rt A">7</span><span class="rt M">7</span><span class="rt J">☺</span></div><b>Rumi</b><span>2 a 4 jugadores · grupos y escaleras</span></a>
     <div class="tile soon"><div class="art a-soon"><span>🀄</span></div><b>Mahjong</b><span>Pronto · 4 jugadores</span></div>
+    <div class="tile soon"><div class="art a-soon"><span>🀄</span></div><b>Mahjong solitario</b><span>Pronto · 1 jugador</span></div>
     <div class="tile soon"><div class="art a-soon"><span>🔺</span></div><b>Triminó</b><span>Pronto · 2 a 4 jugadores</span></div>
   </div>
   </section>
@@ -194,7 +198,7 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
 <script>
 // a newer menu on the server reloads this one, so a home-screen icon never stays behind
 (() => {
-  const BUILD = "1796142876";
+  const BUILD = "1796144980";
   const check = () => fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
     v = v.trim();
     if (v && BUILD.indexOf("__") !== 0 && v !== BUILD) location.reload();

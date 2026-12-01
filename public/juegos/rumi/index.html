@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rumi · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#2c4a6b">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<script src="../supabase.js"></script>
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#1f5a3e;--felt2:#174a33;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);padding-bottom:190px;
+  background:radial-gradient(ellipse at 50% 20%,#2a7350,var(--felt) 45%,var(--felt2));background-attachment:fixed}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:760px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:rgba(23,74,51,.92);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800}
+.logo{font-weight:800;font-size:20px;letter-spacing:.5px;color:var(--ink);background:var(--gold);padding:5px 12px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap}
+main{max-width:760px;margin:0 auto;padding:8px 10px;display:grid;gap:10px}
+.panel{background:var(--paper);border-radius:20px;box-shadow:0 8px 20px rgba(0,0,0,.25);padding:16px}
+.panel h2{font-size:18px;font-weight:800;margin-bottom:10px}
+.muted{color:#6c6f75;font-size:14px}
+.btn{border:none;border-radius:14px;padding:12px 16px;font:inherit;font-weight:800;font-size:15px;background:#eeefef;color:var(--ink);cursor:pointer;min-height:46px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn.red{background:var(--red);color:#fff}
+.btn.wa{background:#25d366;color:#08331a}
+.btn:disabled{opacity:.35}
+.stack{display:grid;gap:10px}
+.two{display:grid;grid-template-columns:1fr auto;gap:8px}
+input[type=text]{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1.5px solid #d5d6d8;background:#fff;width:100%}
+label.lbl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#6c6f75;margin:4px 0 6px}
+.bar:empty{display:none}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(10,30,20,.65) 30%);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.bar .btn{flex:1;max-width:220px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.score{width:100%;border-collapse:collapse;font-size:13px}
+.score th,.score td{padding:6px 4px;text-align:center;border-bottom:1px solid #eee}
+.score th:first-child,.score td:first-child{text-align:left}
+.score tr.best td{font-weight:800;color:#1f7a2a}
+.log{color:rgba(255,255,255,.75);font-size:12px;text-align:center}
+.plist{display:grid;gap:6px}
+.plist div{background:#f1f1f0;border-radius:10px;padding:9px 12px;font-weight:700;display:flex;justify-content:space-between}
+.help{font-size:13px;color:#4a4d53;line-height:1.5}
+.help li{margin-left:18px}
+.tables{display:grid;gap:8px}
+.btn.tbl{justify-content:space-between;background:#fff4d0;text-align:left}
+.btn.tbl small{font-weight:700;color:#6c6f75;font-size:12px}
+.btn.back2{justify-content:space-between;background:#d9f2e1;text-align:left}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:6px}
+.mrow .del.sure{width:auto;padding:0 10px;background:#fde2e1;color:#a3262f;font-size:13px}
+.mrow .del{border:none;border-radius:14px;width:46px;background:#eeefef;font:inherit;font-weight:800;font-size:16px;color:#6c6f75}
+.btn.back2 small{font-weight:700;color:#2d6a43;font-size:12px}
+.code{display:grid;grid-template-columns:1fr auto;gap:8px}
+.code input{text-transform:uppercase;letter-spacing:2px;font-weight:800}
+.or{text-align:center;color:#6c6f75;font-weight:700;font-size:13px;margin:2px 0}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+header .gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:#1d1f23;border:none;font:inherit;font-size:17px;font-weight:800}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+:root{--felt:#2c4a6b;--felt2:#1f3650}
+html{background:var(--felt2)}
+body{background:radial-gradient(ellipse at 50% 20%,#3a6189,var(--felt) 45%,var(--felt2));background-attachment:fixed}
+header{background:rgba(31,54,80,.92)}
+.opps{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.opp{flex:none;background:rgba(255,255,255,.92);border-radius:14px;padding:7px 10px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700}
+.opp.turn{box-shadow:0 0 0 3px var(--gold)}
+.opp .n{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opp .cnt{color:#4a4d53}.opp .op{font-size:10px;font-weight:800;color:#1f7a2a}
+/* tiles */
+.tl{--t:26px;width:var(--t);height:calc(var(--t)*1.38);border-radius:calc(var(--t)*.16);background:linear-gradient(#fffdf6,#efe6cf);flex:none;position:relative;
+  box-shadow:0 1px 0 #c9bc98,0 2px 3px rgba(0,0,0,.35);display:grid;place-items:center;font-weight:800;font-size:calc(var(--t)*.62);line-height:1;user-select:none;-webkit-tap-highlight-color:transparent}
+.tl::after{content:"";position:absolute;bottom:14%;left:50%;width:calc(var(--t)*.26);height:calc(var(--t)*.26);border-radius:50%;transform:translateX(-50%);border:1.5px solid currentColor;opacity:.35}
+.tl.R{color:#d22f3a}.tl.A{color:#2367b5}.tl.N{color:#1d1f23}.tl.M{color:#df7a0e}
+.tl.J{font-size:calc(var(--t)*.7);color:#7b5cd6}.tl.J::after{display:none}
+.tl.sel{box-shadow:0 0 0 3px var(--gold),0 6px 10px rgba(0,0,0,.4);transform:translateY(-4px)}
+.tl.new{box-shadow:0 0 0 2px #8be29c,0 2px 3px rgba(0,0,0,.35)}
+.tl.lock{opacity:.9}
+.felt{background:rgba(0,0,0,.18);border-radius:18px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;align-items:flex-start;min-height:90px}
+.felt .empty{width:100%;color:rgba(255,255,255,.6);font-size:13px;text-align:center;padding:16px 0}
+.set{display:flex;gap:2px;padding:4px;border-radius:9px;background:rgba(255,255,255,.08);align-items:center}
+.set.bad{background:rgba(210,47,58,.28);box-shadow:0 0 0 2px #ff7b84}
+.set.own{background:rgba(139,226,156,.16)}
+.set .add{border:none;width:calc(var(--t,26px)*.9);height:calc(var(--t,26px)*1.38);border-radius:7px;background:rgba(255,207,63,.25);color:#ffe28a;font:inherit;font-weight:800;font-size:18px;box-shadow:inset 0 0 0 2px var(--gold)}
+.status{color:#fff;text-align:center;font-weight:800;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.status small{display:block;font-weight:600;opacity:.85;font-size:12px;margin-top:2px}
+.mine{background:rgba(255,255,255,.08);border-radius:18px;padding:10px;display:grid;gap:10px}
+.tools{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;font-weight:700;gap:8px}
+.tools button{border:none;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;border-radius:999px;padding:6px 12px}
+.hand{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.hand .tl{--t:clamp(30px,9vw,40px);cursor:pointer;transition:transform .12s}
+.score{width:100%;border-collapse:collapse;font-size:13px}
+.score th,.score td{padding:6px 4px;text-align:center;border-bottom:1px solid #eee}
+.score th:first-child,.score td:first-child{text-align:left}
+.score tr.best td{font-weight:800;color:#1f7a2a}
+.score td.tiles{display:flex;flex-wrap:wrap;gap:2px}.score .tl{--t:16px}
+.log{color:rgba(255,255,255,.75);font-size:12px;text-align:center}
+.plist{display:grid;gap:6px}
+.plist div{background:#f1f1f0;border-radius:10px;padding:9px 12px;font-weight:700;display:flex;justify-content:space-between}
+.help{font-size:13px;color:#4a4d53;line-height:1.5}
+.help li{margin-left:18px}
+.bar{background:linear-gradient(transparent,rgba(15,30,45,.7) 30%)}
+.bar .btn{max-width:180px;padding:12px 10px}
+
+</style>
+<script src="../perfil.js"></script>
+<script src="../maquina.js"></script>
+<script src="../local.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="background:#d22f3a;color:#fff;white-space:nowrap;font-size:17px">RUMI</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('rumi')" style="font-size:19px">?</button>
+  <button class="gear" id="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main id="app"></main>
+<div id="bar" class="bar"></div>
+<div id="toast"></div>
+<script type="module">
+import * as O from "./engine.js";
+/* ---------- against the machine ---------- */
+function applyLocal(s, pi, action, b, rand) {
+  if (action === "start") return O.start(s, pi, rand);
+  if (action === "act") return O.act(s, pi, { action: b.move, sets: b.sets }, rand);
+  const e = new Error("Acción desconocida"); e.user = true; throw e;
+}
+// easy lays one set at a time; medium lays every set it finds and adds single tiles to the table;
+// hard searches for the combination that gets rid of the most tiles and uses its jokers
+function botLocal(s, pi, lv) {
+  if (s.phase !== "playing" || s.stage !== "hand" || s.turn !== pi) return null;
+  const t = O.botPlay(s, pi, lv);
+  return t ? { action: "act", move: "play", sets: t } : { action: "act", move: "draw" };
+}
+function startMachine(lv, st) {
+  cpuLv = lv;
+  local = Local.table({ E: O, apply: applyLocal, bot: botLocal, level: lv, key: "rumi", state: st, opponents: 1, me, pace: 1100, onChange: (v) => show(v) });
+  code = "MAQ";
+  const v = local.call(st ? "view" : "start"); if (v && !v.error) show(v);
+}
+
+const GAME = "rumi";
+const SB_URL = "https://yfjaznujnvkqgdlbnviu.supabase.co";
+const SB_KEY = "sb_publishable_HyGsQ2i78GnWfRDUsW3ByQ_SQ6dCy_S";
+const FN = SB_URL + "/functions/v1/rumi";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); }));
+function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const me = Object.assign({ name: "", pid: null, pkey: null }, load("juegos-yo") || {});
+if (!me.name) { const b = load("bingo-casa-v1"); if (b && b.name) me.name = b.name; }
+if (!me.pid) { me.pid = uid(); me.pkey = uid() + uid(); }
+store("juegos-yo", me);
+(() => { const m = location.hash.match(/anfitrion=[A-Za-z0-9_-]{8,64}/); if (m) $("#back").href = "../#" + m[0]; })();
+
+let toastT;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
+const pill = (t) => ($("#pill").textContent = t);
+let sb = null;
+let local = null, cpuLv = 0;           // a table against the machine, only on this phone
+
+/* ---------- server ---------- */
+async function call(action, extra = {}) {
+  if (local) { const v = local.call(action, extra); if (v && v.error) { toast(v.error); return null; } return v; }
+  try {
+    const r = await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY },
+      body: JSON.stringify(Object.assign({ action, code, player: me.pid, key: me.pkey, name: me.name }, extra)) });
+    const j = await r.json();
+    if (j.error) { toast(j.error); return null; }
+    return j;
+  } catch (e) { toast("Sin conexión"); return null; }
+}
+
+/* ---------- state ---------- */
+let code = null, V = null, lastVersion = -1;
+let busy = false;
+const codeFromHash = () => { const m = location.hash.match(/(?:^#|&)m=([A-Z0-9]{4,10})/); return m ? m[1] : null; };
+const keepHost = () => { const m = location.hash.match(/anfitrion=[A-Za-z0-9_-]{8,64}/); return m ? "&" + m[0] : ""; };
+
+/* ---------- start / lobby ---------- */
+function renderStart() {
+  pill("Fichas");
+  $("#bar").innerHTML = "";
+  $("#app").innerHTML = `<section class="panel stack">
+      <h2>Rumi</h2>
+      <p class="muted">Fichas numeradas del 1 al 13 en cuatro colores, de 2 a 4 jugadores, cada uno en su teléfono. Se juega a 100 puntos.</p>
+      <div><label class="lbl" for="nm">Tu nombre</label><input type="text" id="nm" maxlength="24" placeholder="Ej: Magda" value="${esc(me.name)}"></div>
+      <div id="mine"></div>
+      <div id="open"></div>
+      ${Local.resumeHTML("rumi")}${Maquina.html({ note: "Juegas contra la máquina en este teléfono." })}
+      <button class="btn primary" id="create">Crear mesa nueva</button>
+      <div><label class="lbl" for="cod">¿Tienes el código de una mesa?</label>
+        <div class="code"><input type="text" id="cod" maxlength="10" placeholder="Ej: 3WFVTE" autocapitalize="characters" autocomplete="off"><button class="btn" id="go-cod">Entrar</button></div></div>
+    </section>
+    <section class="panel help"><b>Cómo se juega</b><ul>
+      <li>Cada uno recibe 14 fichas. Arma grupos (el mismo número en 3 o 4 colores distintos) o escaleras (3 o más números seguidos del mismo color).</li>
+      <li>Tu primera bajada debe sumar 30 o más, solo con tus fichas.</li>
+      <li>Después puedes reordenar todo lo que hay en la mesa, siempre que al terminar tu turno todo valga.</li>
+      <li>Si no pones nada, robas una ficha. Quien se queda sin fichas gana los puntos que les quedan a los rivales (el comodín vale 30).</li></ul></section>`;
+  $("#create").onclick = async () => {
+    if (!takeName()) return;
+    const v = await call("create", { game: GAME }); if (!v) return;
+    remember(v.code);
+    code = v.code; location.hash = "m=" + code + keepHost(); show(v); watch();
+  };
+  const goCode = () => {
+    const c = ($("#cod").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!/^[A-Z0-9]{4,10}$/.test(c)) return toast("Escribe el código de la mesa (6 letras o números)");
+    if (!takeName()) return;
+    location.hash = "m=" + c + keepHost();
+  };
+  $("#go-cod").onclick = goCode; $("#cod").onkeydown = (e) => { if (e.key === "Enter") goCode(); };
+  Maquina.bind($("#app"), (lv) => { if (takeName()) startMachine(lv); });
+  Local.bindResume($("#app"), "rumi", (d) => { if (takeName()) startMachine(d.level, d.s); });
+  listMine();
+  listOpen();
+}
+const hide = (id) => store("juegos-ocultas", [id].concat(load("juegos-ocultas") || []).slice(0, 40));
+async function delTable(id) {
+  if (!client()) return false;
+  const { data, error } = await sb.rpc("naipe_delete", { p_id: id, p_player: me.pid, p_key: me.pkey });
+  return !error && data === true;
+}
+/* the tables you are already in come first, so leaving and coming back is one tap */
+async function listMine() {
+  const box = $("#mine");
+  if (!box || !client()) return;
+  const since = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
+  const { data } = await sb.from("naipe_pulse").select("id,host_name,phase,players,updated_at").eq("game", GAME).contains("player_ids", [me.pid]).in("phase", ["lobby", "playing"]).gt("updated_at", since).order("updated_at", { ascending: false }).limit(5);
+  if (!$("#mine")) return;
+  const hidden = load("juegos-ocultas") || [];
+  const rows = (data || []).filter((r) => !hidden.includes(r.id));
+  mineOpen = new Set(rows.map((r) => r.id));
+  box.innerHTML = rows.length ? `<label class="lbl">Tus partidas</label><div class="tables">${rows.map((r) => `
+      <div class="mrow"><button class="btn back2" data-back="${esc(r.id)}"><span>${r.phase === "lobby" ? "Volver a tu mesa" : "Volver a la partida"}${r.host_name && r.host_name !== me.name ? " de " + esc(r.host_name) : ""} · ${esc(r.id)}</span>
+      <small>${r.phase === "lobby" ? "esperando" : "en juego"} · ${r.players} jug.</small></button><button class="del" data-del="${esc(r.id)}" data-ph="${r.phase}" aria-label="Cerrar o quitar esta mesa">✕</button></div>`).join("")}</div>` : "";
+  box.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+    const id = b.dataset.del;
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "¿Seguro?"; b.classList.add("sure"); return; }
+    if (await delTable(id)) toast("Mesa cerrada");
+    else { hide(id); toast("La quitamos de tu lista"); }
+    listMine();
+  });
+  box.querySelectorAll("[data-back]").forEach((b) => b.onclick = () => { location.hash = "m=" + b.dataset.back + keepHost(); });
+  listOpen();
+}
+let mineOpen = new Set();
+const client = () => (sb || (window.supabase && (sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } }))));
+/* tables waiting for players: join one, or create a new one */
+const mine0 = () => load("rumi-mias") || [];
+function remember(c) { store("rumi-mias", [c].concat(mine0().filter((x) => x !== c)).slice(0, 10)); }
+let openT = null;
+async function listOpen() {
+  clearTimeout(openT);
+  const box = $("#open"); if (!box) return;
+  if (!sb && window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+  if (!sb) return;
+  const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const { data } = await sb.from("naipe_pulse").select("id,host_name,players,updated_at").eq("game", GAME).eq("phase", "lobby").gt("updated_at", since).order("updated_at", { ascending: false }).limit(15);
+  if (!$("#open")) return;
+  const hid = load("juegos-ocultas") || [];
+  const rows = (data || []).filter((r) => r.players < O.MAX_PLAYERS && !mineOpen.has(r.id) && !hid.includes(r.id));
+  const mine = mine0();
+  box.innerHTML = rows.length ? `<label class="lbl">Mesas esperando jugadores</label><div class="tables">${rows.map((r) => `
+      <button class="btn tbl" data-join="${esc(r.id)}"><span>${mine.includes(r.id) ? "Volver a tu mesa" : "Unirse a la mesa de " + esc(r.host_name || "alguien")}</span>
+      <small>${r.players} ${r.players === 1 ? "persona" : "personas"}</small></button>`).join("")}</div>
+      <div class="or">o</div>` : "";
+  box.querySelectorAll("[data-join]").forEach((b) => b.onclick = async () => {
+    if (!takeName()) return;
+    code = b.dataset.join;
+    const v = await call("join"); if (!v) { code = null; return listOpen(); }
+    location.hash = "m=" + code + keepHost(); show(v); watch();
+  });
+  openT = setTimeout(listOpen, 4000);
+}
+function takeName() {
+  const v = ($("#nm").value || "").trim().slice(0, 24);
+  if (!v) { $("#nm").focus(); toast("Escribe tu nombre"); return false; }
+  me.name = v; store("juegos-yo", me); return true;
+}
+async function openTable(c) {
+  code = c;
+  const v = await call("view");
+  if (!v) { $("#app").innerHTML = `<section class="panel stack"><h2>No encontré esa mesa</h2><a class="btn primary" href="./">Crear una nueva</a></section>`; return; }
+  if (v.outsider) return renderJoin(v);
+  show(v); watch();
+}
+function renderJoin(v) {
+  pill("Te invitaron");
+  $("#bar").innerHTML = "";
+  if (v.phase !== "lobby") { $("#app").innerHTML = `<section class="panel stack"><h2>Esta mesa ya empezó</h2><p class="muted">Pide que te inviten a la próxima.</p><a class="btn primary" href="./">Crear una mesa</a></section>`; return; }
+  $("#app").innerHTML = `<section class="panel stack"><h2>Te invitaron a jugar Rumi</h2>
+    <p class="muted">En la mesa: ${v.players.map(esc).join(", ")}</p>
+    <div><label class="lbl" for="nm">Tu nombre</label><input type="text" id="nm" maxlength="24" placeholder="Ej: Rodrigo" value="${esc(me.name)}"></div>
+    <button class="btn primary" id="go">Sentarme a la mesa</button></section>`;
+  $("#go").onclick = async () => { if (!takeName()) return; const j = await call("join"); if (j) { show(j); watch(); } };
+}
+
+/* ---------- live updates: a tiny public version number says when to ask for a fresh view ---------- */
+let watching = false;
+function watch() {
+  if (watching) return; watching = true;
+  if (window.supabase) {
+    if (!sb) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+    sb.channel("rumi-" + code).on("postgres_changes", { event: "*", schema: "public", table: "naipe_pulse", filter: "id=eq." + code }, () => poll()).subscribe();
+  }
+  setInterval(() => { if (!document.hidden) poll(); }, 1500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+}
+async function poll() {
+  if (busy || !sb) return;
+  const { data } = await sb.from("naipe_pulse").select("version").eq("id", code).maybeSingle();
+  if (data && data.version !== lastVersion) { const v = await call("view"); if (v && !v.outsider) show(v); }
+}
+
+/* ---------- render ---------- */
+function show(v) {
+  if (code && !local && (!V || V.code !== v.code)) remember(code);
+  const was = V;
+  V = v; lastVersion = v.version;
+  if (V.phase === "lobby") return renderLobby();
+  renderTable(was);
+}
+function renderLobby() {
+  const isHost = V.players[V.me].host;
+  pill(local ? "🤖 " + Maquina.label(cpuLv) : "Mesa " + code);
+  $("#app").innerHTML = `<section class="panel stack"><h2>Mesa ${code}</h2>
+      <div class="plist">${V.players.map((p, i) => `<div><span>${esc(p.name)}${i === V.me ? " (tú)" : ""}</span><span class="muted">${p.host ? "creó la mesa" : ""}</span></div>`).join("")}</div>
+      <p class="muted">${V.players.length < 2 ? "Invita al menos a una persona." : isHost ? "Cuando estén todos, empieza." : "Esperando que " + esc(V.players.find((p) => p.host).name) + " empiece."}</p>
+      <div class="two"><button class="btn primary" id="copy">🔗 Copiar link</button><a class="btn wa" target="_blank" rel="noopener" href="${waLink()}">WhatsApp</a></div>
+      ${isHost ? `<button class="btn" id="del" style="background:none;color:#a3262f;min-height:36px">Borrar esta mesa</button>` : ""}
+    </section>`;
+  const dl = $("#del");
+  if (dl) dl.onclick = async () => {
+    if (dl.dataset.sure !== "1") { dl.dataset.sure = "1"; dl.textContent = "¿Seguro? Toca otra vez para borrarla"; return; }
+    if (await delTable(code)) { location.href = "./" + (keepHost() ? "#" + keepHost().slice(1) : ""); } else toast("No se pudo borrar");
+  };
+  $("#copy").onclick = copyLink;
+  $("#bar").innerHTML = "";
+  // the start button sits in the table card, right under the invite buttons
+  if (isHost) $("#app .two").insertAdjacentHTML("afterend", `<button class="btn gold" id="start" ${V.players.length < 2 ? "disabled" : ""}>Empezar partida (${V.players.length})</button>`);
+  const s = $("#start"); if (s) s.onclick = () => act("start");
+}
+/* ---------- the table: during your turn you work on a draft of the whole table ---------- */
+let selTile = null;                         // kept for the shared act() helper
+let draft = null;                           // { turnKey, table: [[ids]], hand: [ids], start: Set(my tiles at turn start) }
+let sel = new Set();                        // tiles picked up (from the hand or the table)
+let sortBy = load("rumi-orden") || "color";
+const CN = { R: "rojo", A: "azul", N: "negro", M: "naranja" };
+const tileHTML = (t, cls = "") => O.isJoker(t) ? `<span class="tl J ${cls}" data-t="${t}">☺</span>` : `<span class="tl ${O.color(t)} ${cls}" data-t="${t}">${O.num(t)}</span>`;
+const sortHand = (h) => h.slice().sort(sortBy === "color"
+  ? (a, b) => (O.isJoker(a) - O.isJoker(b)) || O.COLORS.indexOf(O.color(a)) - O.COLORS.indexOf(O.color(b)) || O.num(a) - O.num(b)
+  : (a, b) => (O.isJoker(a) - O.isJoker(b)) || O.num(a) - O.num(b) || O.COLORS.indexOf(O.color(a)) - O.COLORS.indexOf(O.color(b)));
+// a set as it reads best: in order when it is valid, sorted when it is not yet
+const shown = (set) => { const a = O.arrange(set); return a ? a.tiles : sortHand(set); };
+function freshDraft() {
+  const me = V.players[V.me];
+  return { turnKey: V.version, table: V.table.map((x) => x.slice()), hand: (me.hand || []).slice(), start: new Set(me.hand || []) };
+}
+const changed = () => draft && draft.hand.length !== draft.start.size;
+const opened = () => V.players[V.me].opened;
+// which table tiles you may pick up: after your opening, any; before it, only the ones you put down this turn
+const canPick = (t) => opened() || draft.start.has(t);
+function openingValue() {
+  if (!draft) return 0;
+  return draft.table.filter((x) => x.every((t) => draft.start.has(t))).reduce((a, x) => { const r = O.arrange(x); return a + (r ? r.value : 0); }, 0);
+}
+function takeOut(ids) {
+  for (const t of ids) {
+    const h = draft.hand.indexOf(t); if (h >= 0) { draft.hand.splice(h, 1); continue; }
+    for (const x of draft.table) { const i = x.indexOf(t); if (i >= 0) { x.splice(i, 1); break; } }
+  }
+  draft.table = draft.table.filter((x) => x.length);
+}
+function moveTo(k) {
+  const ids = [...sel]; takeOut(ids);
+  const target = k === "new" ? (draft.table.push([]), draft.table[draft.table.length - 1]) : draft.table[k];
+  target.push(...ids);
+  const a = O.arrange(target); if (a) target.splice(0, target.length, ...a.tiles);
+  draft.table = draft.table.filter((x) => x.length);
+  sel.clear(); renderTable();
+}
+function backToHand() {
+  const ids = [...sel];
+  if (ids.some((t) => !draft.start.has(t))) return toast("Las fichas de la mesa no pueden volver a tu mano");
+  takeOut(ids); draft.hand.push(...ids.filter((t) => !draft.hand.includes(t))); sel.clear(); renderTable();
+}
+
+function renderTable() {
+  const me = V.players[V.me], hand = V.stage === "hand", myTurn = V.phase === "playing" && hand && V.turn === V.me;
+  if (window.Perfil) Perfil.turn(myTurn);
+  pill(local ? "🤖 " + Maquina.label(cpuLv) : "Mesa " + code);
+  if (!myTurn) { draft = null; sel.clear(); }
+  else if (!draft || draft.turnKey !== V.version) { draft = freshDraft(); sel.clear(); }
+  const table = draft ? draft.table : V.table, myHand = draft ? draft.hand : me.hand || [];
+  const lastNew = new Set((V.last && V.last.tiles) || []);
+  const opps = V.players.map((p, i) => ({ p, i })).filter((x) => x.i !== V.me);
+  let status = "";
+  if (V.phase === "finished") status = `🏆 ${V.winner === V.me ? "¡Ganaste la partida!" : "Ganó " + esc(V.players[V.winner].name)}`;
+  else if (V.stage === "result") status = V.log[0] || "Fin de la mano";
+  else if (!myTurn) status = `Turno de ${esc(V.players[V.turn].name)}`;
+  else if (sel.size) status = `Elegiste ${sel.size} ${sel.size === 1 ? "ficha" : "fichas"}: toca ＋ en un grupo o “Nuevo grupo”`;
+  else if (!opened()) status = changed() ? `Tu primera bajada: llevas ${openingValue()} de ${O.OPENING}` : `Tu primera bajada debe sumar ${O.OPENING} o más`;
+  else status = changed() ? "Cuando todo valga, toca Listo" : "Tu turno: toca fichas para moverlas";
+  const lastTxt = V.last && hand && !myTurn ? (V.last.drew ? `${esc(V.players[V.last.by].name)} robó` : V.last.passed ? `${esc(V.players[V.last.by].name)} pasó` : "") : "";
+  const bad = table.map((x) => !O.valid(x));
+  $("#app").innerHTML = `
+    <div class="opps">${opps.map(({ p, i }) => `<div class="opp ${V.turn === i && hand ? "turn" : ""}"><span class="n">${esc(p.name)}</span>
+      <span class="cnt">▮ ${p.count}</span>${p.opened ? "" : `<span class="op">sin abrir</span>`}<span class="muted">${p.score} pts</span></div>`).join("")}</div>
+    <div class="felt" id="felt">${table.length ? table.map((x, k) => `<div class="set ${bad[k] ? "bad" : ""} ${draft && x.some((t) => draft.start.has(t)) ? "own" : ""}" data-k="${k}">
+        ${shown(x).map((t) => tileHTML(t, (sel.has(t) ? "sel" : "") + (!draft && lastNew.has(t) ? " new" : ""))).join("")}
+        ${myTurn && sel.size ? `<button class="add" data-to="${k}" aria-label="Agregar aquí">＋</button>` : ""}</div>`).join("")
+      : `<span class="empty">${hand ? "La mesa está vacía" : ""}</span>`}</div>
+    <div class="status">${status}${lastTxt ? `<small>${lastTxt}</small>` : ""}</div>
+    ${V.stage === "result" || V.phase === "finished" ? resultHTML() : ""}
+    <div class="mine">
+      <div class="tools"><span>Tus fichas · ${me.score} pts · a ${O.TARGET}</span><button id="sort">Ordenar por ${sortBy === "color" ? "número" : "color"}</button></div>
+      <div class="hand" id="hand">${sortHand(myHand).map((t) => tileHTML(t, sel.has(t) ? "sel" : "")).join("")}</div>
+    </div>
+    <div class="log">Mano ${V.round + 1} · Pozo ${V.pool} · ${(V.log || []).slice(0, 2).map(esc).join(" · ")}</div>`;
+  $("#sort").onclick = () => { sortBy = sortBy === "color" ? "numero" : "color"; store("rumi-orden", sortBy); renderTable(); };
+  const pick = (t, fromTable) => {
+    if (!myTurn) return toast(hand ? "No es tu turno" : "La mano terminó");
+    if (fromTable && !canPick(t)) return toast(`Primero abre con ${O.OPENING} puntos; recién ahí puedes mover la mesa`);
+    sel.has(t) ? sel.delete(t) : sel.add(t); renderTable();
+  };
+  $("#hand").querySelectorAll("[data-t]").forEach((el) => (el.onclick = () => pick(el.dataset.t, false)));
+  $("#felt").querySelectorAll(".set [data-t]").forEach((el) => (el.onclick = () => pick(el.dataset.t, true)));
+  $("#felt").querySelectorAll("[data-to]").forEach((el) => (el.onclick = () => moveTo(+el.dataset.to)));
+  renderBar(myTurn, bad);
+}
+function resultHTML() {
+  const R = V.result; if (!R) return "";
+  const rows = V.players.map((p, i) => `<tr class="${R.winner === i ? "best" : ""}"><td>${esc(p.name)}${i === V.me ? " (tú)" : ""}</td>
+    <td class="tiles">${R.hands[i].map((t) => tileHTML(t)).join("") || "—"}</td><td>${R.vals[i]}</td><td><b>${p.score}</b></td></tr>`).join("");
+  return `<section class="panel"><h2>${R.blocked ? "Se acabó el pozo" : "¡Rumi!"}${R.winner !== null ? ` · +${R.gain}` : ""}</h2>
+    <table class="score"><tr><th>Jugador</th><th>Le quedó</th><th>Vale</th><th>Total</th></tr>${rows}</table>
+    <p class="muted" style="margin-top:8px">${R.blocked ? "Nadie podía jugar: gana quien tiene menos puntos en la mano." : "Quien se queda sin fichas gana los puntos que les quedan a los rivales."} El comodín vale 30. Se juega a ${O.TARGET}.</p></section>`;
+}
+function renderBar(myTurn, bad) {
+  const bar = $("#bar");
+  if (V.phase === "finished") { bar.innerHTML = V.players[V.me].host ? `<button class="btn gold" id="nx">Nueva partida</button>` : ""; const n = $("#nx"); if (n) n.onclick = () => act("act", { move: "next" }); return; }
+  if (V.stage === "result") { bar.innerHTML = `<button class="btn gold" id="nx">Siguiente mano</button>`; $("#nx").onclick = () => act("act", { move: "next" }); return; }
+  if (!myTurn) { bar.innerHTML = ""; return; }
+  const b = [];
+  if (sel.size) {
+    b.push(`<button class="btn gold" id="b-new">Nuevo grupo</button>`);
+    if ([...sel].every((t) => draft.start.has(t)) && [...sel].some((t) => !draft.hand.includes(t))) b.push(`<button class="btn" id="b-hand">A la mano</button>`);
+    b.push(`<button class="btn" id="b-none">Soltar</button>`);
+  } else if (changed() || V.table.flat().join() !== draft.table.flat().join()) {
+    b.push(`<button class="btn" id="b-undo">Deshacer</button>`);
+    b.push(`<button class="btn gold" id="b-ok" ${bad.some(Boolean) || !changed() ? "disabled" : ""}>Listo</button>`);
+  } else b.push(`<button class="btn gold" id="b-draw">${V.pool ? `Robar (${V.pool})` : "Pasar"}</button>`);
+  bar.innerHTML = b.join("");
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on("#b-new", () => moveTo("new"));
+  on("#b-hand", backToHand);
+  on("#b-none", () => { sel.clear(); renderTable(); });
+  on("#b-undo", () => { draft = freshDraft(); sel.clear(); renderTable(); });
+  on("#b-ok", async () => {
+    if (!opened() && openingValue() < O.OPENING) return toast(`Tu primera bajada debe sumar ${O.OPENING} o más (llevas ${openingValue()})`);
+    const ok = await act("act", { move: "play", sets: draft.table });
+    if (ok) draft = null;
+  });
+  on("#b-draw", () => act("act", { move: "draw" }));
+}
+
+async function act(action, extra) {
+  if (busy) return false;
+  busy = true;
+  const v = await call(action, extra);
+  busy = false;
+  if (!v) return false;
+  selTile = null;
+  show(v);
+  return true;
+}
+
+/* ---------- invitations ---------- */
+const playLink = () => location.origin + location.pathname + "#m=" + code;
+const inviteText = () => "¿Jugamos Rumi? Entra aquí: " + playLink();
+const waLink = () => "https://wa.me/?text=" + encodeURIComponent(inviteText());
+async function copyLink() {
+  try { await navigator.clipboard.writeText(inviteText()); return toast("Link copiado; pégalo en WhatsApp"); } catch (e) {}
+  try { const ta = document.createElement("textarea"); ta.value = inviteText(); document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Link copiado"); }
+  catch (e) { toast("No se pudo copiar; usa WhatsApp"); }
+}
+
+/* ---------- boot ---------- */
+const c0 = codeFromHash();
+if (c0) openTable(c0); else renderStart();
+window.addEventListener("hashchange", () => { const c = codeFromHash(); if (c !== code) location.reload(); });
+</script>
+</body>
+</html>

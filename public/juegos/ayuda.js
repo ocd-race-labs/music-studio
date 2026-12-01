@@ -200,6 +200,18 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    rumi: { name: "Rumi", pages: [
+      { t: "Arma grupos y escaleras", rows: [
+        [chip("7 7 7"), "Grupo: el mismo número en 3 o 4 colores distintos."],
+        [chip("4 5 6"), "Escalera: 3 o más números seguidos del mismo color."],
+        [big("☺"), "El comodín reemplaza cualquier ficha; si te queda en la mano, vale 30."],
+        [big("30"), "Tu primera bajada debe sumar 30 o más, solo con tus fichas."]] },
+      { t: "Tu turno", rows: [
+        [big("👆"), "Toca fichas de tu mano (o de la mesa, después de abrir) y luego ＋ en un grupo, o Nuevo grupo."],
+        [big("✓"), "Cuando todo en la mesa valga, toca Listo. Los grupos en rojo todavía no valen."],
+        [big("🂠"), "Si no pones nada, roba una ficha."],
+        [big("🏆"), "Quien se queda sin fichas gana los puntos que les quedan a los rivales. Se juega a 100."]] },
+    ] },
     galaxia: { name: "Galaxia", pages: [
       { t: "Tu base en Aurora", rows: [
         [big("🛸"), "El Arca aterrizó y es tu cuartel. Toca una máquina para elegirla y toca el suelo para mandarla."],
