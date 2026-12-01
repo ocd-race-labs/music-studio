@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Triminó · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#5a3b6e">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<script src="../supabase.js"></script>
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#1f5a3e;--felt2:#174a33;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);padding-bottom:190px;
+  background:radial-gradient(ellipse at 50% 20%,#2a7350,var(--felt) 45%,var(--felt2));background-attachment:fixed}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:760px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:rgba(23,74,51,.92);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800}
+.logo{font-weight:800;font-size:20px;letter-spacing:.5px;color:var(--ink);background:var(--gold);padding:5px 12px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap}
+main{max-width:760px;margin:0 auto;padding:8px 10px;display:grid;gap:10px}
+.panel{background:var(--paper);border-radius:20px;box-shadow:0 8px 20px rgba(0,0,0,.25);padding:16px}
+.panel h2{font-size:18px;font-weight:800;margin-bottom:10px}
+.muted{color:#6c6f75;font-size:14px}
+.btn{border:none;border-radius:14px;padding:12px 16px;font:inherit;font-weight:800;font-size:15px;background:#eeefef;color:var(--ink);cursor:pointer;min-height:46px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn.red{background:var(--red);color:#fff}
+.btn.wa{background:#25d366;color:#08331a}
+.btn:disabled{opacity:.35}
+.stack{display:grid;gap:10px}
+.two{display:grid;grid-template-columns:1fr auto;gap:8px}
+input[type=text]{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1.5px solid #d5d6d8;background:#fff;width:100%}
+label.lbl{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:#6c6f75;margin:4px 0 6px}
+.bar:empty{display:none}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(10,30,20,.65) 30%);display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.bar .btn{flex:1;max-width:220px;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.score{width:100%;border-collapse:collapse;font-size:13px}
+.score th,.score td{padding:6px 4px;text-align:center;border-bottom:1px solid #eee}
+.score th:first-child,.score td:first-child{text-align:left}
+.score tr.best td{font-weight:800;color:#1f7a2a}
+.log{color:rgba(255,255,255,.75);font-size:12px;text-align:center}
+.plist{display:grid;gap:6px}
+.plist div{background:#f1f1f0;border-radius:10px;padding:9px 12px;font-weight:700;display:flex;justify-content:space-between}
+.help{font-size:13px;color:#4a4d53;line-height:1.5}
+.help li{margin-left:18px}
+.tables{display:grid;gap:8px}
+.btn.tbl{justify-content:space-between;background:#fff4d0;text-align:left}
+.btn.tbl small{font-weight:700;color:#6c6f75;font-size:12px}
+.btn.back2{justify-content:space-between;background:#d9f2e1;text-align:left}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:6px}
+.mrow .del.sure{width:auto;padding:0 10px;background:#fde2e1;color:#a3262f;font-size:13px}
+.mrow .del{border:none;border-radius:14px;width:46px;background:#eeefef;font:inherit;font-weight:800;font-size:16px;color:#6c6f75}
+.btn.back2 small{font-weight:700;color:#2d6a43;font-size:12px}
+.code{display:grid;grid-template-columns:1fr auto;gap:8px}
+.code input{text-transform:uppercase;letter-spacing:2px;font-weight:800}
+.or{text-align:center;color:#6c6f75;font-weight:700;font-size:13px;margin:2px 0}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+header .gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:#1d1f23;border:none;font:inherit;font-size:17px;font-weight:800}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+:root{--felt:#5a3b6e;--felt2:#3f2850}
+html{background:var(--felt2)}
+body{background:radial-gradient(ellipse at 50% 20%,#7a5490,var(--felt) 45%,var(--felt2));background-attachment:fixed}
+header{background:rgba(63,40,80,.92)}
+.opps{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.opp{flex:none;background:rgba(255,255,255,.92);border-radius:14px;padding:7px 10px;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700}
+.opp.turn{box-shadow:0 0 0 3px var(--gold)}
+.opp .n{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opp .cnt{color:#4a4d53}
+.board{background:rgba(0,0,0,.2);border-radius:18px;padding:6px;overflow:auto;touch-action:pan-x pan-y;max-height:52vh}
+.board svg{display:block;margin:0 auto}
+.board .cell{cursor:pointer}
+.status{color:#fff;text-align:center;font-weight:800;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.status small{display:block;font-weight:600;opacity:.85;font-size:12px;margin-top:2px}
+.mine{background:rgba(255,255,255,.08);border-radius:18px;padding:10px;display:grid;gap:10px}
+.tools{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;font-weight:700;gap:8px}
+.hand{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.hand svg{cursor:pointer;transition:transform .12s;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.hand svg.sel{transform:translateY(-6px);filter:drop-shadow(0 0 4px var(--gold)) drop-shadow(0 0 2px var(--gold))}
+.hand svg.off{opacity:.45}
+.score{width:100%;border-collapse:collapse;font-size:13px}
+.score th,.score td{padding:6px 4px;text-align:center;border-bottom:1px solid #eee}
+.score th:first-child,.score td:first-child{text-align:left}
+.score tr.best td{font-weight:800;color:#1f7a2a}
+.log{color:rgba(255,255,255,.75);font-size:12px;text-align:center}
+.plist{display:grid;gap:6px}
+.plist div{background:#f1f1f0;border-radius:10px;padding:9px 12px;font-weight:700;display:flex;justify-content:space-between}
+.help{font-size:13px;color:#4a4d53;line-height:1.5}
+.help li{margin-left:18px}
+.bar{background:linear-gradient(transparent,rgba(40,25,50,.7) 30%)}
+.bar .btn{max-width:180px;padding:12px 10px}
+</style>
+<script src="../perfil.js"></script>
+<script src="../maquina.js"></script>
+<script src="../local.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="background:#7b5cd6;color:#fff;white-space:nowrap;font-size:14px">TRIMINÓ</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('trimino')" style="font-size:19px">?</button>
+  <button class="gear" id="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main id="app"></main>
+<div id="bar" class="bar"></div>
+<div id="toast"></div>
+<script type="module">
+import * as O from "./engine.js";
+/* ---------- against the machine ---------- */
+function applyLocal(s, pi, action, b, rand) {
+  if (action === "start") return O.start(s, pi, rand);
+  if (action === "act") return O.act(s, pi, { action: b.move, tile: b.tile, r: b.r, c: b.c, rot: b.rot }, rand);
+  const e = new Error("Acción desconocida"); e.user = true; throw e;
+}
+// easy usually lays its smallest tile; medium the one that scores most; hard also avoids leaving the next
+// player an easy hexagon or a big answer
+function botLocal(s, pi, lv) {
+  if (s.phase !== "playing" || s.stage !== "hand" || s.turn !== pi) return null;
+  const m = O.botMove(s, pi, lv);
+  return { ...m, move: m.action, action: "act" };
+}
+function startMachine(lv, st) {
+  cpuLv = lv;
+  local = Local.table({ E: O, apply: applyLocal, bot: botLocal, level: lv, key: "trimino", state: st, opponents: 1, me, pace: 1100, onChange: (v) => show(v) });
+  code = "MAQ";
+  const v = local.call(st ? "view" : "start"); if (v && !v.error) show(v);
+}
+
+const GAME = "trimino";
+const SB_URL = "https://yfjaznujnvkqgdlbnviu.supabase.co";
+const SB_KEY = "sb_publishable_HyGsQ2i78GnWfRDUsW3ByQ_SQ6dCy_S";
+const FN = SB_URL + "/functions/v1/trimino";
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); }));
+function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const me = Object.assign({ name: "", pid: null, pkey: null }, load("juegos-yo") || {});
+if (!me.name) { const b = load("bingo-casa-v1"); if (b && b.name) me.name = b.name; }
+if (!me.pid) { me.pid = uid(); me.pkey = uid() + uid(); }
+store("juegos-yo", me);
+(() => { const m = location.hash.match(/anfitrion=[A-Za-z0-9_-]{8,64}/); if (m) $("#back").href = "../#" + m[0]; })();
+
+let toastT;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400); }
+const pill = (t) => ($("#pill").textContent = t);
+let sb = null;
+let local = null, cpuLv = 0;           // a table against the machine, only on this phone
+
+/* ---------- server ---------- */
+async function call(action, extra = {}) {
+  if (local) { const v = local.call(action, extra); if (v && v.error) { toast(v.error); return null; } return v; }
+  try {
+    const r = await fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: SB_KEY },
+      body: JSON.stringify(Object.assign({ action, code, player: me.pid, key: me.pkey, name: me.name }, extra)) });
+    const j = await r.json();
+    if (j.error) { toast(j.error); return null; }
+    return j;
+  } catch (e) { toast("Sin conexión"); return null; }
+}
+
+/* ---------- state ---------- */
+let code = null, V = null, lastVersion = -1;
+let busy = false;
+const codeFromHash = () => { const m = location.hash.match(/(?:^#|&)m=([A-Z0-9]{4,10})/); return m ? m[1] : null; };
+const keepHost = () => { const m = location.hash.match(/anfitrion=[A-Za-z0-9_-]{8,64}/); return m ? "&" + m[0] : ""; };
+
+/* ---------- start / lobby ---------- */
+function renderStart() {
+  pill("Fichas");
+  $("#bar").innerHTML = "";
+  $("#app").innerHTML = `<section class="panel stack">
+      <h2>Triminó</h2>
+      <p class="muted">Dominó de fichas triangulares, con números del 0 al 5 en cada esquina. De 2 a 4 jugadores, cada uno en su teléfono. Se juega a 300 puntos.</p>
+      <div><label class="lbl" for="nm">Tu nombre</label><input type="text" id="nm" maxlength="24" placeholder="Ej: Magda" value="${esc(me.name)}"></div>
+      <div id="mine"></div>
+      <div id="open"></div>
+      ${Local.resumeHTML("trimino")}${Maquina.html({ note: "Juegas contra la máquina en este teléfono." })}
+      <button class="btn primary" id="create">Crear mesa nueva</button>
+      <div><label class="lbl" for="cod">¿Tienes el código de una mesa?</label>
+        <div class="code"><input type="text" id="cod" maxlength="10" placeholder="Ej: 3WFVTE" autocapitalize="characters" autocomplete="off"><button class="btn" id="go-cod">Entrar</button></div></div>
+    </section>
+    <section class="panel help"><b>Cómo se juega</b><ul>
+      <li>Con 2 jugadores cada uno recibe 9 fichas; con 3 o 4, recibe 7. Abre el triple más alto.</li>
+      <li>Cada ficha se pone junto a otra compartiendo un lado completo, y cada esquina que toca debe tener el mismo número.</li>
+      <li>Sumas los tres números de la ficha que pones. Cerrar un hexágono (seis fichas alrededor de un punto) da 50 más.</li>
+      <li>Si ninguna calza, robas (−5, hasta 3 veces) y si sigue sin calzar, pasas (−10). Quien se queda sin fichas gana 25 más lo que les quedó a los rivales.</li></ul></section>`;
+  $("#create").onclick = async () => {
+    if (!takeName()) return;
+    const v = await call("create", { game: GAME }); if (!v) return;
+    remember(v.code);
+    code = v.code; location.hash = "m=" + code + keepHost(); show(v); watch();
+  };
+  const goCode = () => {
+    const c = ($("#cod").value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!/^[A-Z0-9]{4,10}$/.test(c)) return toast("Escribe el código de la mesa (6 letras o números)");
+    if (!takeName()) return;
+    location.hash = "m=" + c + keepHost();
+  };
+  $("#go-cod").onclick = goCode; $("#cod").onkeydown = (e) => { if (e.key === "Enter") goCode(); };
+  Maquina.bind($("#app"), (lv) => { if (takeName()) startMachine(lv); });
+  Local.bindResume($("#app"), "trimino", (d) => { if (takeName()) startMachine(d.level, d.s); });
+  listMine();
+  listOpen();
+}
+const hide = (id) => store("juegos-ocultas", [id].concat(load("juegos-ocultas") || []).slice(0, 40));
+async function delTable(id) {
+  if (!client()) return false;
+  const { data, error } = await sb.rpc("naipe_delete", { p_id: id, p_player: me.pid, p_key: me.pkey });
+  return !error && data === true;
+}
+/* the tables you are already in come first, so leaving and coming back is one tap */
+async function listMine() {
+  const box = $("#mine");
+  if (!box || !client()) return;
+  const since = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
+  const { data } = await sb.from("naipe_pulse").select("id,host_name,phase,players,updated_at").eq("game", GAME).contains("player_ids", [me.pid]).in("phase", ["lobby", "playing"]).gt("updated_at", since).order("updated_at", { ascending: false }).limit(5);
+  if (!$("#mine")) return;
+  const hidden = load("juegos-ocultas") || [];
+  const rows = (data || []).filter((r) => !hidden.includes(r.id));
+  mineOpen = new Set(rows.map((r) => r.id));
+  box.innerHTML = rows.length ? `<label class="lbl">Tus partidas</label><div class="tables">${rows.map((r) => `
+      <div class="mrow"><button class="btn back2" data-back="${esc(r.id)}"><span>${r.phase === "lobby" ? "Volver a tu mesa" : "Volver a la partida"}${r.host_name && r.host_name !== me.name ? " de " + esc(r.host_name) : ""} · ${esc(r.id)}</span>
+      <small>${r.phase === "lobby" ? "esperando" : "en juego"} · ${r.players} jug.</small></button><button class="del" data-del="${esc(r.id)}" data-ph="${r.phase}" aria-label="Cerrar o quitar esta mesa">✕</button></div>`).join("")}</div>` : "";
+  box.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => {
+    const id = b.dataset.del;
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "¿Seguro?"; b.classList.add("sure"); return; }
+    if (await delTable(id)) toast("Mesa cerrada");
+    else { hide(id); toast("La quitamos de tu lista"); }
+    listMine();
+  });
+  box.querySelectorAll("[data-back]").forEach((b) => b.onclick = () => { location.hash = "m=" + b.dataset.back + keepHost(); });
+  listOpen();
+}
+let mineOpen = new Set();
+const client = () => (sb || (window.supabase && (sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } }))));
+/* tables waiting for players: join one, or create a new one */
+const mine0 = () => load("trimino-mias") || [];
+function remember(c) { store("trimino-mias", [c].concat(mine0().filter((x) => x !== c)).slice(0, 10)); }
+let openT = null;
+async function listOpen() {
+  clearTimeout(openT);
+  const box = $("#open"); if (!box) return;
+  if (!sb && window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+  if (!sb) return;
+  const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const { data } = await sb.from("naipe_pulse").select("id,host_name,players,updated_at").eq("game", GAME).eq("phase", "lobby").gt("updated_at", since).order("updated_at", { ascending: false }).limit(15);
+  if (!$("#open")) return;
+  const hid = load("juegos-ocultas") || [];
+  const rows = (data || []).filter((r) => r.players < O.MAX_PLAYERS && !mineOpen.has(r.id) && !hid.includes(r.id));
+  const mine = mine0();
+  box.innerHTML = rows.length ? `<label class="lbl">Mesas esperando jugadores</label><div class="tables">${rows.map((r) => `
+      <button class="btn tbl" data-join="${esc(r.id)}"><span>${mine.includes(r.id) ? "Volver a tu mesa" : "Unirse a la mesa de " + esc(r.host_name || "alguien")}</span>
+      <small>${r.players} ${r.players === 1 ? "persona" : "personas"}</small></button>`).join("")}</div>
+      <div class="or">o</div>` : "";
+  box.querySelectorAll("[data-join]").forEach((b) => b.onclick = async () => {
+    if (!takeName()) return;
+    code = b.dataset.join;
+    const v = await call("join"); if (!v) { code = null; return listOpen(); }
+    location.hash = "m=" + code + keepHost(); show(v); watch();
+  });
+  openT = setTimeout(listOpen, 4000);
+}
+function takeName() {
+  const v = ($("#nm").value || "").trim().slice(0, 24);
+  if (!v) { $("#nm").focus(); toast("Escribe tu nombre"); return false; }
+  me.name = v; store("juegos-yo", me); return true;
+}
+async function openTable(c) {
+  code = c;
+  const v = await call("view");
+  if (!v) { $("#app").innerHTML = `<section class="panel stack"><h2>No encontré esa mesa</h2><a class="btn primary" href="./">Crear una nueva</a></section>`; return; }
+  if (v.outsider) return renderJoin(v);
+  show(v); watch();
+}
+function renderJoin(v) {
+  pill("Te invitaron");
+  $("#bar").innerHTML = "";
+  if (v.phase !== "lobby") { $("#app").innerHTML = `<section class="panel stack"><h2>Esta mesa ya empezó</h2><p class="muted">Pide que te inviten a la próxima.</p><a class="btn primary" href="./">Crear una mesa</a></section>`; return; }
+  $("#app").innerHTML = `<section class="panel stack"><h2>Te invitaron a jugar Triminó</h2>
+    <p class="muted">En la mesa: ${v.players.map(esc).join(", ")}</p>
+    <div><label class="lbl" for="nm">Tu nombre</label><input type="text" id="nm" maxlength="24" placeholder="Ej: Rodrigo" value="${esc(me.name)}"></div>
+    <button class="btn primary" id="go">Sentarme a la mesa</button></section>`;
+  $("#go").onclick = async () => { if (!takeName()) return; const j = await call("join"); if (j) { show(j); watch(); } };
+}
+
+/* ---------- live updates: a tiny public version number says when to ask for a fresh view ---------- */
+let watching = false;
+function watch() {
+  if (watching) return; watching = true;
+  if (window.supabase) {
+    if (!sb) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } });
+    sb.channel("trimino-" + code).on("postgres_changes", { event: "*", schema: "public", table: "naipe_pulse", filter: "id=eq." + code }, () => poll()).subscribe();
+  }
+  setInterval(() => { if (!document.hidden) poll(); }, 1500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+}
+async function poll() {
+  if (busy || !sb) return;
+  const { data } = await sb.from("naipe_pulse").select("version").eq("id", code).maybeSingle();
+  if (data && data.version !== lastVersion) { const v = await call("view"); if (v && !v.outsider) show(v); }
+}
+
+/* ---------- render ---------- */
+function show(v) {
+  if (code && !local && (!V || V.code !== v.code)) remember(code);
+  const was = V;
+  V = v; lastVersion = v.version;
+  if (V.phase === "lobby") return renderLobby();
+  renderTable(was);
+}
+function renderLobby() {
+  const isHost = V.players[V.me].host;
+  pill(local ? "🤖 " + Maquina.label(cpuLv) : "Mesa " + code);
+  $("#app").innerHTML = `<section class="panel stack"><h2>Mesa ${code}</h2>
+      <div class="plist">${V.players.map((p, i) => `<div><span>${esc(p.name)}${i === V.me ? " (tú)" : ""}</span><span class="muted">${p.host ? "creó la mesa" : ""}</span></div>`).join("")}</div>
+      <p class="muted">${V.players.length < 2 ? "Invita al menos a una persona." : isHost ? "Cuando estén todos, empieza." : "Esperando que " + esc(V.players.find((p) => p.host).name) + " empiece."}</p>
+      <div class="two"><button class="btn primary" id="copy">🔗 Copiar link</button><a class="btn wa" target="_blank" rel="noopener" href="${waLink()}">WhatsApp</a></div>
+      ${isHost ? `<button class="btn" id="del" style="background:none;color:#a3262f;min-height:36px">Borrar esta mesa</button>` : ""}
+    </section>`;
+  const dl = $("#del");
+  if (dl) dl.onclick = async () => {
+    if (dl.dataset.sure !== "1") { dl.dataset.sure = "1"; dl.textContent = "¿Seguro? Toca otra vez para borrarla"; return; }
+    if (await delTable(code)) { location.href = "./" + (keepHost() ? "#" + keepHost().slice(1) : ""); } else toast("No se pudo borrar");
+  };
+  $("#copy").onclick = copyLink;
+  $("#bar").innerHTML = "";
+  // the start button sits in the table card, right under the invite buttons
+  if (isHost) $("#app .two").insertAdjacentHTML("afterend", `<button class="btn gold" id="start" ${V.players.length < 2 ? "disabled" : ""}>Empezar partida (${V.players.length})</button>`);
+  const s = $("#start"); if (s) s.onclick = () => act("start");
+}
+/* ---------- the board ---------- */
+let selTile = null;                 // the tile picked from the hand
+let pick = null;                    // { r, c, rots: [..], i } the spot chosen for it
+const S = 46, H = S * 0.866;
+const pt = ([y, x]) => [x * S / 2, y * H];
+const NUMC = ["#2b2f36", "#d22f3a", "#2367b5", "#1f8a4c", "#df7a0e", "#7b5cd6"];
+// a triangle with its three numbers near the corners
+function triSVG(r, c, vals, cls = "", extra = "") {
+  const P = O.corners(r, c).map(pt), cx = (P[0][0] + P[1][0] + P[2][0]) / 3, cy = (P[0][1] + P[1][1] + P[2][1]) / 3;
+  const poly = P.map((p) => p.join(",")).join(" ");
+  const txt = vals ? P.map(([x, y], i) => {
+    const tx = x + (cx - x) * 0.52, ty = y + (cy - y) * 0.52;
+    return `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="${NUMC[vals[i]]}" font-size="${S * 0.3}" font-weight="800" text-anchor="middle" dominant-baseline="central" stroke="none">${vals[i]}</text>`;
+  }).join("") : "";
+  return `<g class="${cls}" ${extra}><polygon points="${poly}"/>${txt}</g>`;
+}
+const handTile = (t, cls) => `<svg viewBox="-2 -2 ${S + 4} ${H + 4}" width="${S * 1.25}" height="${H * 1.25}" class="${cls}" data-t="${t}">
+  <g fill="#fffaf0" stroke="#c9bc98" stroke-width="1.5" stroke-linejoin="round">${triSVG(0, 0, O.placed(t, 0))}</g></svg>`;
+
+function boardSVG(board, cand, preview, lastCell) {
+  const cells = Object.keys(board).map(O.parse).concat(cand).concat(preview ? [[preview.r, preview.c]] : []);
+  if (!cells.length) cells.push([0, 0]);
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const [r, c] of cells) for (const p of O.corners(r, c).map(pt)) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  const m = S * 0.4; x0 -= m; y0 -= m; x1 += m; y1 += m;
+  const w = x1 - x0, h = y1 - y0, avail = Math.min(innerWidth, 640) - 40;
+  const scale = Math.max(Math.min(avail / w, 1.15), 0.72);
+  let g = `<g fill="#fffaf0" stroke="#c9bc98" stroke-width="1.5" stroke-linejoin="round">`;
+  for (const k in board) {
+    const [r, c] = O.parse(k), b = board[k];
+    g += triSVG(r, c, O.placed(b.t, b.rot), "", k === lastCell ? `stroke="#2fbf5b" stroke-width="3"` : "");
+  }
+  g += `</g>`;
+  g += cand.map(([r, c]) => triSVG(r, c, null, "cell", `data-c="${r},${c}" fill="rgba(255,207,63,.28)" stroke="#ffcf3f" stroke-width="2" stroke-dasharray="5 4"`)).join("");
+  if (preview) g += triSVG(preview.r, preview.c, O.placed(selTile, preview.rots[preview.i]), "cell", `data-c="${preview.r},${preview.c}" fill="#fff3c4" stroke="#ffcf3f" stroke-width="3"`);
+  return `<svg viewBox="${x0} ${y0} ${w} ${h}" width="${(w * scale).toFixed(0)}" height="${(h * scale).toFixed(0)}">${g}</svg>`;
+}
+
+function renderTable() {
+  const me = V.players[V.me], hand = V.stage === "hand", myTurn = V.phase === "playing" && hand && V.turn === V.me;
+  if (window.Perfil) Perfil.turn(myTurn);
+  pill(local ? "🤖 " + Maquina.label(cpuLv) : "Mesa " + code);
+  if (!myTurn || (selTile && !(me.hand || []).includes(selTile))) { selTile = null; pick = null; }
+  const ms = myTurn && selTile ? O.moves(V.board, me.hand, V.must).filter((m) => m.t === selTile) : [];
+  const cand = []; const seen = new Set();
+  for (const m of ms) { const k = O.ck(m.r, m.c); if (!seen.has(k) && !(pick && pick.r === m.r && pick.c === m.c)) { seen.add(k); cand.push([m.r, m.c]); } }
+  const opps = V.players.map((p, i) => ({ p, i })).filter((x) => x.i !== V.me);
+  const lastCell = V.last && V.last.cell;
+  let status = "";
+  if (V.phase === "finished") status = `🏆 ${V.winner === V.me ? "¡Ganaste la partida!" : "Ganó " + esc(V.players[V.winner].name)}`;
+  else if (V.stage === "result") status = V.log[0] || "Fin de la mano";
+  else if (!myTurn) status = `Turno de ${esc(V.players[V.turn].name)}`;
+  else if (V.must && !Object.keys(V.board).length) status = `Abres tú: pon la ${V.must.replace(/-/g, " ")}`;
+  else if (!V.canPlay.length) status = V.pool && V.draws < O.MAX_DRAWS ? "Ninguna calza: roba una ficha (−5)" : "Ninguna calza: pasa (−10)";
+  else if (pick) status = pick.rots.length > 1 ? "Toca la ficha o Girar para cambiar su posición" : "Toca Poner para dejarla ahí";
+  else if (selTile) status = "Toca un espacio marcado";
+  else status = "Tu turno: elige una ficha";
+  const L = V.last;
+  const lastTxt = L && hand && !myTurn && L.by !== undefined ? (L.drew ? `${esc(V.players[L.by].name)} robó` : L.passed ? `${esc(V.players[L.by].name)} pasó` : L.gain ? `${esc(V.players[L.by].name)} sumó ${L.gain}${L.hex ? " con hexágono" : ""}` : "") : "";
+  $("#app").innerHTML = `
+    <div class="opps">${opps.map(({ p, i }) => `<div class="opp ${V.turn === i && hand ? "turn" : ""}"><span class="n">${esc(p.name)}</span>
+      <span class="cnt">▲ ${p.count}</span><span class="muted">${p.score} pts</span></div>`).join("")}</div>
+    <div class="board" id="board">${boardSVG(V.board, cand, pick, lastCell)}</div>
+    <div class="status">${status}${lastTxt ? `<small>${lastTxt}</small>` : ""}</div>
+    ${V.stage === "result" || V.phase === "finished" ? resultHTML() : ""}
+    <div class="mine">
+      <div class="tools"><span>Tus fichas · ${me.score} pts · a ${O.TARGET}</span><span>Pozo ${V.pool}</span></div>
+      <div class="hand" id="hand">${(me.hand || []).slice().sort((a, b) => O.sum(b) - O.sum(a)).map((t) =>
+        handTile(t, (t === selTile ? "sel" : "") + (myTurn && !V.canPlay.includes(t) ? " off" : ""))).join("")}</div>
+    </div>
+    <div class="log">Mano ${V.round + 1} · ${(V.log || []).slice(0, 2).map(esc).join(" · ")}</div>`;
+  $("#hand").querySelectorAll("[data-t]").forEach((el) => (el.onclick = () => {
+    if (!myTurn) return toast(hand ? "No es tu turno" : "La mano terminó");
+    const t = el.dataset.t;
+    if (!V.canPlay.includes(t)) return toast(V.must && t !== V.must ? `Primero va la ${V.must.replace(/-/g, " ")}` : "Esa ficha no calza en ningún lado");
+    selTile = selTile === t ? null : t; pick = null; renderTable();
+    if (selTile) { const s = $("#board .cell"); if (s) s.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  }));
+  $("#board").querySelectorAll(".cell").forEach((el) => (el.onclick = () => {
+    const [r, c] = O.parse(el.dataset.c);
+    if (pick && pick.r === r && pick.c === c) { pick.i = (pick.i + 1) % pick.rots.length; return renderTable(); }
+    const rots = ms.filter((m) => m.r === r && m.c === c).map((m) => m.rot);
+    pick = { r, c, rots, i: 0 }; renderTable();
+  }));
+  renderBar(myTurn);
+}
+function resultHTML() {
+  const R = V.result; if (!R) return "";
+  const rows = V.players.map((p, i) => `<tr class="${R.winner === i ? "best" : ""}"><td>${esc(p.name)}${i === V.me ? " (tú)" : ""}</td>
+    <td>${R.hands[i].map((t) => t.replace(/-/g, "")).join(" · ") || "—"}</td><td>${R.vals[i]}</td><td><b>${p.score}</b></td></tr>`).join("");
+  return `<section class="panel"><h2>${R.blocked ? "Cierre" : "¡Triminó!"}${R.winner !== null ? ` · +${R.gain}` : ""}</h2>
+    <table class="score"><tr><th>Jugador</th><th>Le quedó</th><th>Vale</th><th>Total</th></tr>${rows}</table>
+    <p class="muted" style="margin-top:8px">${R.blocked ? "Nadie podía jugar: gana quien tiene menos en la mano." : "Quien se queda sin fichas gana 25 más lo que les quedó a los rivales."} Se juega a ${O.TARGET}.</p></section>`;
+}
+function renderBar(myTurn) {
+  const bar = $("#bar");
+  if (V.phase === "finished") { bar.innerHTML = V.players[V.me].host ? `<button class="btn gold" id="nx">Nueva partida</button>` : ""; const n = $("#nx"); if (n) n.onclick = () => act("act", { move: "next" }); return; }
+  if (V.stage === "result") { bar.innerHTML = `<button class="btn gold" id="nx">Siguiente mano</button>`; $("#nx").onclick = () => act("act", { move: "next" }); return; }
+  if (!myTurn) { bar.innerHTML = ""; return; }
+  const b = [];
+  if (pick) {
+    const rot = pick.rots[pick.i], gain = O.points(V.board, selTile, pick.r, pick.c, !Object.keys(V.board).length);
+    if (pick.rots.length > 1) b.push(`<button class="btn" id="b-rot">Girar</button>`);
+    b.push(`<button class="btn gold" id="b-put">Poner · +${gain}</button>`);
+    bar.innerHTML = b.join("");
+    const r = $("#b-rot"); if (r) r.onclick = () => { pick.i = (pick.i + 1) % pick.rots.length; renderTable(); };
+    $("#b-put").onclick = async () => { const ok = await act("act", { move: "play", tile: selTile, r: pick.r, c: pick.c, rot }); if (ok) { selTile = null; pick = null; } };
+    return;
+  }
+  if (!V.canPlay.length) {
+    bar.innerHTML = V.pool && V.draws < O.MAX_DRAWS ? `<button class="btn gold" id="b-draw">Robar · −5 (${V.draws}/${O.MAX_DRAWS})</button>` : `<button class="btn gold" id="b-pass">Pasar · −10</button>`;
+    const d = $("#b-draw"); if (d) d.onclick = () => act("act", { move: "draw" });
+    const p = $("#b-pass"); if (p) p.onclick = () => act("act", { move: "pass" });
+    return;
+  }
+  bar.innerHTML = "";
+}
+
+async function act(action, extra) {
+  if (busy) return false;
+  busy = true;
+  const v = await call(action, extra);
+  busy = false;
+  if (!v) return false;
+  selTile = null;
+  show(v);
+  return true;
+}
+
+/* ---------- invitations ---------- */
+const playLink = () => location.origin + location.pathname + "#m=" + code;
+const inviteText = () => "¿Jugamos Triminó? Entra aquí: " + playLink();
+const waLink = () => "https://wa.me/?text=" + encodeURIComponent(inviteText());
+async function copyLink() {
+  try { await navigator.clipboard.writeText(inviteText()); return toast("Link copiado; pégalo en WhatsApp"); } catch (e) {}
+  try { const ta = document.createElement("textarea"); ta.value = inviteText(); document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Link copiado"); }
+  catch (e) { toast("No se pudo copiar; usa WhatsApp"); }
+}
+
+/* ---------- boot ---------- */
+const c0 = codeFromHash();
+if (c0) openTable(c0); else renderStart();
+window.addEventListener("hashchange", () => { const c = codeFromHash(); if (c !== code) location.reload(); });
+</script>
+</body>
+</html>
+

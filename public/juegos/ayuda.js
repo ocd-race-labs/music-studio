@@ -200,6 +200,17 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    trimino: { name: "Triminó", pages: [
+      { t: "Dominó de triángulos", rows: [
+        [big("▲"), "Cada ficha tiene un número del 0 al 5 en cada esquina. Abre quien tiene el triple más alto."],
+        [big("🔗"), "Pon tu ficha junto a otra compartiendo un lado completo; cada esquina que toca debe tener el mismo número."],
+        [big("👆"), "Toca una ficha, luego un espacio marcado; tócalo de nuevo o usa Girar para cambiar su posición, y Poner."]] },
+      { t: "Los puntos", rows: [
+        [chip("+ suma"), "Ganas la suma de los tres números de la ficha que pones."],
+        [chip("+50"), "Cerrar un hexágono: seis fichas alrededor de un mismo punto."],
+        [chip("−5 · −10"), "Si nada calza robas (−5, hasta 3 veces); si sigue sin calzar, pasas (−10)."],
+        [big("🏆"), "Quien se queda sin fichas gana 25 más lo que les quedó a los rivales. Se juega a 300."]] },
+    ] },
     rumi: { name: "Rumi", pages: [
       { t: "Arma grupos y escaleras", rows: [
         [chip("7 7 7"), "Grupo: el mismo número en 3 o 4 colores distintos."],
