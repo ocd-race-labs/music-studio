@@ -387,7 +387,7 @@ const unitAt = (x, y) => {
   for (const u of units) {
     if (u.team === "c" && !u.vis) continue;
     const body = u.type === "arca" ? 40 * KS : u.type === "astillero" ? 30 * KS : TYPES[u.type].struct ? TYPES[u.type].r * KS + 4 : 16 * KS;
-    const r = Math.max(body + 8, finger), d = Math.hypot(u.x - x, u.y - y), s = d / r;
+    const r = Math.max(body + 8, finger), d = Math.hypot(u.x - x, u.y - (TYPES[u.type].air ? 8 : 0) - y), s = d / r;
     if (s < 1 && s < bs) { bs = s; best = u; }
   }
   return best;
@@ -433,8 +433,14 @@ function tap(x, y) {
   if (buildMode) { buildMode.x = x; buildMode.y = y; buildMode.ok = canPlace(buildMode.type, x, y); panel(); return; }
   { const s = unitAt(x, y); if (s && sel && TYPES[sel.type].builder && TYPES[s.type].struct && !s.done) { sendBuilder(sel, s); toast("Autómata → ayudar en la obra"); return; } }
   const u = unitAt(x, y);
-  // a tap on a machine selects it, unless a machine is already selected and the tap is meant for a deposit under it
-  if (u && u !== sel && (!sel || !TYPES[sel.type].speed || !depoAt(x, y) || Math.hypot(u.x - x, u.y - y) < Math.max(18 * KS, 22 / cam.z))) { sel = u; panel(); return; }
+  // a tap on a machine selects it. But with a machine already selected, a tap is an order: it switches to another
+  // machine only when it lands right on it (near its middle; for a building, its core), so orders near the base,
+  // the Arca or other machines are never swallowed
+  if (u && u !== sel) {
+    const ordering = sel && TYPES[sel.type].speed, uy = u.y - (TYPES[u.type].air ? 8 : 0);
+    const core = TYPES[u.type].struct ? TYPES[u.type].r * KS * 0.35 : u.type === "arca" ? 14 * KS : Math.max(11 * KS * (BOOST[u.type] || 1), 14 / cam.z);
+    if (!ordering || Math.hypot(u.x - x, uy - y) < core) { sel = u; panel(); return; }
+  }
   if (!sel) { const d = depoAt(x, y); if (d) toast(`${MAT[d.mat].n}${d.deep ? " · veta profunda" : ""}: toca una máquina y luego aquí`); return; }
   const t = TYPES[sel.type];
   if (!t.speed) { sel = null; buildMode = null; panel(); return; }
