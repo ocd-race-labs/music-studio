@@ -121,7 +121,7 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
   <nav class="cats" id="cats">
     <button class="cb" data-c="naipe-ingles"><i style="background:#1f6b45">🃏</i><b>Naipe inglés</b><span>6 juegos</span></button>
     <button class="cb" data-c="naipe-espanol"><i style="background:#b5862a">🗡️</i><b>Naipe español</b><span>2 juegos</span></button>
-    <button class="cb" data-c="bingo"><i style="background:#d9363e" class="ib"><u>7</u><u>37</u></i><b>Bingo y Lotería</b><span>1 juego</span></button>
+    <button class="cb" data-c="bingo" data-go="t-bingo"><i style="background:#d9363e" class="ib"><u>7</u><u>37</u></i><b>Bingo y Lotería</b><span>1 juego</span></button>
     <button class="cb" data-c="damas-ajedrez"><i style="background:#7a4f27">♞</i><b>Damas y Ajedrez</b><span>2 juegos</span></button>
     <button class="cb" data-c="tableros"><i style="background:#2c5d8f">🎲</i><b>Tableros</b><span>3 juegos</span></button>
     <button class="cb" data-c="fichas"><i style="background:#24272d">🀄</i><b>Fichas</b><span>1 juego · 3 pronto</span></button>
@@ -194,7 +194,7 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
 <script>
 // a newer menu on the server reloads this one, so a home-screen icon never stays behind
 (() => {
-  const BUILD = "1796130947";
+  const BUILD = "1796142876";
   const check = () => fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
     v = v.trim();
     if (v && BUILD.indexOf("__") !== 0 && v !== BUILD) location.reload();
@@ -215,12 +215,12 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
     if (push) history.pushState({ c }, "", location.pathname + (c ? "?c=" + c : "") + location.hash);
     scrollTo(0, 0);
   };
-  cats.onclick = (e) => { const b = e.target.closest(".cb"); if (b) show(b.dataset.c, true); };
+  cats.onclick = (e) => { const b = e.target.closest(".cb"); if (!b) return; if (b.dataset.go) { location.href = document.getElementById(b.dataset.go).href; return; } show(b.dataset.c, true); };
   document.getElementById("cback").onclick = () => (history.state && history.state.c ? history.back() : show(null, false));
   addEventListener("popstate", (e) => show((e.state && e.state.c) || null, false));
   let c = new URLSearchParams(location.search).get("c");
   if (!c) try { c = sessionStorage.getItem("juegos-cat"); } catch (e) {}
-  if (c && !document.querySelector(`.cb[data-c="${c}"]`)) c = null;
+  if (c && !document.querySelector(`.cb[data-c="${c}"]:not([data-go])`)) c = null;
   if (c) { history.replaceState({}, "", location.pathname + location.hash); history.pushState({ c }, "", location.pathname + "?c=" + c + location.hash); }
   show(c, false);
 })();
