@@ -200,6 +200,17 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    mahjong: { name: "Mahjong", pages: [
+      { t: "Las fichas y la meta", rows: [
+        [chip("● ‖ 万"), "Tres palos del 1 al 9: círculos, cañas y caracteres. Más vientos (東南西北) y dragones (中 發 y el blanco)."],
+        [big("🀄"), "Ganas con 4 grupos y una pareja: escaleras (3 seguidas del mismo palo), tríos o cuartetos. También valen siete parejas."],
+        [big("🔄"), "En tu turno robas una ficha y descartas otra. Toca la ficha y luego Descartar."]] },
+      { t: "Tomar descartes y puntos", rows: [
+        [chip("Trío"), "Cualquiera puede tomar un descarte para un trío, un cuarteto o para ganar."],
+        [chip("Escalera"), "Para una escalera, solo puedes tomar el descarte del jugador anterior."],
+        [chip("faan"), "La mano vale más con un solo palo, todo tríos, tríos de dragones o de tu viento, mano cerrada o ganar con tu propia ficha."],
+        [big("🏆"), "Paga quien descartó la ficha ganadora; si ganas con tu ficha, pagan todos la mitad. Una partida son 4 manos."]] },
+    ] },
     trimino: { name: "Triminó", pages: [
       { t: "Dominó de triángulos", rows: [
         [big("▲"), "Cada ficha tiene un número del 0 al 5 en cada esquina. Abre quien tiene el triple más alto."],
