@@ -200,6 +200,18 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    galaxia: { name: "Galaxia", pages: [
+      { t: "Tu base en Aurora", rows: [
+        [big("🛸"), "El Arca aterrizó y es tu cuartel. Toca una máquina para elegirla y toca el suelo para mandarla."],
+        [chip("Recursos"), "Perforadoras y Taladros sacan minerales, la Segadora junta comida y las Tolvas los llevan al Arca."],
+        [big("🏭"), "Con recursos construyes fábricas, defensas y el Laboratorio; las fábricas hacen 4 unidades a la vez (6 y 8 al mejorarlas)."],
+        [chip("Ejército"), "Elige a todo tu ejército con su botón, con un recuadro o con doble toque, y mándalo junto."]] },
+      { t: "La Hive", rows: [
+        [big("⚠"), "Las oleadas de la Hive llegan desde sus Hatchery. El aviso bajo el mapa chico te dice cuándo y por dónde."],
+        [big("🎯"), "Toca un enemigo con tus unidades elegidas para atacarlo. Los recolectores huyen si los golpean."],
+        [chip("Mk II · Mk III"), "En el Laboratorio mejoras cada máquina; las Mk III pueden activar Sigilo, que gasta Plasma."],
+        [big("🏆"), "Ganas cuando destruyes todos sus Hatchery."]] },
+    ] },
     backgammon: { name: "Backgammon", pages: [
       { t: "La meta", rows: [
         [ck("w", 3) + arrow + big("🏠"), "Lleva tus 15 fichas a tu casa (abajo a la derecha) y sácalas. Gana quien las saca primero."],
