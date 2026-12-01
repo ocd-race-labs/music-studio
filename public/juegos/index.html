@@ -84,7 +84,7 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
 .dmi b{width:7px;height:7px;border-radius:50%;background:#1d1f23}
 .a-soon{background:#e9e6df;font-size:40px}
 .a-cmc{background:linear-gradient(180deg,#e2c48f 0 38%,#94c46c 38%);font-size:44px}
-.a-gx{background:radial-gradient(70% 60% at 50% 45%,#5a3a1c,#120c08 60%,#05060a);font-size:44px}
+.a-gx{background:#05060a url(galaxia/portada.jpg?v=1) center 45%/cover}
 .a-nc{background:radial-gradient(90% 70% at 50% 100%,#2b3a66,#070a12);font-size:44px}
 .a-ajz{background:repeating-conic-gradient(#ecd9b9 0 25%,#ae7c50 0 50%) 0 0/28px 28px;font-size:48px;color:#24272d;text-shadow:0 2px 0 #fff,0 4px 8px rgba(0,0,0,.3)}
 .top{display:flex;align-items:flex-start;gap:10px}
@@ -129,13 +129,13 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
   </div>
   <h2 class="sec">Estrategia</h2>
   <div class="grid">
-    <a class="tile" href="galaxia/"><span class="go">Jugar</span><div class="art a-gx"><span>🪐</span></div><b>Galaxia</b><span>1 jugador · tiempo real · nuevo</span></a>
+    <a class="tile" href="galaxia/"><span class="go">Jugar</span><div class="art a-gx"></div><b>Galaxia</b><span>1 jugador · tiempo real · nuevo</span></a>
   </div>
 </div>
 <script>
 // a newer menu on the server reloads this one, so a home-screen icon never stays behind
 (() => {
-  const BUILD = "1796102141";
+  const BUILD = "1796102376";
   const check = () => fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
     v = v.trim();
     if (v && BUILD.indexOf("__") !== 0 && v !== BUILD) location.reload();

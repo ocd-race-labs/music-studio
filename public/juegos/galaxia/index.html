@@ -16,7 +16,8 @@ body{background:radial-gradient(120% 60% at 50% 0%,#12131c,#05060a 70%)}
 .top button{font-size:20px}
 .top h1{flex:1;margin:0;font:900 22px Orbitron,sans-serif;letter-spacing:5px;color:#ff9f2e}
 .hero{position:relative;margin:14px 0 10px;aspect-ratio:4/3;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,159,46,.35);clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
-.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,6,10,0) 55%,rgba(5,6,10,.85)),radial-gradient(80% 80% at 50% 45%,rgba(0,0,0,0) 60%,rgba(0,0,0,.5))}
 .hero .cap{position:absolute;left:14px;bottom:12px;right:14px}
 .hero .cap b{display:block;font:900 26px Orbitron,sans-serif;letter-spacing:4px;text-shadow:0 2px 10px #000}
 .hero .cap span{font-size:14px;letter-spacing:2px;color:#59d8ff;text-shadow:0 1px 6px #000}
@@ -32,7 +33,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#12131c,#05060a 70%)}
 <body>
 <div class="wrap">
   <div class="top"><a href="../" aria-label="Volver al menú">‹</a><h1>GALAXIA</h1><button id="help" aria-label="Instrucciones">?</button></div>
-  <div class="hero"><svg id="art" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"></svg>
+  <div class="hero"><img src="portada.jpg?v=1" alt=""><i class="shade"></i>
     <div class="cap"><b>AURORA</b><span>Humanos contra la Hive</span></div></div>
   <a class="play" href="aurora.html"><span>JUGAR</span><small>Aurora · muy fácil ›</small></a>
   <div class="lvl">CONOCE A LAS FACCIONES</div>
@@ -42,33 +43,7 @@ body{background:radial-gradient(120% 60% at 50% 0%,#12131c,#05060a 70%)}
   </div>
   <p class="note">Estrategia en tiempo real para 1 jugador. Por ahora hay un planeta, Aurora, en nivel muy fácil; vendrán más planetas, niveles y civilizaciones.</p>
 </div>
-<svg width="0" height="0" style="position:absolute"><defs id="defs"></defs><defs id="defsC"></defs></svg>
 <script src="../ayuda.js"></script>
-<script type="module">
-import { UNIT_DEFS, HUMANS_MIL } from "./units.js?v=16";
-import { COLMENA_DEFS, COLMENA } from "./colmena.js?v=5";
-document.getElementById("help").onclick = () => Ayuda.open("galaxia");
-document.getElementById("defs").innerHTML = UNIT_DEFS;
-document.getElementById("defsC").innerHTML = COLMENA_DEFS;
-// the cover: the Arca on Aurora's rock, its fleet around it, the Hive closing in from the dark
-let g = `<defs><filter id="rk"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="4" seed="7"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .14  0 0 0 0 .1  0 0 0 .9 .1"/></filter>
-  <radialGradient id="glow" r=".5"><stop offset="0" stop-color="#ff9f2e" stop-opacity=".35"/><stop offset="1" stop-color="#ff9f2e" stop-opacity="0"/></radialGradient>
-  <linearGradient id="dark" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#05060a" stop-opacity=".1"/><stop offset=".6" stop-color="#05060a" stop-opacity="0"/><stop offset="1" stop-color="#05060a" stop-opacity=".85"/></linearGradient>
-  <radialGradient id="vig" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient></defs>
-  <rect width="400" height="300" fill="#33231a"/><rect width="400" height="300" filter="url(#rk)"/><circle cx="200" cy="140" r="120" fill="url(#glow)"/>`;
-const at = (x, y, r, s, inner) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${inner}</g>`;
-const U = Object.fromEntries(HUMANS_MIL.map((u) => [u.id, u.draw]));
-const C = Object.fromEntries(COLMENA.map((u) => [u.id, u.draw]));
-const pick = (o, ...ks) => { for (const k of ks) if (o[k]) return o[k]; return Object.values(o)[0]; };
-g += at(200, 140, 0, 1.25, U.arca());
-g += at(110, 95, 0, 1, pick(U, "astillero"));
-g += at(285, 205, 90, 1, pick(U, "perforadora"));
-g += at(120, 210, 0, 1, pick(U, "taladro"));
-g += at(300, 110, 30, 1, pick(U, "automata"));
-const foes = Object.keys(C);
-[[40, 40, 140], [370, 35, 220], [360, 270, 300], [30, 265, 40]].forEach(([x, y, r], i) => { g += at(x, y, r, 0.9, C[foes[(i + 1) % foes.length]]()); });
-g += `<rect width="400" height="300" fill="url(#dark)"/><rect width="400" height="300" fill="url(#vig)"/>`;
-document.getElementById("art").innerHTML = g;
-</script>
+<script>document.getElementById("help").onclick = () => Ayuda.open("galaxia");</script>
 </body>
 </html>
