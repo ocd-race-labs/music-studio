@@ -200,6 +200,16 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    laberinto: { name: "Laberinto", pages: [
+      { t: "Encuentra la salida", rows: [
+        [big("🟢"), "Partes en el punto verde, arriba a la izquierda."],
+        [big("☝"), "Desliza el dedo por los pasillos; tu camino se dibuja en amarillo."],
+        [big("↩"), "Si vuelves sobre tu camino, se borra. Borrar lo deja como al principio."],
+        [big("★"), "Llega a la estrella, abajo a la derecha. Hay una sola salida."]] },
+      { t: "Tamaños", rows: [
+        [chip("Fácil"), "8 × 11 casillas."], [chip("Medio"), "12 × 17."], [chip("Difícil"), "16 × 23."],
+        [chip("Experto"), "22 × 32, sin el botón Ver salida."]] },
+    ] },
     "mahjong-solitario": { name: "Mahjong solitario", pages: [
       { t: "Despeja el tablero", rows: [
         [big("🀄"), "Quita las fichas de a dos: toca dos iguales que estén libres."],

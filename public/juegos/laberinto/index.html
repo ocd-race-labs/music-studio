@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Laberinto · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#1b2a4a">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#1b2a4a;--felt2:#121c33;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#2a4170,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:rgba(18,28,51,.92);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#ffcf3f;color:#1d1f23;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.wrap{position:relative;margin:8px auto 0;touch-action:none}
+canvas{display:block;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.stats{color:#fff;text-align:center;font-weight:700;font-size:13px;margin-top:8px;opacity:.9}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.sheet .opts{grid-template-columns:1fr 1fr}
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:16px">LABERINTO</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('laberinto')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+  <div class="wrap" id="wrap"><canvas id="cv"></canvas></div>
+  <p class="stats" id="stats"></p>
+  <p class="help">Desliza el dedo desde el punto verde hasta la estrella. Vuelve sobre tus pasos para borrar.</p>
+</main>
+<div class="bar">
+  <button class="btn" id="clear">↺ Borrar</button>
+  <button class="btn" id="sol">Ver salida</button>
+  <button class="btn gold" id="new">Nuevo</button>
+</div>
+<div id="toast"></div>
+<script>
+(() => { const m = location.hash.match(/anfitrion=[A-Za-z0-9_-]{8,64}/); if (m) document.getElementById("back").href = "../#" + m[0]; })();
+const $ = (s) => document.querySelector(s);
+const KEY = "laberinto-partida";
+let S, toastT;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2200); }
+const rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+
+// sizes in cells (columns x rows), taller than wide to fit a phone held upright
+const LEVELS = {
+  1: { name: "Fácil", w: 8, h: 11, help: true },
+  2: { name: "Medio", w: 12, h: 17, help: true },
+  3: { name: "Difícil", w: 16, h: 23, help: true },
+  4: { name: "Experto", w: 22, h: 32, help: false },
+};
+const N = 1, E = 2, Sd = 4, W = 8;
+const DIRS = [[0, -1, N, Sd], [1, 0, E, W], [0, 1, Sd, N], [-1, 0, W, E]];
+
+/* ---------- a maze with exactly one way between any two points (depth-first, long winding corridors) ---------- */
+function makeMaze(w, h) {
+  const open = new Array(w * h).fill(0), seen = new Array(w * h).fill(false);
+  const stack = [0]; seen[0] = true;
+  while (stack.length) {
+    const c = stack[stack.length - 1], x = c % w, y = Math.floor(c / w);
+    const nb = DIRS.filter(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < w && ny < h && !seen[ny * w + nx]; });
+    if (!nb.length) { stack.pop(); continue; }
+    const [dx, dy, a, b] = nb[rnd(nb.length)], n = (y + dy) * w + x + dx;
+    open[c] |= a; open[n] |= b; seen[n] = true; stack.push(n);
+  }
+  return open;
+}
+function deal(lv) {
+  const L = LEVELS[lv];
+  return { lv, w: L.w, h: L.h, open: makeMaze(L.w, L.h), path: [0], secs: 0, won: false, shown: false };
+}
+const goal = () => S.w * S.h - 1;
+function linked(a, b) {
+  const ax = a % S.w, ay = Math.floor(a / S.w), bx = b % S.w, by = Math.floor(b / S.w);
+  for (const [dx, dy, bit] of DIRS) if (ax + dx === bx && ay + dy === by) return !!(S.open[a] & bit);
+  return false;
+}
+// the route between two cells along open corridors
+function route(from, to, limit = Infinity) {
+  const prev = new Map([[from, -1]]), q = [from];
+  while (q.length) {
+    const c = q.shift();
+    if (c === to) break;
+    const x = c % S.w, y = Math.floor(c / S.w);
+    for (const [dx, dy, bit] of DIRS) {
+      if (!(S.open[c] & bit)) continue;
+      const n = (y + dy) * S.w + x + dx;
+      if (!prev.has(n)) { prev.set(n, c); q.push(n); }
+    }
+  }
+  if (!prev.has(to)) return null;
+  const out = []; for (let c = to; c !== -1; c = prev.get(c)) out.unshift(c);
+  return out.length - 1 <= limit ? out : null;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- drawing ---------- */
+let cell = 20, pad = 10;
+function size() {
+  const availW = Math.min(innerWidth, 640) - 24, availH = innerHeight - 250;
+  cell = Math.max(8, Math.floor(Math.min((availW - 2 * pad) / S.w, (availH - 2 * pad) / S.h)));
+  const cv = $("#cv"), dpr = devicePixelRatio || 1, W2 = S.w * cell + 2 * pad, H2 = S.h * cell + 2 * pad;
+  cv.width = W2 * dpr; cv.height = H2 * dpr; cv.style.width = W2 + "px"; cv.style.height = H2 + "px";
+  $("#wrap").style.width = W2 + "px";
+}
+function draw() {
+  const cv = $("#cv"), g = cv.getContext("2d"), dpr = devicePixelRatio || 1;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W2 = S.w * cell + 2 * pad, H2 = S.h * cell + 2 * pad;
+  const bg = g.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, "#22355e"); bg.addColorStop(1, "#16233f");
+  g.fillStyle = bg; g.fillRect(0, 0, W2, H2);
+  const cx = (c) => pad + (c % S.w + 0.5) * cell, cy = (c) => pad + (Math.floor(c / S.w) + 0.5) * cell;
+  // the way out, when asked for
+  if (S.shown) {
+    const r = route(0, goal());
+    g.strokeStyle = "rgba(139,226,156,.35)"; g.lineWidth = cell * 0.5; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath(); r.forEach((c, i) => (i ? g.lineTo(cx(c), cy(c)) : g.moveTo(cx(c), cy(c)))); g.stroke();
+  }
+  // your trail
+  g.strokeStyle = "#ffcf3f"; g.lineWidth = Math.max(3, cell * 0.36); g.lineCap = "round"; g.lineJoin = "round";
+  g.shadowColor = "rgba(255,207,63,.6)"; g.shadowBlur = cell * 0.4;
+  g.beginPath(); S.path.forEach((c, i) => (i ? g.lineTo(cx(c), cy(c)) : g.moveTo(cx(c), cy(c)))); g.stroke();
+  g.shadowBlur = 0;
+  // walls
+  g.strokeStyle = "#e8eefc"; g.lineWidth = Math.max(2, cell * 0.12); g.lineCap = "round";
+  g.beginPath();
+  for (let c = 0; c < S.w * S.h; c++) {
+    const x = pad + (c % S.w) * cell, y = pad + Math.floor(c / S.w) * cell, o = S.open[c];
+    if (!(o & N) && c !== 0) { g.moveTo(x, y); g.lineTo(x + cell, y); }
+    if (!(o & W)) { g.moveTo(x, y); g.lineTo(x, y + cell); }
+    if (Math.floor(c / S.w) === S.h - 1 && c !== goal()) { g.moveTo(x, y + cell); g.lineTo(x + cell, y + cell); }
+    if (c % S.w === S.w - 1) { g.moveTo(x + cell, y); g.lineTo(x + cell, y + cell); }
+  }
+  g.stroke();
+  // start and goal
+  g.fillStyle = "#3ccf6b"; g.beginPath(); g.arc(cx(0), cy(0), cell * 0.3, 0, 7); g.fill();
+  g.fillStyle = "#ffcf3f"; g.font = `${cell * 0.8}px system-ui`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("★", cx(goal()), cy(goal()) + 1);
+  const end = S.path[S.path.length - 1];
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(cx(end), cy(end), cell * 0.2, 0, 7); g.fill();
+}
+function render() {
+  size(); draw();
+  const L = LEVELS[S.lv];
+  $("#sol").hidden = !L.help;
+  $("#sol").textContent = S.shown ? "Ocultar salida" : "Ver salida";
+  $("#stats").textContent = `${L.name} · ${S.w} × ${S.h} · ${S.path.length - 1} pasos`;
+  pill();
+}
+function pill() { const m = Math.floor(S.secs / 60), s = S.secs % 60; $("#pill").textContent = `${LEVELS[S.lv].name} · ${m}:${String(s).padStart(2, "0")}`; }
+
+/* ---------- moving with the finger ---------- */
+function cellAt(e) {
+  const r = $("#cv").getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left - pad) / cell), y = Math.floor((e.clientY - r.top - pad) / cell);
+  return x < 0 || y < 0 || x >= S.w || y >= S.h ? -1 : y * S.w + x;
+}
+function reach(c) {
+  if (S.won || c < 0) return;
+  const p = S.path, last = p[p.length - 1];
+  if (c === last) return;
+  const at = p.indexOf(c);
+  if (at >= 0) { p.length = at + 1; draw(); return; }               // going back over your trail erases it
+  const r = route(last, c, 4);                                       // a fast swipe may skip a few cells
+  if (!r) return;
+  for (const x of r.slice(1)) { const i = p.indexOf(x); if (i >= 0) p.length = i + 1; else p.push(x); }
+  draw();
+  if (p[p.length - 1] === goal()) win();
+}
+let dragging = false;
+$("#cv").addEventListener("pointerdown", (e) => { dragging = true; $("#cv").setPointerCapture(e.pointerId); reach(cellAt(e)); });
+$("#cv").addEventListener("pointermove", (e) => { if (dragging) reach(cellAt(e)); });
+const stop = () => { if (dragging) { dragging = false; save(); render(); } };
+$("#cv").addEventListener("pointerup", stop); $("#cv").addEventListener("pointercancel", stop);
+
+function win() {
+  S.won = true; dragging = false; save(); render(); confetti();
+  setTimeout(() => sheet(`<h2>¡Saliste! 🎉</h2><p>${LEVELS[S.lv].name} en ${Math.floor(S.secs / 60)} min ${S.secs % 60} s${S.shown ? " (mirando la salida)" : ""}.</p>`, true), 800);
+}
+function confetti() {
+  const colors = ["#ffcf3f", "#d22f3a", "#2f6fb5", "#3c9a3a", "#fff"];
+  for (let i = 0; i < 80; i++) {
+    const e = document.createElement("div"); e.className = "confetti";
+    e.style.left = Math.random() * 100 + "vw"; e.style.background = colors[i % colors.length];
+    e.style.animationDuration = 1.8 + Math.random() * 1.8 + "s"; e.style.animationDelay = Math.random() * 0.6 + "s";
+    document.body.appendChild(e); setTimeout(() => e.remove(), 4500);
+  }
+}
+function sheet(head, won) {
+  const el = document.createElement("div"); el.className = "sheet";
+  let pick = S ? S.lv : 1;
+  el.innerHTML = `<div class="in">${head}<p>Elige el tamaño</p>
+    <div class="opts">${[1, 2, 3, 4].map((l) => `<button class="btn ${l === pick ? "on" : ""}" data-l="${l}">${LEVELS[l].name}</button>`).join("")}</div>
+    <button class="btn gold" id="go">${won ? "Otro laberinto" : "Empezar"}</button>
+    ${won || !S || S.won || S.path.length < 2 ? "" : `<button class="btn" id="cancel">Seguir con este</button>`}</div>`;
+  document.body.appendChild(el);
+  el.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { pick = +b.dataset.l; el.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  el.querySelector("#go").onclick = () => { el.remove(); S = deal(pick); save(); render(); };
+  const c = el.querySelector("#cancel"); if (c) c.onclick = () => el.remove();
+}
+
+$("#clear").onclick = () => { if (S.won) return; S.path = [0]; save(); render(); };
+$("#sol").onclick = () => { S.shown = !S.shown; save(); render(); };
+$("#new").onclick = () => sheet(`<h2>Nuevo laberinto</h2>`, false);
+window.addEventListener("resize", () => S && render());
+setInterval(() => { if (S && !S.won && S.path.length > 1 && !document.hidden) { S.secs++; pill(); if (S.secs % 5 === 0) save(); } }, 1000);
+
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.open || S.won) { const first = !S; S = deal(S && S.lv ? S.lv : 1); save(); render(); if (first) sheet(`<h2>Laberinto</h2>`, false); }
+else render();
+</script>
+</body>
+</html>
