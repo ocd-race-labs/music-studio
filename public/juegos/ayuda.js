@@ -200,6 +200,16 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    sudoku: { name: "Sudoku", pages: [
+      { t: "Completa la grilla", rows: [
+        [chip("1 a 9"), "Cada fila, cada columna y cada cuadro de 3 × 3 tiene los números del 1 al 9, sin repetir."],
+        [big("👆"), "Toca una casilla y luego un número abajo. Bajo cada número ves cuántos te faltan."],
+        [big("✎"), "Notas: anota posibilidades chiquitas en una casilla; se borran solas al poner ese número cerca."]] },
+      { t: "Niveles y ayudas", rows: [
+        [chip("Fácil · Medio"), "Los errores se marcan en rojo. Pistas: sin límite en Fácil, 5 en Medio."],
+        [chip("Difícil"), "Solo se marcan los números repetidos; 3 pistas."],
+        [chip("Experto"), "Sin pistas. Todos los sudokus tienen una sola solución."]] },
+    ] },
     laberinto: { name: "Laberinto", pages: [
       { t: "Encuentra la salida", rows: [
         [big("🟢"), "Partes en el punto verde, arriba a la izquierda."],
