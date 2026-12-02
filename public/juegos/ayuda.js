@@ -200,6 +200,16 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    colgadito: { name: "Colgadito", pages: [
+      { t: "Adivina la palabra", rows: [
+        [big("🔤"), "Toca letras. Si están en la palabra, aparecen; si no, se dibuja una parte del colgadito."],
+        [big("😵"), "Si se completa el dibujo antes de adivinar, pierdes."],
+        [chip("Niveles"), "Fácil: 8 errores y la pista a la vista. Medio: 6 errores con pista. Difícil: 6 errores y ver la pista cuesta uno."]] },
+      { t: "De a dos", rows: [
+        [big("🤫"), "En 2 jugadores, uno escribe una palabra secreta y una pista sin que el otro mire."],
+        [big("📱"), "Le pasa el teléfono al otro, que trata de adivinarla."],
+        [big("🔁"), "Después cambian de lugar."]] },
+    ] },
     sopa: { name: "Sopa de letras", pages: [
       { t: "Encuentra las palabras", rows: [
         [big("☝"), "Desliza el dedo desde la primera letra hasta la última de una palabra, en línea recta."],

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Colgadito · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#5a3b6e">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#5a3b6e;--felt2:#3f2850;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#7a5490,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:rgba(63,40,80,.92);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#7b5cd6;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.stage{width:min(94vw,460px);margin:6px auto 0;background:#fbfbfa;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.3);padding:10px 12px;display:grid;gap:8px;justify-items:center}
+.stage svg{width:min(60vw,240px);height:auto}
+.clue{font-weight:700;font-size:14px;color:#4a4d53;text-align:center}
+.word{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.word span{width:min(8.4vw,34px);height:min(11vw,44px);border-bottom:3px solid #1d1f23;display:grid;place-items:center;font-weight:800;font-size:min(7vw,28px)}
+.word span.miss{color:#d22f3a}
+.lives{font-weight:800;font-size:13px;color:#6c6f75}
+.keys{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:min(94vw,460px);margin:12px auto 0}
+.keys button{border:none;border-radius:10px;background:rgba(255,255,255,.92);font:inherit;font-weight:800;font-size:18px;height:46px;color:#1d1f23}
+.keys button.ok{background:#8be29c}.keys button.no{background:rgba(255,255,255,.25);color:rgba(255,255,255,.6)}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.sheet .opts{grid-template-columns:1fr 1fr 1fr}
+.sheet .temas{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:34vh;overflow:auto}
+.sheet .temas .btn{font-size:13px;padding:8px 6px;min-height:38px}
+.sheet input{font:inherit;font-size:18px;font-weight:700;padding:10px 12px;border-radius:12px;border:2px solid #1d1f23;width:100%;text-transform:uppercase}
+.sheet input.d{text-transform:none;font-size:15px;font-weight:600}
+.sheet .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+<script src="../palabras.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:16px">COLGADITO</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('colgadito')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+  <div class="stage">
+    <svg id="draw" viewBox="0 0 200 170"></svg>
+    <div class="clue" id="clue"></div>
+    <div class="word" id="word"></div>
+    <div class="lives" id="lives"></div>
+  </div>
+  <div class="keys" id="keys"></div>
+</main>
+<div class="bar"><button class="btn gold" id="new">Nueva palabra</button></div>
+<div id="toast"></div>
+<script>
+(() => { const m = location.hash.match(/anfitrion=[A-Za-z0-9_-]{8,64}/); if (m) document.getElementById("back").href = "../#" + m[0]; })();
+const $ = (s) => document.querySelector(s);
+const KEY = "colgadito-partida";
+const P = window.PALABRAS;
+let S, toastT;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2200); }
+const rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const LETTERS = "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ".split("");
+// easy: 8 mistakes and the clue in sight; medium: 6 mistakes with the clue; hard: 6 mistakes and the clue costs one
+const LEVELS = { 1: { name: "Fácil", lives: 8, clue: "shown" }, 2: { name: "Medio", lives: 6, clue: "shown" }, 3: { name: "Difícil", lives: 6, clue: "paid" } };
+
+function fromBank(lv, temaId) {
+  const tema = temaId === "mezcla" ? P.temas[rnd(P.temas.length)] : P.tema(temaId);
+  const pool = tema.palabras.filter((w) => P.norm(w.p).length >= (lv === 1 ? 3 : 5));
+  const w = pool[rnd(pool.length)];
+  return { lv, tema: temaId, temaName: tema.nombre, word: P.norm(w.p), clue: w.d, guessed: [], wrong: 0, clueSeen: LEVELS[lv].clue === "shown", by: null, over: false, won: false };
+}
+function fromFriend(word, clue, by) {
+  return { lv: 2, tema: "amigo", temaName: "Palabra de " + by, word: P.norm(word), clue: clue || "", guessed: [], wrong: 0, clueSeen: !!clue, by, over: false, won: false };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const lives = () => LEVELS[S.lv].lives;
+
+/* ---------- the drawing: the gallows goes up first on the easy level, then the little figure ---------- */
+function drawing() {
+  const steps = [
+    `<path d="M20 160h90" />`, `<path d="M45 160V15h75" />`,
+    `<path d="M120 15v22" />`, `<circle cx="120" cy="52" r="15" />`, `<path d="M120 67v45" />`,
+    `<path d="M120 78l-20 18" />`, `<path d="M120 78l20 18" />`, `<path d="M120 112l-17 26" />`, `<path d="M120 112l17 26" />`,
+  ];
+  // 6 lives: gallows and rope always in place; 8 lives: two of them are drawn as you miss
+  const pre = lives() === 8 ? 1 : 3;
+  const n = Math.min(steps.length, pre + S.wrong);
+  let face = "";
+  if (S.wrong >= 1 + (lives() === 8 ? 2 : 0)) {
+    face = S.over && !S.won ? `<path d="M113 47l4 4M117 47l-4 4M123 47l4 4M127 47l-4 4" stroke-width="2.5"/><path d="M114 59q6-5 12 0" stroke-width="2.5"/>`
+      : S.won ? `<circle cx="115" cy="49" r="1.8" fill="#1d1f23"/><circle cx="125" cy="49" r="1.8" fill="#1d1f23"/><path d="M114 56q6 6 12 0" stroke-width="2.5"/>`
+      : `<circle cx="115" cy="49" r="1.8" fill="#1d1f23"/><circle cx="125" cy="49" r="1.8" fill="#1d1f23"/><path d="M115 58h10" stroke-width="2.5"/>`;
+  }
+  $("#draw").innerHTML = `<g fill="none" stroke="#1d1f23" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${steps.slice(0, n).join("")}${face}</g>`;
+}
+function render() {
+  drawing();
+  const letters = [...S.word];
+  $("#word").innerHTML = letters.map((c) => `<span class="${S.over && !S.won && !S.guessed.includes(c) ? "miss" : ""}">${S.guessed.includes(c) || S.over ? c : ""}</span>`).join("");
+  $("#clue").innerHTML = S.clueSeen ? `${S.temaName} · ${S.clue || "sin pista"}` : `${S.temaName} · <button class="btn" id="paid" style="display:inline;min-height:30px;padding:4px 10px;font-size:13px">Ver pista (cuesta una vida)</button>`;
+  const p = $("#paid"); if (p) p.onclick = () => { if (S.over) return; S.clueSeen = true; S.wrong++; check(); save(); render(); };
+  $("#lives").textContent = S.over ? (S.won ? "¡Adivinaste!" : `Era ${S.word}`) : `Te quedan ${lives() - S.wrong} ${lives() - S.wrong === 1 ? "error" : "errores"}`;
+  $("#keys").innerHTML = LETTERS.map((l) => `<button data-k="${l}" class="${S.guessed.includes(l) ? (S.word.includes(l) ? "ok" : "no") : ""}">${l}</button>`).join("");
+  $("#pill").textContent = S.by ? "2 jugadores" : LEVELS[S.lv].name;
+}
+function check() {
+  if ([...S.word].every((c) => S.guessed.includes(c))) { S.over = true; S.won = true; confetti(); setTimeout(() => sheet(`<h2>¡Adivinaste! 🎉</h2><p>${S.word}${S.wrong ? ` con ${S.wrong} ${S.wrong === 1 ? "error" : "errores"}` : " sin errores"}.</p>`, true), 900); }
+  else if (S.wrong >= lives()) { S.over = true; setTimeout(() => sheet(`<h2>¡Colgadito! 😵</h2><p>La palabra era <b>${S.word}</b>.</p>`, true), 900); }
+}
+function guess(l) {
+  if (S.over || S.guessed.includes(l)) return;
+  S.guessed.push(l);
+  if (!S.word.includes(l)) S.wrong++;
+  check(); save(); render();
+}
+function confetti() {
+  const colors = ["#ffcf3f", "#d22f3a", "#2f6fb5", "#3c9a3a", "#fff"];
+  for (let i = 0; i < 80; i++) {
+    const e = document.createElement("div"); e.className = "confetti";
+    e.style.left = Math.random() * 100 + "vw"; e.style.background = colors[i % colors.length];
+    e.style.animationDuration = 1.8 + Math.random() * 1.8 + "s"; e.style.animationDelay = Math.random() * 0.6 + "s";
+    document.body.appendChild(e); setTimeout(() => e.remove(), 4500);
+  }
+}
+// one player picks a level and a theme; two players: one writes a secret word and a clue for the other
+function sheet(head, done) {
+  const el = document.createElement("div"); el.className = "sheet";
+  let mode = S && S.by ? 2 : 1, lv = S && !S.by ? S.lv : 1, tema = S && S.tema && S.tema !== "amigo" ? S.tema : "animales";
+  const temas = [{ id: "mezcla", nombre: "Mezcla", emoji: "🎲" }].concat(P.temas);
+  const draw = () => {
+    el.innerHTML = `<div class="in">${head}
+      <div class="tabs"><button class="btn ${mode === 1 ? "on" : ""}" data-m="1">1 jugador</button><button class="btn ${mode === 2 ? "on" : ""}" data-m="2">2 jugadores</button></div>
+      ${mode === 1 ? `<div class="opts">${[1, 2, 3].map((l) => `<button class="btn ${l === lv ? "on" : ""}" data-l="${l}">${LEVELS[l].name}</button>`).join("")}</div>
+        <div class="temas">${temas.map((t) => `<button class="btn ${t.id === tema ? "on" : ""}" data-t="${t.id}">${t.emoji} ${t.nombre}</button>`).join("")}</div>`
+      : `<p>Escribe una palabra secreta sin que el otro mire, y pásale el teléfono.</p>
+        <input id="sw" type="password" autocomplete="off" placeholder="Palabra secreta" maxlength="14">
+        <input id="sd" class="d" autocomplete="off" placeholder="Pista (opcional)" maxlength="60">
+        <input id="sn" class="d" autocomplete="off" placeholder="Tu nombre" maxlength="20" value="${(localStorage.getItem("colgadito-nombre") || "").replace(/"/g, "")}">`}
+      <button class="btn gold" id="go">${mode === 1 ? (done ? "Otra palabra" : "Empezar") : "Listo, pasar el teléfono"}</button>
+      ${done || !S || S.over || !S.guessed.length ? "" : `<button class="btn" id="cancel">Seguir con esta</button>`}</div>`;
+    el.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = +b.dataset.m; draw(); }));
+    el.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { lv = +b.dataset.l; draw(); }));
+    el.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { tema = b.dataset.t; draw(); }));
+    el.querySelector("#go").onclick = () => {
+      if (mode === 1) S = fromBank(lv, tema);
+      else {
+        const w = P.norm($("#sw").value);
+        if (w.length < 3) return toast("La palabra necesita al menos 3 letras");
+        const by = $("#sn").value.trim() || "un amigo";
+        try { localStorage.setItem("colgadito-nombre", $("#sn").value.trim()); } catch (e) {}
+        S = fromFriend(w, $("#sd").value.trim(), by);
+      }
+      el.remove(); save(); render();
+    };
+    const c = el.querySelector("#cancel"); if (c) c.onclick = () => el.remove();
+  };
+  document.body.appendChild(el); draw();
+}
+
+$("#keys").onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) guess(b.dataset.k); };
+addEventListener("keydown", (e) => { const k = e.key.toUpperCase(); if (!document.querySelector(".sheet") && LETTERS.includes(k)) guess(k); });
+$("#new").onclick = () => sheet(`<h2>Nueva palabra</h2>`, false);
+
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.word || S.over) { const first = !S; S = fromBank(S && S.lv && !S.by ? S.lv : 1, S && S.tema && S.tema !== "amigo" ? S.tema : "animales"); save(); render(); if (first) sheet(`<h2>Colgadito</h2>`, false); }
+else render();
+</script>
+</body>
+</html>
