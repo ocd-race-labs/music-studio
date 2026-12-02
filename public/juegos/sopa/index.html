@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Sopa de letras · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#2f6b4f;--felt2:#22523c;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#3d8a66,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:rgba(34,82,60,.92);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#df7a0e;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.board{position:relative;width:min(94vw,480px);margin:8px auto 0;background:#fbfbfa;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3);touch-action:none;user-select:none}
+.board .g{display:grid;position:relative;z-index:2}
+.board .l{display:grid;place-items:center;font-weight:800;color:#1d1f23;aspect-ratio:1}
+.board svg{position:absolute;inset:0;z-index:1;pointer-events:none}
+.words{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(94vw,480px);margin:12px auto 0}
+.words span{background:rgba(255,255,255,.92);border-radius:999px;padding:5px 11px;font-weight:700;font-size:13px}
+.words span.ok{text-decoration:line-through;opacity:.45}
+.stats{color:#fff;text-align:center;font-weight:700;font-size:13px;margin-top:10px;opacity:.9}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.sheet .opts{grid-template-columns:1fr 1fr 1fr}
+.sheet .temas{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:40vh;overflow:auto}
+.sheet .temas .btn{font-size:13px;padding:8px 6px;min-height:38px}
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+<script src="../palabras.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:15px">SOPA DE LETRAS</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('sopa')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+  <div class="board" id="board"><svg id="marks"></svg><div class="g" id="grid"></div></div>
+  <div class="words" id="words"></div>
+  <p class="stats" id="stats"></p>
+</main>
+<div class="bar"><button class="btn" id="hint">💡 Pista</button><button class="btn gold" id="new">Nueva sopa</button></div>
+<div id="toast"></div>
+<script>
+(() => { const m = location.hash.match(/anfitrion=[A-Za-z0-9_-]{8,64}/); if (m) document.getElementById("back").href = "../#" + m[0]; })();
+const $ = (s) => document.querySelector(s);
+const KEY = "sopa-partida";
+const P = window.PALABRAS;
+let S, toastT;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2200); }
+const rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// directions: easy only reads left to right and downwards; medium adds diagonals; hard reads every way, also backwards
+const D8 = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1], [-1, -1], [-1, 1]];
+const LEVELS = {
+  1: { name: "Fácil", n: 10, words: 8, dirs: D8.slice(0, 2) },
+  2: { name: "Medio", n: 12, words: 11, dirs: D8.slice(0, 4) },
+  3: { name: "Difícil", n: 14, words: 14, dirs: D8 },
+};
+const COLORS = ["#ffcf3f", "#8be29c", "#7cc4ff", "#ff9fb0", "#c9a7ff", "#ffb36b", "#6fe0d6", "#f5e06b"];
+// letters to fill the gaps, closer to how often they appear in Spanish
+const FILL = "AAAAAAAAAEEEEEEEEEOOOOOOOIIIIIUUUSSSSSRRRRRNNNNNLLLLDDDDTTTTCCCCMMMPPBBGGVYQHFZJÑXK";
+
+function make(lv, temaId) {
+  const L = LEVELS[lv], n = L.n;
+  const tema = temaId === "mezcla" ? null : P.tema(temaId);
+  const pool = shuffle((tema ? tema.palabras : P.temas.flatMap((t) => t.palabras)).map((w) => ({ show: w.p, w: P.norm(w.p) })).filter((x) => x.w.length >= 3 && x.w.length <= n));
+  const g = Array.from({ length: n * n }, () => ""), placed = [];
+  for (const x of pool) {
+    if (placed.length >= L.words) break;
+    if (placed.some((p) => p.w === x.w || p.w.includes(x.w) || x.w.includes(p.w))) continue;
+    for (let t = 0; t < 200; t++) {
+      const [dx, dy] = L.dirs[rnd(L.dirs.length)];
+      const x0 = rnd(n), y0 = rnd(n), x1 = x0 + dx * (x.w.length - 1), y1 = y0 + dy * (x.w.length - 1);
+      if (x1 < 0 || y1 < 0 || x1 >= n || y1 >= n) continue;
+      let ok = true;
+      for (let k = 0; k < x.w.length; k++) { const c = g[(y0 + dy * k) * n + x0 + dx * k]; if (c && c !== x.w[k]) { ok = false; break; } }
+      if (!ok) continue;
+      for (let k = 0; k < x.w.length; k++) g[(y0 + dy * k) * n + x0 + dx * k] = x.w[k];
+      placed.push({ show: x.show, w: x.w, a: [x0, y0], b: [x1, y1], found: false });
+      break;
+    }
+  }
+  for (let i = 0; i < g.length; i++) if (!g[i]) g[i] = FILL[rnd(FILL.length)];
+  placed.sort((p, q) => p.w.localeCompare(q.w));
+  return { lv, tema: temaId, n, g, words: placed, secs: 0, hints: 0, won: false };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- drawing ---------- */
+let drag = null;   // { a: [x,y], b: [x,y] }
+function cellSize() { return $("#grid").getBoundingClientRect().width / S.n; }
+function render() {
+  const n = S.n;
+  $("#grid").style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  $("#grid").innerHTML = S.g.map((c) => `<div class="l">${c}</div>`).join("");
+  const fs = Math.min(26, ($("#board").getBoundingClientRect().width / n) * 0.55);
+  $("#grid").style.fontSize = fs + "px";
+  marks();
+  const T = S.tema === "mezcla" ? { nombre: "Mezcla", emoji: "🎲" } : P.tema(S.tema);
+  $("#words").innerHTML = S.words.map((w) => `<span class="${w.found ? "ok" : ""}">${w.show.charAt(0) + w.show.slice(1).toLowerCase()}</span>`).join("");
+  const left = S.words.filter((w) => !w.found).length;
+  $("#stats").textContent = `${T.emoji} ${T.nombre} · ${LEVELS[S.lv].name} · ${left ? `faltan ${left}` : "¡completa!"}`;
+  pill();
+}
+function marks() {
+  const r = $("#board").getBoundingClientRect(), cs = r.width / S.n;
+  const svg = $("#marks");
+  svg.setAttribute("viewBox", `0 0 ${r.width} ${r.width}`);
+  const line = ([ax, ay], [bx, by], color, op) => `<line x1="${(ax + 0.5) * cs}" y1="${(ay + 0.5) * cs}" x2="${(bx + 0.5) * cs}" y2="${(by + 0.5) * cs}" stroke="${color}" stroke-opacity="${op}" stroke-width="${cs * 0.78}" stroke-linecap="round"/>`;
+  let h = S.words.map((w, i) => (w.found ? line(w.a, w.b, COLORS[i % COLORS.length], 0.75) : "")).join("");
+  if (drag) h += line(drag.a, drag.b, "#2367b5", 0.35);
+  svg.innerHTML = h;
+}
+function pill() { const m = Math.floor(S.secs / 60), s = S.secs % 60; $("#pill").textContent = `${LEVELS[S.lv].name} · ${m}:${String(s).padStart(2, "0")}`; }
+
+/* ---------- selecting with the finger: from the first letter to the last, in a straight line ---------- */
+function at(e) {
+  const r = $("#grid").getBoundingClientRect(), cs = r.width / S.n;
+  return [Math.max(0, Math.min(S.n - 1, Math.floor((e.clientX - r.left) / cs))), Math.max(0, Math.min(S.n - 1, Math.floor((e.clientY - r.top) / cs)))];
+}
+// snap the end to the nearest of the 8 directions
+function snap(a, p) {
+  const dx = p[0] - a[0], dy = p[1] - a[1];
+  if (!dx && !dy) return a;
+  const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4), len = Math.max(Math.abs(dx), Math.abs(dy));
+  const sx = Math.round(Math.cos(ang)), sy = Math.round(Math.sin(ang));
+  const k = Math.min(len, ...[sx ? (sx > 0 ? S.n - 1 - a[0] : a[0]) / Math.abs(sx) : Infinity, sy ? (sy > 0 ? S.n - 1 - a[1] : a[1]) / Math.abs(sy) : Infinity]);
+  return [a[0] + sx * k, a[1] + sy * k];
+}
+const board = $("#board");
+board.addEventListener("pointerdown", (e) => { if (S.won) return; board.setPointerCapture(e.pointerId); const a = at(e); drag = { a, b: a }; marks(); });
+board.addEventListener("pointermove", (e) => { if (!drag) return; drag.b = snap(drag.a, at(e)); marks(); });
+const end = () => {
+  if (!drag) return;
+  const { a, b } = drag; drag = null;
+  const hit = S.words.find((w) => !w.found && ((w.a + "" === a + "" && w.b + "" === b + "") || (w.a + "" === b + "" && w.b + "" === a + "")));
+  if (hit) {
+    hit.found = true; save(); render();
+    if (S.words.every((w) => w.found)) { S.won = true; save(); confetti(); setTimeout(() => sheet(`<h2>¡Las encontraste todas! 🎉</h2><p>${S.words.length} palabras en ${Math.floor(S.secs / 60)} min ${S.secs % 60} s.</p>`, true), 800); }
+  } else marks();
+};
+board.addEventListener("pointerup", end); board.addEventListener("pointercancel", end);
+
+function hint() {
+  const w = S.words.find((x) => !x.found);
+  if (!w) return;
+  S.hints++; save();
+  // light up the first letter of a word still hidden
+  const cs = cellSize(), svg = $("#marks");
+  svg.insertAdjacentHTML("beforeend", `<circle cx="${(w.a[0] + 0.5) * cs}" cy="${(w.a[1] + 0.5) * cs}" r="${cs * 0.45}" fill="#ff9fb0" opacity=".8"><animate attributeName="opacity" values=".9;.2;.9" dur="1s" repeatCount="3"/></circle>`);
+  toast(`Busca la ${w.show.charAt(0)} de ${w.show.charAt(0) + w.show.slice(1).toLowerCase()}`);
+  setTimeout(marks, 3200);
+}
+function confetti() {
+  const colors = ["#ffcf3f", "#d22f3a", "#2f6fb5", "#3c9a3a", "#fff"];
+  for (let i = 0; i < 80; i++) {
+    const e = document.createElement("div"); e.className = "confetti";
+    e.style.left = Math.random() * 100 + "vw"; e.style.background = colors[i % colors.length];
+    e.style.animationDuration = 1.8 + Math.random() * 1.8 + "s"; e.style.animationDelay = Math.random() * 0.6 + "s";
+    document.body.appendChild(e); setTimeout(() => e.remove(), 4500);
+  }
+}
+function sheet(head, won) {
+  const el = document.createElement("div"); el.className = "sheet";
+  let lv = S ? S.lv : 1, tema = S ? S.tema : "animales";
+  const temas = [{ id: "mezcla", nombre: "Mezcla", emoji: "🎲" }].concat(P.temas);
+  el.innerHTML = `<div class="in">${head}<p>Elige el nivel y el tema</p>
+    <div class="opts">${[1, 2, 3].map((l) => `<button class="btn ${l === lv ? "on" : ""}" data-l="${l}">${LEVELS[l].name}</button>`).join("")}</div>
+    <div class="temas">${temas.map((t) => `<button class="btn ${t.id === tema ? "on" : ""}" data-t="${t.id}">${t.emoji} ${t.nombre}</button>`).join("")}</div>
+    <button class="btn gold" id="go">${won ? "Otra sopa" : "Empezar"}</button>
+    ${won || !S || S.won || !S.words.some((w) => w.found) ? "" : `<button class="btn" id="cancel">Seguir con esta</button>`}</div>`;
+  document.body.appendChild(el);
+  el.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { lv = +b.dataset.l; el.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  el.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { tema = b.dataset.t; el.querySelectorAll("[data-t]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  el.querySelector("#go").onclick = () => { el.remove(); S = make(lv, tema); save(); render(); };
+  const c = el.querySelector("#cancel"); if (c) c.onclick = () => el.remove();
+}
+
+$("#hint").onclick = hint;
+$("#new").onclick = () => sheet(`<h2>Nueva sopa de letras</h2>`, false);
+window.addEventListener("resize", () => S && render());
+setInterval(() => { if (S && !S.won && S.words.some((w) => w.found) && !document.hidden) { S.secs++; pill(); if (S.secs % 5 === 0) save(); } }, 1000);
+
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.g || S.won) { const first = !S; S = make(S && S.lv ? S.lv : 1, S && S.tema ? S.tema : "animales"); save(); render(); if (first) sheet(`<h2>Sopa de letras</h2>`, false); }
+else render();
+</script>
+</body>
+</html>

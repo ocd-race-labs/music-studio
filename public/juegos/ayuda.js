@@ -200,6 +200,17 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    sopa: { name: "Sopa de letras", pages: [
+      { t: "Encuentra las palabras", rows: [
+        [big("☝"), "Desliza el dedo desde la primera letra hasta la última de una palabra, en línea recta."],
+        [big("🖍"), "Cada palabra encontrada queda marcada con un color y se tacha en la lista."],
+        [big("💡"), "Pista: se ilumina la primera letra de una palabra que te falta."]] },
+      { t: "Niveles y temas", rows: [
+        [chip("Fácil"), "10 × 10; las palabras van de izquierda a derecha o hacia abajo."],
+        [chip("Medio"), "12 × 12; también en diagonal."],
+        [chip("Difícil"), "14 × 14; en cualquier dirección, también al revés."],
+        [big("🎲"), "12 temas (animales, comida chilena, el espacio…) o una mezcla de todos."]] },
+    ] },
     sudoku: { name: "Sudoku", pages: [
       { t: "Completa la grilla", rows: [
         [chip("1 a 9"), "Cada fila, cada columna y cada cuadro de 3 × 3 tiene los números del 1 al 9, sin repetir."],
