@@ -200,6 +200,17 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    "mahjong-solitario": { name: "Mahjong solitario", pages: [
+      { t: "Despeja el tablero", rows: [
+        [big("🀄"), "Quita las fichas de a dos: toca dos iguales que estén libres."],
+        [big("🔓"), "Una ficha está libre si no tiene otra encima y su lado izquierdo o derecho está despejado."],
+        [chip("梅 · 春"), "Las flores calzan con cualquier flor, y las estaciones con cualquier estación."]] },
+      { t: "Ayudas y niveles", rows: [
+        [big("💡"), "Pista te muestra una pareja libre (en Fácil y Medio)."],
+        [big("🔀"), "Mezclar reordena las fichas que quedan cuando no hay parejas libres."],
+        [chip("Niveles"), "Fácil: pirámide de 72 fichas. Medio: la tortuga clásica de 144. Difícil: la tortuga sin pistas y con una mezcla."],
+        [big("✓"), "Todas las partidas se pueden terminar."]] },
+    ] },
     mahjong: { name: "Mahjong", pages: [
       { t: "Las fichas y la meta", rows: [
         [chip("● ‖ 万"), "Tres palos del 1 al 9: círculos, cañas y caracteres. Más vientos (東南西北) y dragones (中 發 y el blanco)."],
