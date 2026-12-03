@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Crucigrama · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#3a3f4a">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#3a3f4a;--felt2:#272b33;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#4e5563,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:rgba(39,43,51,.92);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#fbfbfa;color:#1d1f23;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.board{width:min(94vw,480px);margin:6px auto 0;display:grid;gap:0;background:transparent}
+.cl{position:relative;aspect-ratio:1;display:grid;place-items:center;font-weight:800;color:#1d1f23;text-transform:uppercase}
+.cl.w{background:#fbfbfa;box-shadow:inset 0 0 0 1px #9aa1ad;cursor:pointer}
+.cl.word{background:#d7e4f7}.cl.cur{background:#ffe48a}
+.cl.bad{color:#d22f3a}.cl.rev{color:#2367b5}
+.cl .n{position:absolute;top:1px;left:2px;font-size:max(7px,min(2.2vw,10px));font-weight:700;color:#4a4d53;line-height:1}
+.clue{width:min(94vw,480px);margin:10px auto 0;background:#fbfbfa;border-radius:12px;padding:8px 10px;font-weight:700;font-size:14px;display:flex;gap:8px;align-items:center;min-height:44px}
+.clue b{flex:none;background:#2367b5;color:#fff;border-radius:8px;padding:3px 7px;font-size:12px}
+.clue button{border:none;background:none;font:inherit;font-size:20px;padding:0 4px;color:#4a4d53}
+.clue span{flex:1}
+.keys{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:min(94vw,480px);margin:10px auto 0}
+.keys button{border:none;border-radius:8px;background:rgba(255,255,255,.92);font:inherit;font-weight:800;font-size:16px;height:42px;color:#1d1f23;padding:0}
+.keys button.wide{grid-column:span 2;font-size:13px}
+.lists{width:min(94vw,480px);margin:12px auto 0;display:grid;gap:10px;color:#fff;font-size:13px}
+.lists h3{margin:0 0 4px;font-size:14px}
+.lists p{margin:0 0 3px;cursor:pointer;opacity:.9}.lists p.ok{text-decoration:line-through;opacity:.45}.lists p.on{color:var(--gold);opacity:1}
+.tools{display:flex;gap:6px;justify-content:center;width:min(94vw,480px);margin:10px auto 0}
+.tools button{flex:1;border:none;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px 4px}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.sheet .opts{grid-template-columns:1fr 1fr 1fr}
+.sheet .temas{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:36vh;overflow:auto}
+.sheet .temas .btn{font-size:13px;padding:8px 6px;min-height:38px}
+main{padding-bottom:30px}
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+<script src="../palabras.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:15px">CRUCIGRAMA</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('crucigrama')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+  <div class="board" id="board"></div>
+  <div class="clue" id="clue"></div>
+  <div class="keys" id="keys"></div>
+  <div class="tools"><button id="check">✓ Revisar</button><button id="letter">💡 Letra</button><button id="word">💡 Palabra</button><button id="new" style="background:var(--gold);color:#2a1d00">Nuevo</button></div>
+  <div class="lists" id="lists"></div>
+</main>
+<div id="toast"></div>
+<script>
+(() => { const m = location.hash.match(/anfitrion=[A-Za-z0-9_-]{8,64}/); if (m) document.getElementById("back").href = "../#" + m[0]; })();
+const $ = (s) => document.querySelector(s);
+const KEY = "crucigrama-partida";
+const P = window.PALABRAS;
+let S, cur = null, toastT;      // cur: { i: index of the cell, dir: "H" | "V" }
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2200); }
+const rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// easy marks mistakes as you write; the others only when you ask to check
+const LEVELS = { 1: { name: "Fácil", n: 10, words: 9, auto: true }, 2: { name: "Medio", n: 12, words: 13, auto: false }, 3: { name: "Difícil", n: 14, words: 18, auto: false } };
+
+/* ---------- building the crossword: words cross each other, never touch side by side ---------- */
+function tryBuild(list, n, want) {
+  const g = Array.from({ length: n }, () => Array(n).fill(""));
+  const used = Array.from({ length: n }, () => Array(n).fill(""));   // which directions already use a cell
+  const placed = [];
+  const get = (r, c) => (r < 0 || c < 0 || r >= n || c >= n ? "" : g[r][c]);
+  const fits = (w, r, c, dir) => {
+    const dr = dir === "V" ? 1 : 0, dc = dir === "H" ? 1 : 0;
+    const er = r + dr * (w.length - 1), ec = c + dc * (w.length - 1);
+    if (r < 0 || c < 0 || er >= n || ec >= n) return -1;
+    if (get(r - dr, c - dc) || get(er + dr, ec + dc)) return -1;
+    let cross = 0;
+    for (let k = 0; k < w.length; k++) {
+      const rr = r + dr * k, cc = c + dc * k, ch = g[rr][cc];
+      if (ch) { if (ch !== w[k] || used[rr][cc].includes(dir)) return -1; cross++; }
+      else if (dir === "H" ? get(rr - 1, cc) || get(rr + 1, cc) : get(rr, cc - 1) || get(rr, cc + 1)) return -1;
+    }
+    return cross;
+  };
+  const put = (x, r, c, dir) => {
+    const dr = dir === "V" ? 1 : 0, dc = dir === "H" ? 1 : 0;
+    for (let k = 0; k < x.w.length; k++) { g[r + dr * k][c + dc * k] = x.w[k]; used[r + dr * k][c + dc * k] += dir; }
+    placed.push({ ...x, r, c, dir });
+  };
+  const first = list[0];
+  if (first.w.length > n) return null;
+  put(first, Math.floor(n / 2), Math.floor((n - first.w.length) / 2), "H");
+  for (const x of list.slice(1)) {
+    if (placed.length >= want) break;
+    if (placed.some((p) => p.w === x.w)) continue;
+    let best = null;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) for (const dir of ["H", "V"]) {
+      const s = fits(x.w, r, c, dir);
+      if (s > 0 && (!best || s > best.s || (s === best.s && rnd(2)))) best = { s, r, c, dir };
+    }
+    if (best) put(x, best.r, best.c, best.dir);
+  }
+  return { g, placed };
+}
+function make(lv, temaId) {
+  const L = LEVELS[lv];
+  const src = temaId === "mezcla" ? P.temas.flatMap((t) => t.palabras) : P.tema(temaId).palabras;
+  let best = null;
+  for (let t = 0; t < 40; t++) {
+    const list = shuffle(src.map((w) => ({ w: P.norm(w.p), show: w.p, d: w.d })).filter((x) => x.w.length >= 3 && x.w.length <= L.n));
+    list.sort((a, b) => b.w.length - a.w.length + (rnd(3) - 1) * 2);
+    const r = tryBuild(list, L.n, L.words);
+    if (r && (!best || r.placed.length > best.placed.length)) best = r;
+    if (best && best.placed.length >= L.words) break;
+  }
+  // crop to the cells in use
+  let r0 = L.n, c0 = L.n, r1 = 0, c1 = 0;
+  for (let r = 0; r < L.n; r++) for (let c = 0; c < L.n; c++) if (best.g[r][c]) { r0 = Math.min(r0, r); c0 = Math.min(c0, c); r1 = Math.max(r1, r); c1 = Math.max(c1, c); }
+  const rows = r1 - r0 + 1, cols = c1 - c0 + 1;
+  const sol = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) sol.push(best.g[r][c]);
+  // numbers in reading order
+  const starts = new Map();
+  for (const p of best.placed) { const i = (p.r - r0) * cols + (p.c - c0); if (!starts.has(i)) starts.set(i, 0); }
+  [...starts.keys()].sort((a, b) => a - b).forEach((i, k) => starts.set(i, k + 1));
+  const words = best.placed.map((p) => {
+    const i = (p.r - r0) * cols + (p.c - c0), cells = [];
+    for (let k = 0; k < p.w.length; k++) cells.push(i + (p.dir === "H" ? k : k * cols));
+    return { n: starts.get(i), dir: p.dir, d: p.d, cells, w: p.w };
+  }).sort((a, b) => a.n - b.n);
+  return { lv, tema: temaId, rows, cols, sol, val: sol.map(() => ""), rev: sol.map(() => false), nums: Object.fromEntries(starts), words, checked: false, secs: 0, won: false };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- drawing ---------- */
+const wordAt = (i, dir) => S.words.find((w) => w.dir === dir && w.cells.includes(i));
+const curWord = () => (cur ? wordAt(cur.i, cur.dir) || wordAt(cur.i, cur.dir === "H" ? "V" : "H") : null);
+function render() {
+  const cw = curWord(), L = LEVELS[S.lv];
+  const b = $("#board"); b.style.gridTemplateColumns = `repeat(${S.cols}, 1fr)`;
+  const size = Math.min(innerWidth * 0.94, 480) / S.cols;
+  b.style.fontSize = Math.min(24, size * 0.56) + "px";
+  b.innerHTML = S.sol.map((ch, i) => {
+    if (!ch) return `<div class="cl"></div>`;
+    const cls = ["cl", "w"];
+    if (cw && cw.cells.includes(i)) cls.push("word");
+    if (cur && cur.i === i) cls.push("cur");
+    if (S.val[i] && S.val[i] !== ch && (L.auto || S.checked)) cls.push("bad");
+    if (S.rev[i]) cls.push("rev");
+    return `<div class="${cls.join(" ")}" data-i="${i}">${S.nums[i] ? `<span class="n">${S.nums[i]}</span>` : ""}${S.val[i]}</div>`;
+  }).join("");
+  $("#clue").innerHTML = cw ? `<button id="prev" aria-label="Anterior">‹</button><b>${cw.n} ${cw.dir === "H" ? "→" : "↓"}</b><span>${cw.d}</span><button id="next" aria-label="Siguiente">›</button>` : `<span>Toca una casilla para empezar</span>`;
+  if (cw) { $("#prev").onclick = () => jump(-1); $("#next").onclick = () => jump(1); }
+  const ok = (w) => w.cells.every((i) => S.val[i] === S.sol[i]);
+  const list = (dir, t) => `<div><h3>${t}</h3>${S.words.filter((w) => w.dir === dir).map((w) => `<p data-w="${S.words.indexOf(w)}" class="${ok(w) ? "ok" : ""} ${w === cw ? "on" : ""}"><b>${w.n}.</b> ${w.d} (${w.cells.length})</p>`).join("")}</div>`;
+  $("#lists").innerHTML = list("H", "Horizontales") + list("V", "Verticales");
+  const T = S.tema === "mezcla" ? "Mezcla" : P.tema(S.tema).nombre;
+  $("#pill").textContent = `${L.name} · ${T}`;
+}
+function select(i, dir) {
+  if (!S.sol[i]) return;
+  if (!wordAt(i, dir)) dir = dir === "H" ? "V" : "H";
+  cur = { i, dir }; render();
+}
+function jump(d) {
+  const k = S.words.indexOf(curWord()), w = S.words[(k + d + S.words.length) % S.words.length];
+  const empty = w.cells.find((i) => !S.val[i]);
+  select(empty !== undefined ? empty : w.cells[0], w.dir);
+}
+// writing a letter moves to the next empty cell of the word
+function type(ch) {
+  if (!cur || S.won) return toast("Primero toca una casilla");
+  const w = curWord(); if (S.rev[cur.i]) { advance(w); return; }
+  S.val[cur.i] = ch; S.checked = false; save();
+  advance(w); check();
+}
+function advance(w) {
+  const k = w.cells.indexOf(cur.i);
+  const nx = w.cells.slice(k + 1).find((i) => !S.val[i]);
+  cur = { i: nx !== undefined ? nx : w.cells[Math.min(k + 1, w.cells.length - 1)], dir: w.dir }; render();
+}
+function back() {
+  if (!cur || S.won) return;
+  const w = curWord(), k = w.cells.indexOf(cur.i);
+  if (S.val[cur.i] && !S.rev[cur.i]) S.val[cur.i] = "";
+  else if (k > 0) { cur = { i: w.cells[k - 1], dir: w.dir }; if (!S.rev[cur.i]) S.val[cur.i] = ""; }
+  save(); render();
+}
+function check() {
+  if (S.sol.every((ch, i) => !ch || S.val[i] === ch)) {
+    S.won = true; save(); render(); confetti();
+    setTimeout(() => sheet(`<h2>¡Crucigrama completo! 🎉</h2><p>${S.words.length} palabras en ${Math.floor(S.secs / 60)} min ${S.secs % 60} s.</p>`, true), 800);
+  }
+}
+function confetti() {
+  const colors = ["#ffcf3f", "#d22f3a", "#2f6fb5", "#3c9a3a", "#fff"];
+  for (let i = 0; i < 80; i++) {
+    const e = document.createElement("div"); e.className = "confetti";
+    e.style.left = Math.random() * 100 + "vw"; e.style.background = colors[i % colors.length];
+    e.style.animationDuration = 1.8 + Math.random() * 1.8 + "s"; e.style.animationDelay = Math.random() * 0.6 + "s";
+    document.body.appendChild(e); setTimeout(() => e.remove(), 4500);
+  }
+}
+function sheet(head, won) {
+  const el = document.createElement("div"); el.className = "sheet";
+  let lv = S ? S.lv : 1, tema = S ? S.tema : "animales";
+  const temas = [{ id: "mezcla", nombre: "Mezcla", emoji: "🎲" }].concat(P.temas);
+  el.innerHTML = `<div class="in">${head}<p>Elige el nivel y el tema</p>
+    <div class="opts">${[1, 2, 3].map((l) => `<button class="btn ${l === lv ? "on" : ""}" data-l="${l}">${LEVELS[l].name}</button>`).join("")}</div>
+    <div class="temas">${temas.map((t) => `<button class="btn ${t.id === tema ? "on" : ""}" data-t="${t.id}">${t.emoji} ${t.nombre}</button>`).join("")}</div>
+    <button class="btn gold" id="go">${won ? "Otro crucigrama" : "Empezar"}</button>
+    ${won || !S || S.won || !S.val.some(Boolean) ? "" : `<button class="btn" id="cancel">Seguir con este</button>`}</div>`;
+  document.body.appendChild(el);
+  el.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { lv = +b.dataset.l; el.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  el.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { tema = b.dataset.t; el.querySelectorAll("[data-t]").forEach((x) => x.classList.toggle("on", x === b)); }));
+  el.querySelector("#go").onclick = () => { el.remove(); S = make(lv, tema); cur = null; save(); select(S.words[0].cells[0], S.words[0].dir); };
+  const c = el.querySelector("#cancel"); if (c) c.onclick = () => el.remove();
+}
+
+const KB = "QWERTYUIOPASDFGHJKLÑZXCVBNM".split("");
+$("#keys").innerHTML = KB.map((k) => `<button data-k="${k}">${k}</button>`).join("") + `<button class="wide" data-k="⌫">⌫ Borrar</button>`;
+$("#keys").onclick = (e) => { const b = e.target.closest("[data-k]"); if (!b) return; b.dataset.k === "⌫" ? back() : type(b.dataset.k); };
+addEventListener("keydown", (e) => { if (document.querySelector(".sheet")) return; const k = e.key.toUpperCase(); if (k === "BACKSPACE") back(); else if (KB.includes(k)) type(k); });
+$("#board").onclick = (e) => { const c = e.target.closest("[data-i]"); if (!c) return; const i = +c.dataset.i; select(i, cur && cur.i === i ? (cur.dir === "H" ? "V" : "H") : cur ? cur.dir : "H"); };
+$("#lists").onclick = (e) => { const p = e.target.closest("[data-w]"); if (!p) return; const w = S.words[+p.dataset.w]; select(w.cells.find((i) => !S.val[i]) ?? w.cells[0], w.dir); scrollTo({ top: 0, behavior: "smooth" }); };
+$("#check").onclick = () => { S.checked = true; save(); render(); const bad = S.val.filter((v, i) => v && v !== S.sol[i]).length; toast(bad ? `${bad} ${bad === 1 ? "letra no calza" : "letras no calzan"}: están en rojo` : "Todo lo escrito está bien"); };
+$("#letter").onclick = () => { if (!cur || S.won) return toast("Primero toca una casilla"); S.val[cur.i] = S.sol[cur.i]; S.rev[cur.i] = true; save(); advance(curWord()); check(); };
+$("#word").onclick = () => { const w = curWord(); if (!w || S.won) return toast("Primero toca una casilla"); for (const i of w.cells) { S.val[i] = S.sol[i]; S.rev[i] = true; } save(); render(); check(); };
+$("#new").onclick = () => sheet(`<h2>Nuevo crucigrama</h2>`, false);
+window.addEventListener("resize", () => S && render());
+setInterval(() => { if (S && !S.won && S.val.some(Boolean) && !document.hidden) { S.secs++; if (S.secs % 5 === 0) save(); } }, 1000);
+
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.sol || S.won) { const first = !S; S = make(S && S.lv ? S.lv : 1, S && S.tema ? S.tema : "animales"); save(); select(S.words[0].cells[0], S.words[0].dir); if (first) sheet(`<h2>Crucigrama</h2>`, false); }
+else { render(); }
+</script>
+</body>
+</html>

@@ -200,6 +200,17 @@
         [back() + arrow + c("9♦"), "Toca el mazo para sacar cartas (de a 1 o de a 3)."],
         [big("↶"), "«Deshacer» vuelve atrás. «Terminar ✓» sube todo cuando ya está todo a la vista."]] },
     ] },
+    crucigrama: { name: "Crucigrama", pages: [
+      { t: "Cómo se llena", rows: [
+        [big("👆"), "Toca una casilla: se marca su palabra y arriba del teclado aparece la pista. Tócala de nuevo para cambiar entre horizontal y vertical."],
+        [big("⌨"), "Escribe con el teclado de la pantalla; avanza solo a la siguiente casilla vacía."],
+        [big("‹ ›"), "Con las flechas de la pista pasas a la palabra anterior o siguiente. También puedes tocar una pista en la lista."]] },
+      { t: "Ayudas y niveles", rows: [
+        [chip("Revisar"), "Marca en rojo las letras que no calzan."],
+        [chip("Letra · Palabra"), "Te muestra la letra de la casilla o la palabra entera, en azul."],
+        [chip("Niveles"), "Fácil: unas 9 palabras y los errores se marcan solos. Medio: unas 13. Difícil: hasta 18."],
+        [big("🎲"), "12 temas, o una mezcla de todos."]] },
+    ] },
     colgadito: { name: "Colgadito", pages: [
       { t: "Adivina la palabra", rows: [
         [big("🔤"), "Toca letras. Si están en la palabra, aparecen; si no, se dibuja una parte del colgadito."],
