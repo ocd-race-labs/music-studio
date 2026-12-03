@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Puzzle deslizante · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#2c4a6b">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#2c4a6b;--felt2:#1f3650;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#2c4a6b,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:#1f3650;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#ffcf3f;color:#2a1d00;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.stats{color:#fff;text-align:center;font-weight:700;font-size:13px;margin-top:8px;opacity:.9}
+.tools{display:flex;gap:6px;justify-content:center;width:min(94vw,480px);margin:10px auto 0}
+.tools button{flex:1;border:none;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px 4px}
+.tools button.on{background:var(--gold);color:#2a1d00}
+.tools button.gold{background:var(--gold);color:#2a1d00}
+
+.sl{position:relative;width:min(90vw,440px);aspect-ratio:3/4;margin:10px auto 0;background:rgba(0,0,0,.3);border-radius:14px;padding:4px;box-sizing:border-box}
+.sl.sq{aspect-ratio:1}
+.tile{position:absolute;border-radius:8px;display:grid;place-items:center;font-weight:800;color:#1d1f23;background:linear-gradient(#fffdf6,#efe6cf);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15),0 2px 4px rgba(0,0,0,.3);transition:left .12s,top .12s;cursor:pointer;background-repeat:no-repeat}
+.tile.ok{color:#1f8a4c}
+.tile.img{color:transparent;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.tile.img span{position:absolute;right:4px;bottom:2px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000;opacity:.85}
+.peek{position:absolute;inset:4px;border-radius:10px;background-size:cover;opacity:0;pointer-events:none;transition:opacity .2s}
+.peek.on{opacity:1}
+.sheet .opts img{width:100%;border-radius:6px;display:block}
+.sheet .opts .btn{padding:3px}
+.sheet .in{max-height:92vh;overflow:auto}
+
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:15px">DESLIZANTE</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('deslizante')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+
+  <div class="sl" id="sl"><div class="peek" id="peek"></div></div>
+  <div class="tools"><button id="look">👁 Ver imagen</button><button id="new" class="gold">Nuevo</button></div>
+  <p class="stats" id="stats"></p>
+  <p class="help">Toca una ficha junto al espacio vacío para moverla (o una de su misma fila o columna para mover varias). Ordénalas de izquierda a derecha y de arriba abajo.</p>
+
+</main>
+<div id="toast"></div>
+<script src="../ingenio.js"></script>
+<script src="../imagenes.js"></script>
+<script>
+
+const KEY = "deslizante-partida";
+const IM = window.IMAGENES;
+let S = I.load(KEY);
+const SIZES = { 3: "3 × 3", 4: "4 × 4", 5: "5 × 5" };
+// shuffled by legal moves from the solved board, so it can always be solved
+function deal(n, img) {
+  const t = [...Array(n * n).keys()].map((k) => (k + 1) % (n * n));   // 1..n²-1, then 0 (the gap)
+  let gap = n * n - 1, last = -1;
+  for (let k = 0; k < n * n * 40; k++) {
+    const x = gap % n, y = Math.floor(gap / n), opts = [];
+    if (x > 0) opts.push(gap - 1); if (x < n - 1) opts.push(gap + 1); if (y > 0) opts.push(gap - n); if (y < n - 1) opts.push(gap + n);
+    const pick = opts.filter((o) => o !== last); const o = pick[I.rnd(pick.length)];
+    t[gap] = t[o]; t[o] = 0; last = gap; gap = o;
+  }
+  return { n, img, t, moves: 0, secs: 0, won: false };
+}
+const solved = () => S.t.every((v, i) => v === (i + 1) % (S.n * S.n));
+function render() {
+  const n = S.n, sl = I.$("#sl"), img = S.img !== "numeros";
+  sl.classList.toggle("sq", !img);
+  const W = sl.clientWidth - 8, H = sl.clientHeight - 8, tw = W / n, th = H / n;
+  sl.querySelectorAll(".tile").forEach((e) => e.remove());
+  I.$("#peek").style.backgroundImage = img ? `url("${IM.url(S.img)}")` : "";
+  S.t.forEach((v, i) => {
+    if (!v) return;
+    const el = document.createElement("div"), x = i % n, y = Math.floor(i / n), hx = (v - 1) % n, hy = Math.floor((v - 1) / n);
+    el.className = "tile" + (img ? " img" : "") + (v === i + 1 ? " ok" : "");
+    Object.assign(el.style, { left: 4 + x * tw + 1.5 + "px", top: 4 + y * th + 1.5 + "px", width: tw - 3 + "px", height: th - 3 + "px", fontSize: Math.min(40, tw * 0.42) + "px" });
+    if (img) Object.assign(el.style, { backgroundImage: `url("${IM.url(S.img)}")`, backgroundSize: `${W}px ${H}px`, backgroundPosition: `${-hx * tw}px ${-hy * th}px` });
+    el.innerHTML = img ? `<span>${v}</span>` : v;
+    el.dataset.i = i; sl.appendChild(el);
+  });
+  I.$("#look").hidden = !img;
+  I.$("#stats").textContent = `${SIZES[n]} · ${S.moves} movimientos`;
+  I.$("#pill").textContent = `${SIZES[n]} · ${I.clock(S.secs)}`;
+}
+// tapping a tile in the gap's row or column slides everything between them
+function tap(i) {
+  if (S.won) return;
+  const n = S.n, gap = S.t.indexOf(0), gx = gap % n, gy = Math.floor(gap / n), x = i % n, y = Math.floor(i / n);
+  if (x !== gx && y !== gy) return;
+  const step = x === gx ? (y > gy ? n : -n) : (x > gx ? 1 : -1);
+  for (let g = gap; g !== i; g += step) { S.t[g] = S.t[g + step]; S.t[g + step] = 0; S.moves++; }
+  if (solved()) { S.won = true; I.confetti(); setTimeout(() => menu(`<h2>¡Ordenado! 🎉</h2><p>${S.moves} movimientos en ${I.clock(S.secs)}.</p>`, true), 800); }
+  I.store(KEY, S); render();
+}
+I.$("#sl").addEventListener("click", (e) => { const t = e.target.closest(".tile"); if (t) tap(+t.dataset.i); });
+const peek = (on) => I.$("#peek").classList.toggle("on", on);
+I.$("#look").addEventListener("pointerdown", () => peek(true));
+["pointerup", "pointerleave", "pointercancel"].forEach((ev) => I.$("#look").addEventListener(ev, () => peek(false)));
+function menu(head, done) {
+  const imgs = [{ id: "numeros", name: "🔢<br>Números" }].concat(IM.scenes.map((s) => ({ id: s.id, name: `<img src="${IM.url(s.id)}" alt="${s.nombre}">` })));
+  I.sheet({ head, go: done ? "Otro" : "Empezar", cancel: !done && S && !S.won && S.moves ? "Seguir con este" : null,
+    groups: [
+      { key: "n", label: "Elige el tamaño", value: S ? S.n : 3, options: [3, 4, 5].map((n) => ({ id: n, name: SIZES[n] })) },
+      { key: "img", label: "Con números o con una imagen", value: S ? S.img : "numeros", cols: 4, options: imgs },
+    ],
+    onGo: (v) => { S = deal(v.n, v.img); I.store(KEY, S); render(); } });
+}
+I.$("#new").onclick = () => menu(`<h2>Nuevo puzzle</h2>`, false);
+addEventListener("resize", () => S && render());
+setInterval(() => { if (S && S.moves && !S.won && !document.hidden) { S.secs++; I.$("#pill").textContent = `${SIZES[S.n]} · ${I.clock(S.secs)}`; if (S.secs % 5 === 0) I.store(KEY, S); } }, 1000);
+if (!S || !S.t || S.won) { const first = !S; S = deal(S && S.n ? S.n : 3, S && S.img ? S.img : "numeros"); I.store(KEY, S); render(); if (first) menu(`<h2>Puzzle deslizante</h2>`, false); } else render();
+
+</script>
+</body>
+</html>

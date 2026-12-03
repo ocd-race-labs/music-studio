@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Tangram · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#2c5e6e">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#2c5e6e;--felt2:#1f4552;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#2c5e6e,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:#1f4552;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#7b5cd6;color:#fff;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.stats{color:#fff;text-align:center;font-weight:700;font-size:13px;margin-top:8px;opacity:.9}
+.tools{display:flex;gap:6px;justify-content:center;width:min(94vw,480px);margin:10px auto 0}
+.tools button{flex:1;border:none;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px 4px}
+.tools button.on{background:var(--gold);color:#2a1d00}
+.tools button.gold{background:var(--gold);color:#2a1d00}
+
+.tg{display:block;margin:6px auto 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.tg .pc{cursor:grab;transition:transform .22s}
+.tg .pc.drag{transition:none}
+.tg .pc polygon{stroke:rgba(255,255,255,.85);stroke-width:.05;stroke-linejoin:round}
+.tg .pc.drag polygon{filter:drop-shadow(0 .15px .2px rgba(0,0,0,.5))}
+.fig{width:100%;height:46px;display:block}
+.opts .btn{position:relative}
+.opts .btn i{position:absolute;top:2px;right:5px;font-style:normal;font-size:11px;color:var(--gold)}
+
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:16px">TANGRAM</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('tangram')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+
+  <svg class="tg" id="tg" viewBox="-0.3 -0.3 10.6 15.6"></svg>
+  <div class="tools"><button id="flip">⇋ Voltear</button><button id="guide">Guía</button><button id="hint">💡 Pista</button><button id="new" class="gold">Figuras</button></div>
+  <p class="help">Arma la silueta con las 7 piezas. Arrastra para mover; toca una pieza para girarla. El romboide se da vuelta con Voltear.</p>
+
+</main>
+<div id="toast"></div>
+<script src="../ingenio.js"></script>
+<script src="../imagenes.js"></script>
+<script>
+
+const FIGS = [{"n":"Cuadrado","w":4,"h":4,"sol":[[0,0,0,0,0],[1,3,0,0,0],[2,2,0,2,2],[3,1,0,2,1],[4,2,0,0,3],[5,0,0,1,2],[6,0,0,3,0]]},{"n":"Montaña","w":8,"h":4,"sol":[[0,1,0,2,0],[3,3,0,4,0],[5,0,0,4,1],[1,2,0,0,2],[2,3,0,4,2],[4,2,0,5,2],[6,1,0,5,3]]},{"n":"Gato","w":5,"h":5,"sol":[[1,0,0,0,1],[0,1,0,3,0],[5,0,0,2,2],[4,2,0,3,3],[6,0,1,1,2],[2,3,0,2,3],[3,0,0,3,4]]},{"n":"Barco","w":6,"h":4,"sol":[[0,0,0,0,1],[6,1,1,3,1],[5,0,0,0,2],[1,2,0,1,2],[2,1,0,3,2],[3,2,0,1,0],[4,3,0,0,1]]},{"n":"Castillo","w":5,"h":4,"sol":[[0,3,0,0,0],[5,0,0,1,0],[6,1,1,0,3],[3,2,0,2,3],[4,0,0,3,3],[1,2,0,1,1],[2,1,0,3,1]]},{"n":"Pez","w":6,"h":4,"sol":[[5,0,0,0,2],[4,3,0,0,1],[0,0,0,0,1],[6,1,1,2,0],[1,2,0,2,1],[2,1,0,4,1],[3,2,0,4,0]]},{"n":"Bota","w":5,"h":5,"sol":[[0,1,0,0,0],[3,3,0,2,0],[6,0,0,2,1],[4,3,0,0,2],[1,2,0,1,3],[5,0,0,0,3],[2,1,0,3,3]]},{"n":"Pájaro","w":4,"h":5,"sol":[[1,2,0,0,2],[0,3,0,0,0],[5,0,0,2,1],[3,0,0,0,4],[4,1,0,3,2],[2,1,0,0,0],[6,1,1,1,4]]},{"n":"Trineo","w":7,"h":3,"sol":[[3,0,0,3,1],[5,0,0,2,1],[1,2,0,3,1],[4,2,0,3,0],[0,0,0,0,0],[2,3,0,0,0],[6,1,0,0,2]]},{"n":"Faro","w":3,"h":7,"sol":[[5,0,0,1,5],[3,1,0,2,4],[1,3,0,1,2],[4,1,0,0,4],[0,1,0,1,0],[2,0,0,1,0],[6,0,0,0,2]]},{"n":"Zorro","w":5,"h":5,"sol":[[6,1,1,1,4],[5,0,0,0,3],[4,1,0,1,2],[3,3,0,2,2],[2,2,0,2,2],[1,3,0,0,0],[0,0,0,1,1]]},{"n":"Cometa","w":5,"h":5,"sol":[[2,1,0,2,1],[3,2,0,1,1],[4,0,0,1,2],[5,0,0,0,0],[0,3,0,0,1],[1,2,0,1,2],[6,1,1,0,4]]},{"n":"Zapato","w":5,"h":5,"sol":[[3,2,0,1,4],[0,0,0,1,3],[5,0,0,0,3],[4,2,0,3,2],[2,2,0,3,3],[6,1,1,1,2],[1,3,0,0,0]]},{"n":"Tortuga","w":6,"h":4,"sol":[[0,1,0,3,0],[4,0,0,3,0],[5,0,0,2,0],[3,3,0,5,1],[1,2,0,1,2],[2,0,0,1,2],[6,1,0,0,1]]},{"n":"Casa","w":4,"h":5,"sol":[[4,2,0,1,2],[2,0,0,0,2],[0,1,0,2,0],[1,0,0,0,0],[6,1,0,1,3],[3,2,0,0,1],[5,0,0,0,3]]},{"n":"Ave","w":4,"h":6,"sol":[[5,0,0,0,2],[2,3,0,0,3],[1,1,0,1,2],[0,0,0,0,1],[4,3,0,0,1],[6,1,0,1,0],[3,2,0,0,0]]}];
+const PIECES = [
+  { kind: "L", color: "#d22f3a", pts: [[0, 0], [4, 0], [2, 2]] }, { kind: "L", color: "#2f6fb5", pts: [[0, 0], [4, 0], [2, 2]] },
+  { kind: "M", color: "#3c9a3a", pts: [[0, 0], [2, 0], [0, 2]] }, { kind: "S", color: "#ffcf3f", pts: [[0, 0], [2, 0], [1, 1]] },
+  { kind: "S", color: "#df7a0e", pts: [[0, 0], [2, 0], [1, 1]] }, { kind: "Q", color: "#7b5cd6", pts: [[1, 0], [2, 1], [1, 2], [0, 1]] },
+  { kind: "P", color: "#2f9a9a", pts: [[0, 1], [1, 0], [1, 2], [0, 3]] }];
+const HOME = [[0, 0, 0, 0, 9], [1, 0, 0, 5, 9], [2, 0, 0, 0, 12], [3, 0, 0, 3, 12], [4, 0, 0, 3, 14], [5, 0, 0, 6, 12], [6, 0, 0, 9, 12]];
+function orient(pts, rot, flip) {
+  let p = pts.map(([x, y]) => [flip ? -x : x, y]);
+  for (let k = 0; k < rot; k++) p = p.map(([x, y]) => [-y, x]);
+  const mx = Math.min(...p.map((q) => q[0])), my = Math.min(...p.map((q) => q[1]));
+  return p.map(([x, y]) => [x - mx, y - my]);
+}
+function inside(pt, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c; } return c; }
+const QC = [[0.5, 0.2], [0.8, 0.5], [0.5, 0.8], [0.2, 0.5]];
+function quarters(poly, dx, dy) { const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]), out = [];
+  for (let y = Math.floor(Math.min(...ys)); y < Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x++)
+    QC.forEach(([cx, cy], q) => { if (inside([x + cx, y + cy], poly)) out.push(`${x + dx},${y + dy},${q}`); }); return out; }
+const KEY = "tangram-partida", DONE = "tangram-hechas";
+const NS = "http://www.w3.org/2000/svg", svg = I.$("#tg");
+let S = I.load(KEY), done = I.load(DONE) || {}, guide = false, drag = null;
+const fig = () => FIGS[S.f];
+const off = () => [Math.floor((10 - fig().w) / 2), Math.floor((8 - fig().h) / 2)];
+const shape = (p) => orient(PIECES[p.pi].pts, p.rot, p.flip);
+function size() { const avail = innerHeight - svg.getBoundingClientRect().top - 120; const w = Math.min(innerWidth * 0.96, 520, Math.max(220, avail) * 10.6 / 15.6); svg.style.width = w + "px"; svg.style.height = (w * 15.6 / 10.6) + "px"; }
+function target() { const [tx, ty] = off(); return new Set(fig().sol.flatMap(([pi, r, f, dx, dy]) => quarters(orient(PIECES[pi].pts, r, !!f), dx + tx, dy + ty))); }
+function deal(f) { return { f, ps: HOME.map(([pi, rot, flip, x, y]) => ({ pi, rot, flip: !!flip, x, y })), secs: 0, won: false, hints: 0 }; }
+function render() {
+  const [tx, ty] = off();
+  const poly = (pts, dx, dy) => pts.map(([x, y]) => `${x + dx},${y + dy}`).join(" ");
+  let h = `<rect x="-0.3" y="-0.3" width="10.6" height="8.6" rx=".4" fill="rgba(0,0,0,.16)"/><line x1="0" x2="10" y1="8.5" y2="8.5" stroke="rgba(255,255,255,.25)" stroke-width=".04" stroke-dasharray=".2 .15"/>`;
+  h += `<g fill="#1d1630" stroke="#1d1630" stroke-width=".06" stroke-linejoin="round">${fig().sol.map(([pi, r, f, dx, dy]) => `<polygon points="${poly(orient(PIECES[pi].pts, r, !!f), dx + tx, dy + ty)}"/>`).join("")}</g>`;
+  if (guide) h += `<g fill="none" stroke="rgba(255,255,255,.45)" stroke-width=".035" stroke-dasharray=".12 .1">${fig().sol.map(([pi, r, f, dx, dy]) => `<polygon points="${poly(orient(PIECES[pi].pts, r, !!f), dx + tx, dy + ty)}"/>`).join("")}</g>`;
+  svg.innerHTML = h;
+  (S.order || [0, 1, 2, 3, 4, 5, 6]).forEach((i) => {
+    const p = S.ps[i], g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "pc"); g.dataset.i = i; g.style.transform = `translate(${p.x}px,${p.y}px)`;
+    g.innerHTML = `<polygon points="${poly(shape(p), 0, 0)}" fill="${PIECES[p.pi].color}"/>`;
+    svg.appendChild(g);
+  });
+  I.$("#pill").textContent = `${fig().n} · ${I.clock(S.secs)}`;
+  I.$("#guide").classList.toggle("on", guide);
+}
+function pt(e) { const m = svg.getScreenCTM().inverse(), q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; const r = q.matrixTransform(m); return [r.x, r.y]; }
+function toTop(i) { S.order = (S.order || [0, 1, 2, 3, 4, 5, 6]).filter((k) => k !== i).concat(i); }
+svg.addEventListener("pointerdown", (e) => {
+  const g = e.target.closest(".pc"); if (!g || S.won) return;
+  const i = +g.dataset.i, p = S.ps[i], [x, y] = pt(e);
+  toTop(i); svg.appendChild(g); g.classList.add("drag"); svg.setPointerCapture(e.pointerId);
+  drag = { i, g, sx: x, sy: y, px: p.x, py: p.y, t: Date.now(), moved: false };
+});
+svg.addEventListener("pointermove", (e) => {
+  if (!drag) return; const [x, y] = pt(e), p = S.ps[drag.i];
+  const dx = x - drag.sx, dy = y - drag.sy; if (Math.hypot(dx, dy) > 0.18) drag.moved = true;
+  const sh = shape(p), w = Math.max(...sh.map((q) => q[0])), h = Math.max(...sh.map((q) => q[1]));
+  p.x = Math.min(10 - w + .3, Math.max(-.3, drag.px + dx)); p.y = Math.min(15 - h + .3, Math.max(-.3, drag.py + dy));
+  drag.g.style.transform = `translate(${p.x}px,${p.y}px)`;
+});
+function rotate(i, flip) {
+  const p = S.ps[i], a = shape(p), cx = p.x + Math.max(...a.map((q) => q[0])) / 2, cy = p.y + Math.max(...a.map((q) => q[1])) / 2;
+  if (flip) p.flip = !p.flip; else p.rot = (p.rot + 1) % 4;
+  const b = shape(p), w = Math.max(...b.map((q) => q[0])), h = Math.max(...b.map((q) => q[1]));
+  p.x = Math.min(10 - w, Math.max(0, Math.round(cx - w / 2))); p.y = Math.min(15 - h, Math.max(0, Math.round(cy - h / 2)));
+}
+function end() {
+  if (!drag) return; const d = drag, p = S.ps[d.i]; drag = null; d.g.classList.remove("drag");
+  if (!d.moved && Date.now() - d.t < 450) { p.x = d.px; p.y = d.py; rotate(d.i); S.last = d.i; }
+  else { const sh = shape(p), w = Math.max(...sh.map((q) => q[0])), h = Math.max(...sh.map((q) => q[1])); p.x = Math.min(10 - w, Math.max(0, Math.round(p.x))); p.y = Math.min(15 - h, Math.max(0, Math.round(p.y))); S.last = d.i; }
+  settle();
+}
+svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+function settle() {
+  render(); I.store(KEY, S);
+  const t = target(), got = S.ps.flatMap((p) => quarters(shape(p), p.x, p.y));
+  if (got.length === t.size && got.every((q) => t.has(q)) && new Set(got).size === got.length) {
+    S.won = true; done[fig().n] = true; I.store(DONE, done); I.store(KEY, S); I.confetti();
+    setTimeout(() => picker(`<h2>¡${fig().n} armado! 🎉</h2><p>En ${I.clock(S.secs)}${S.hints ? ` con ${S.hints} pista${S.hints > 1 ? "s" : ""}` : ""}. Llevas ${Object.keys(done).length} de ${FIGS.length} figuras.</p>`, true), 700);
+  }
+}
+function placed(p, s) { const [tx, ty] = off(); const [pi, r, f, dx, dy] = s; if (PIECES[p.pi].kind !== PIECES[pi].kind) return false;
+  const a = quarters(shape(p), p.x, p.y).sort().join(), b = quarters(orient(PIECES[pi].pts, r, !!f), dx + tx, dy + ty).sort().join(); return a === b; }
+I.$("#hint").onclick = () => {
+  if (S.won) return; const [tx, ty] = off();
+  const free = fig().sol.filter((s) => !S.ps.some((p) => placed(p, s)));
+  for (const s of free) {
+    const p = S.ps.find((q) => PIECES[q.pi].kind === PIECES[s[0]].kind && !fig().sol.some((z) => placed(q, z)));
+    if (!p) continue; p.rot = s[1]; p.flip = !!s[2]; p.x = s[3] + tx; p.y = s[4] + ty; toTop(S.ps.indexOf(p)); S.hints++;
+    // pieces that now overlap it go back home
+    const mine = new Set(quarters(shape(p), p.x, p.y));
+    S.ps.forEach((q, k) => { if (q !== p && quarters(shape(q), q.x, q.y).some((z) => mine.has(z)) && !fig().sol.some((z) => placed(q, z))) { const hm = HOME[k]; q.rot = 0; q.flip = false; q.x = hm[3]; q.y = hm[4]; } });
+    return settle();
+  }
+};
+I.$("#flip").onclick = () => { if (S.won) return; rotate(6, true); toTop(6); settle(); };
+I.$("#guide").onclick = () => { guide = !guide; render(); };
+function thumb(F) { const pad = .3, s = Math.max(F.w, F.h) + pad * 2;
+  return `<svg class="fig" viewBox="${-pad - (s - pad * 2 - F.w) / 2} ${-pad - (s - pad * 2 - F.h) / 2} ${s} ${s}"><g fill="currentColor" stroke="currentColor" stroke-width=".08" stroke-linejoin="round">${F.sol.map(([pi, r, f, dx, dy]) => `<polygon points="${orient(PIECES[pi].pts, r, !!f).map(([x, y]) => `${x + dx},${y + dy}`).join(" ")}"/>`).join("")}</g></svg>`; }
+function picker(head, won) {
+  I.sheet({ head, go: won ? "Jugar esta figura" : "Jugar", cancel: !won && S && !S.won ? "Seguir con la actual" : null,
+    groups: [{ key: "f", label: "Elige una silueta", value: won ? Math.min(S.f + 1, FIGS.length - 1) : S ? S.f : 0, cols: 4, small: true,
+      options: FIGS.map((F, k) => ({ id: k, name: `${thumb(F)}${F.n}${done[F.n] ? "<i>✓</i>" : ""}` })) }],
+    onGo: (v) => { S = deal(v.f); I.store(KEY, S); render(); } });
+}
+I.$("#new").onclick = () => picker(`<h2>Figuras</h2>`, false);
+setInterval(() => { if (S && !S.won && !document.hidden) { S.secs++; I.$("#pill").textContent = `${fig().n} · ${I.clock(S.secs)}`; if (S.secs % 5 === 0) I.store(KEY, S); } }, 1000);
+addEventListener("resize", size); size();
+if (!S || !S.ps || S.won) { const first = !S; S = deal(S ? Math.min(S.f + (S.won ? 1 : 0), FIGS.length - 1) : 0); I.store(KEY, S); render(); if (first) picker(`<h2>Tangram</h2><p>Siete piezas, una silueta. ¿Cuál armas?</p>`, false); } else render();
+
+</script>
+</body>
+</html>

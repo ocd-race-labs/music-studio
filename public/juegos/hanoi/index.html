@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Torres de Hanói · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#4a3a6b">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#4a3a6b;--felt2:#352a4f;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#4a3a6b,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:#352a4f;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#c49060;color:#fff;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.stats{color:#fff;text-align:center;font-weight:700;font-size:13px;margin-top:8px;opacity:.9}
+.tools{display:flex;gap:6px;justify-content:center;width:min(94vw,480px);margin:10px auto 0}
+.tools button{flex:1;border:none;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px 4px}
+.tools button.on{background:var(--gold);color:#2a1d00}
+.tools button.gold{background:var(--gold);color:#2a1d00}
+
+.hz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:min(94vw,480px);height:min(62vh,420px);margin:12px auto 0;background:rgba(0,0,0,.18);border-radius:18px;padding:10px 6px 14px}
+.pole{position:relative;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;cursor:pointer;border-radius:12px;padding-bottom:10px}
+.pole::before{content:"";position:absolute;bottom:10px;top:12%;left:50%;width:10px;transform:translateX(-50%);background:linear-gradient(90deg,#8a5a2b,#c49060,#8a5a2b);border-radius:5px}
+.pole::after{content:"";position:absolute;bottom:0;left:4%;right:4%;height:12px;background:linear-gradient(#c49060,#8a5a2b);border-radius:6px}
+.pole.sel{background:rgba(255,207,63,.18)}
+.disk{position:relative;z-index:1;height:min(5.4vh,34px);border-radius:999px;margin-top:3px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 2px 4px rgba(0,0,0,.3);transition:transform .15s}
+.disk.up{transform:translateY(-18px)}
+
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:16px">HANÓI</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('hanoi')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+
+  <div class="hz" id="hz"><div class="pole" data-p="0"></div><div class="pole" data-p="1"></div><div class="pole" data-p="2"></div></div>
+  <div class="tools"><button id="undo">↶ Deshacer</button><button id="new" class="gold">Nuevo</button></div>
+  <p class="stats" id="stats"></p>
+  <p class="help">Lleva toda la torre al palo de la derecha. Toca un palo para tomar su disco de arriba y otro para dejarlo. Nunca un disco grande sobre uno chico.</p>
+
+</main>
+<div id="toast"></div>
+<script src="../ingenio.js"></script>
+<script>
+
+const KEY = "hanoi-partida";
+const COLORS = ["#d22f3a", "#df7a0e", "#ffcf3f", "#3c9a3a", "#2f6fb5", "#7b5cd6", "#c2378a"];
+let S = I.load(KEY), pick = -1, hist = [];
+function deal(n) { const t = []; for (let k = n; k >= 1; k--) t.push(k); return { n, poles: [t, [], []], moves: 0, secs: 0, won: false }; }
+function render() {
+  const max = S.n;
+  document.querySelectorAll(".pole").forEach((el, p) => {
+    el.classList.toggle("sel", p === pick);
+    el.innerHTML = S.poles[p].map((d, k) => `<div class="disk ${p === pick && k === S.poles[p].length - 1 ? "up" : ""}" style="width:${28 + (d / max) * 68}%;background:${COLORS[(d - 1) % COLORS.length]}"></div>`).join("");
+  });
+  const min = 2 ** S.n - 1;
+  I.$("#stats").textContent = `${S.n} discos · ${S.moves} movimientos · el mínimo es ${min}`;
+  I.$("#pill").textContent = `${S.n} discos · ${I.clock(S.secs)}`;
+  I.$("#undo").disabled = !hist.length || S.won;
+}
+function tap(p) {
+  if (S.won) return;
+  if (pick < 0) { if (!S.poles[p].length) return I.toast("Ese palo está vacío"); pick = p; return render(); }
+  if (p === pick) { pick = -1; return render(); }
+  const d = S.poles[pick][S.poles[pick].length - 1], top = S.poles[p][S.poles[p].length - 1];
+  if (top && top < d) { I.toast("No puedes poner un disco grande sobre uno chico"); pick = -1; return render(); }
+  hist.push(JSON.stringify(S.poles));
+  S.poles[p].push(S.poles[pick].pop()); S.moves++; pick = -1;
+  if (S.poles[2].length === S.n) {
+    S.won = true; I.confetti();
+    const min = 2 ** S.n - 1;
+    setTimeout(() => menu(`<h2>¡Torre trasladada! 🎉</h2><p>${S.moves} movimientos${S.moves === min ? ", ¡el mínimo posible!" : ` (el mínimo es ${min})`} en ${I.clock(S.secs)}.</p>`, true), 700);
+  }
+  I.store(KEY, S); render();
+}
+document.querySelectorAll(".pole").forEach((el) => (el.onclick = () => tap(+el.dataset.p)));
+I.$("#undo").onclick = () => { if (!hist.length) return; S.poles = JSON.parse(hist.pop()); S.moves++; pick = -1; I.store(KEY, S); render(); };
+function menu(head, done) {
+  I.sheet({ head, go: done ? "Otra torre" : "Empezar", cancel: !done && S && !S.won && S.moves ? "Seguir con esta" : null,
+    groups: [{ key: "n", label: "¿Cuántos discos?", value: S ? S.n : 3, options: [3, 4, 5, 6, 7].map((n) => ({ id: n, name: String(n) })) }],
+    note: (v) => `Se puede en ${2 ** v.n - 1} movimientos`,
+    onGo: (v) => { S = deal(v.n); hist = []; pick = -1; I.store(KEY, S); render(); } });
+}
+I.$("#new").onclick = () => menu(`<h2>Nueva torre</h2>`, false);
+setInterval(() => { if (S && S.moves && !S.won && !document.hidden) { S.secs++; I.$("#pill").textContent = `${S.n} discos · ${I.clock(S.secs)}`; if (S.secs % 5 === 0) I.store(KEY, S); } }, 1000);
+if (!S || !S.poles || S.won) { const first = !S; S = deal(S && S.n ? S.n : 3); I.store(KEY, S); render(); if (first) menu(`<h2>Torres de Hanói</h2>`, false); } else render();
+
+</script>
+</body>
+</html>

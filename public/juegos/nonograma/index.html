@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Nonograma · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#2a3a5a">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#2a3a5a;--felt2:#1c2840;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#2a3a5a,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:#1c2840;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#fbfbfa;color:#2a3a5a;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.stats{color:#fff;text-align:center;font-weight:700;font-size:13px;margin-top:8px;opacity:.9}
+.tools{display:flex;gap:6px;justify-content:center;width:min(94vw,480px);margin:10px auto 0}
+.tools button{flex:1;border:none;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px 4px}
+.tools button.on{background:var(--gold);color:#2a1d00}
+.tools button.gold{background:var(--gold);color:#2a1d00}
+
+.ng{display:grid;margin:8px auto 0;width:fit-content;touch-action:none;user-select:none;-webkit-user-select:none;background:#fbfbfa;border-radius:10px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.ng .k{display:flex;align-items:flex-end;justify-content:center;flex-direction:column;font-weight:800;color:#2a3a5a;line-height:1.05;padding:0 0 3px}
+.ng .k.r{flex-direction:row;align-items:center;justify-content:flex-end;gap:4px;padding:0 4px 0 0}
+.ng .k.done{color:#b0b6c0}
+.ng .x{border:1px solid #c9ced6;background:#fff;display:grid;place-items:center;color:#9aa1ad;font-weight:800}
+.ng .x.f{background:#2a3a5a;border-color:#2a3a5a}
+.ng .x.bad{background:#d22f3a;border-color:#d22f3a}
+.ng .x.b5r{border-right:2px solid #6a7282}.ng .x.b5b{border-bottom:2px solid #6a7282}
+
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:15px">NONOGRAMA</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('nonograma')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+
+  <div class="ng" id="ng"></div>
+  <div class="tools"><button id="fill" class="on">■ Pintar</button><button id="mark">✕ Marcar vacía</button><button id="check">✓ Revisar</button><button id="new" class="gold">Nuevo</button></div>
+  <p class="stats" id="stats"></p>
+  <p class="help">Los números dicen cuántas casillas seguidas van pintadas en cada fila y columna, en ese orden y con al menos un espacio entre grupos. Puedes deslizar el dedo para pintar varias.</p>
+
+</main>
+<div id="toast"></div>
+<script src="../ingenio.js"></script>
+<script src="../imagenes.js"></script>
+<script>
+
+const KEY = "nonograma-partida";
+const ART = [{"n":"Corazón","c":"#d22f3a","g":["##.##","#####","#####",".###.","..#.."]},{"n":"Casa","c":"#c2541a","g":["..#..",".###.","#####","#.#.#","#.###"]},{"n":"Copa","c":"#df7a0e","g":["#####","#####",".###.","..#..",".###."]},{"n":"Flecha","c":"#2367b5","g":["..#..",".###.","#####","..#..","..#.."]},{"n":"Sonrisa","c":"#e0a800","g":[".###.","#.#.#","#####","#...#",".###."]},{"n":"Pez","c":"#2f9a9a","g":[".##...","####.#","######","####.#",".##..."]},{"n":"Gato","c":"#5a4632","g":["#........#","##......##","###....###","##########","##.####.##","##########","####..####",".###..###.","..######..","...####..."]},{"n":"Árbol","c":"#2c7a2a","g":["....##....","...####...","..######..",".########.","..######..",".########.","##########","....##....","....##....","..######.."]},{"n":"Hongo","c":"#c62a35","g":["...####...",".########.","###.##.###","##########","#.######.#","...#..#...","...####...","...####...","...#..#...","...####..."]},{"n":"Barco","c":"#2367b5","g":["....#.....","....##....","....###...","....####..","....#####.","....#.....","##########",".########.","..######..",".........."]},{"n":"Estrella","c":"#e0a800","g":["....##....","....##....","...####...","##########",".########.","..######..","..######..",".###..###.",".##....##.",".#......#."]},{"n":"Pato","c":"#df7a0e","g":["...###....","..#####...","..##.###..","..#####...","...###....",".#######..","#########.","##########",".########.","..######.."]},{"n":"Mariposa","c":"#c2378a","g":["##.......##","###.....###","####.#.####","#####.#####",".#########.","..#######..",".####.####.","####...####","###.....###",".#.......#."]},{"n":"Taza","c":"#8a4a2b","g":["...#..#..#.....","..#..#..#......","...#..#..#.....","...............","##########.....","##########.###.","##########...#.","##########...#.","##########.###.",".########......","..######.......",".#########.....","###########....","...............","..............."]},{"n":"Pingüino","c":"#1d1f23","g":[".....#####.....","....#######....","...###...###...","...##.#.#.##...","...##.....##...","...###.#.###...","..####...####..",".#####...#####.",".#####...#####.",".#####...#####.","..####...####..","...###...###...","....#######....","...##.....##...","..###.....###.."]},{"n":"Gota","c":"#2f6fb5","g":[".......#.......","......###......","......###......",".....#####.....","....#######....","...#########...","..###########..","..###########..",".######.######.",".#####.#######.",".#####.#######.","..####.######..","..###########..","...#########...",".....#####....."]},{"n":"Casa con árbol","c":"#c2541a","g":["....#..........","...###.....##..","..#####...####.",".#######.######","#########.####.",".#.....#...##..",".#.##..#...##..",".#.##..#...##..",".#.....#...##..",".#..##.#...##..",".#..##.#..####.","###############","###############","...............","..............."]}];
+const LEVELS = { 1: { name: "Fácil", size: [5, 6] }, 2: { name: "Medio", size: [8, 11] }, 3: { name: "Difícil", size: [15, 15] } };
+let S = I.load(KEY), mode = 1;   // 1 paint, 2 mark empty
+const lvOf = (a) => (a.g[0].length <= 6 ? 1 : a.g[0].length <= 11 ? 2 : 3);
+const clues = (line) => { const out = []; let n = 0; for (const c of line) { if (c) n++; else if (n) { out.push(n); n = 0; } } if (n) out.push(n); return out.length ? out : [0]; };
+function deal(lv, avoid) {
+  const pool = ART.filter((a) => lvOf(a) === lv && a.n !== avoid), a = pool[I.rnd(pool.length)];
+  const h = a.g.length, w = a.g[0].length, sol = a.g.join("").split("").map((c) => (c === "#" ? 1 : 0));
+  return { lv, name: a.n, color: a.c, w, h, sol, cell: Array(w * h).fill(0), checked: false, secs: 0, won: false };
+}
+const row = (y, arr) => arr.slice(y * S.w, y * S.w + S.w), col = (x, arr) => arr.filter((_, i) => i % S.w === x);
+function render() {
+  const g = I.$("#ng"), w = S.w, h = S.h;
+  const rc = [...Array(h).keys()].map((y) => clues(row(y, S.sol))), cc = [...Array(w).keys()].map((x) => clues(col(x, S.sol)));
+  const maxR = Math.max(...rc.map((c) => c.length)), maxC = Math.max(...cc.map((c) => c.length));
+  const avail = Math.min(innerWidth, 520) - 24, cs = Math.floor(Math.min(36, (avail - maxR * 14) / w)), fs = Math.max(9, Math.min(14, cs * 0.5));
+  g.style.gridTemplateColumns = `${Math.max(24, maxR * fs * 0.95)}px repeat(${w}, ${cs}px)`;
+  g.style.gridTemplateRows = `${Math.max(24, maxC * fs * 1.1)}px repeat(${h}, ${cs}px)`;
+  g.style.fontSize = fs + "px";
+  const filled = S.cell.map((v) => (v === 1 ? 1 : 0));
+  const same = (a, b) => a.join() === b.join();
+  let html = `<div></div>`;
+  for (let x = 0; x < w; x++) html += `<div class="k ${same(clues(col(x, filled)), cc[x]) ? "done" : ""}">${cc[x].map((n) => `<span>${n}</span>`).join("")}</div>`;
+  for (let y = 0; y < h; y++) {
+    html += `<div class="k r ${same(clues(row(y, filled)), rc[y]) ? "done" : ""}">${rc[y].map((n) => `<span>${n}</span>`).join("")}</div>`;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, v = S.cell[i], cls = ["x"];
+      if (v === 1) cls.push(S.checked && !S.sol[i] ? "bad" : "f");
+      if (x % 5 === 4 && x < w - 1) cls.push("b5r"); if (y % 5 === 4 && y < h - 1) cls.push("b5b");
+      html += `<div class="${cls.join(" ")}" data-i="${i}" style="${S.won && S.sol[i] ? `background:${S.color};border-color:${S.color}` : ""}">${v === 2 ? "✕" : ""}</div>`;
+    }
+  }
+  g.innerHTML = html;
+  I.$("#fill").classList.toggle("on", mode === 1); I.$("#mark").classList.toggle("on", mode === 2);
+  I.$("#stats").textContent = S.won ? `¡Era: ${S.name}!` : `${LEVELS[S.lv].name} · ${w} × ${h}`;
+  I.$("#pill").textContent = `${LEVELS[S.lv].name} · ${I.clock(S.secs)}`;
+}
+// dragging repeats what the first touched cell did
+let paint = null;
+const setCell = (i) => { if (S.cell[i] === paint) return; S.cell[i] = paint; S.checked = false; render(); };
+I.$("#ng").addEventListener("pointerdown", (e) => {
+  const c = e.target.closest("[data-i]"); if (!c || S.won) return;
+  const i = +c.dataset.i; paint = S.cell[i] === mode ? 0 : mode; I.$("#ng").setPointerCapture(e.pointerId); setCell(i);
+});
+I.$("#ng").addEventListener("pointermove", (e) => {
+  if (paint === null) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest("[data-i]"); if (c) setCell(+c.dataset.i);
+});
+const end = () => {
+  if (paint === null) return; paint = null; I.store(KEY, S);
+  if (S.cell.every((v, i) => (v === 1) === !!S.sol[i])) { S.won = true; I.store(KEY, S); render(); I.confetti(); setTimeout(() => menu(`<h2>¡Resuelto! 🎉</h2><p>Era: <b>${S.name}</b>, en ${I.clock(S.secs)}.</p>`, true), 1200); }
+};
+I.$("#ng").addEventListener("pointerup", end); I.$("#ng").addEventListener("pointercancel", end);
+I.$("#fill").onclick = () => { mode = 1; render(); };
+I.$("#mark").onclick = () => { mode = 2; render(); };
+I.$("#check").onclick = () => { S.checked = true; render(); const bad = S.cell.filter((v, i) => v === 1 && !S.sol[i]).length; I.toast(bad ? `${bad} ${bad === 1 ? "casilla pintada no va" : "casillas pintadas no van"}: están en rojo` : "Lo pintado está bien"); };
+function menu(head, done) {
+  I.sheet({ head, go: done ? "Otro dibujo" : "Empezar", cancel: !done && S && !S.won && S.cell.some(Boolean) ? "Seguir con este" : null,
+    groups: [{ key: "lv", label: "Elige el tamaño", value: S ? S.lv : 1, options: [1, 2, 3].map((l) => ({ id: l, name: LEVELS[l].name })) }],
+    note: (v) => (v.lv === 1 ? "Grillas de 5 × 5" : v.lv === 2 ? "Grillas de unas 10 × 10" : "Grillas de 15 × 15"),
+    onGo: (v) => { S = deal(v.lv, S && S.name); I.store(KEY, S); render(); } });
+}
+I.$("#new").onclick = () => menu(`<h2>Nuevo nonograma</h2>`, false);
+addEventListener("resize", () => S && render());
+setInterval(() => { if (S && !S.won && S.cell.some(Boolean) && !document.hidden) { S.secs++; I.$("#pill").textContent = `${LEVELS[S.lv].name} · ${I.clock(S.secs)}`; if (S.secs % 5 === 0) I.store(KEY, S); } }, 1000);
+if (!S || !S.sol || S.won) { const first = !S; S = deal(S && S.lv ? S.lv : 1, S && S.name); I.store(KEY, S); render(); if (first) menu(`<h2>Nonograma</h2>`, false); } else render();
+
+</script>
+</body>
+</html>

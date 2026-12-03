@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Rompecabezas · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#5a4632">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#5a4632;--felt2:#3f3022;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#5a4632,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:#3f3022;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#ffcf3f;color:#2a1d00;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.stats{color:#fff;text-align:center;font-weight:700;font-size:13px;margin-top:8px;opacity:.9}
+.tools{display:flex;gap:6px;justify-content:center;width:min(94vw,480px);margin:10px auto 0}
+.tools button{flex:1;border:none;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px 4px}
+.tools button.on{background:var(--gold);color:#2a1d00}
+.tools button.gold{background:var(--gold);color:#2a1d00}
+
+.play{position:relative;margin:6px auto 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.boardz{position:absolute;left:0;top:0;border-radius:6px;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);overflow:hidden}
+.boardz img{width:100%;height:100%;display:block}
+.tray{position:absolute;border-radius:16px;background:rgba(0,0,0,.18)}
+.pc{position:absolute;cursor:grab;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));touch-action:none}
+.pc.done{filter:none;cursor:default}
+.pc.lift{filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+.sheet .opts img{width:100%;border-radius:6px;display:block}
+.sheet .opts .btn{padding:3px}
+.sheet .in{max-height:92vh;overflow:auto}
+
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:14px">ROMPECABEZAS</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('rompecabezas')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+
+  <div class="play" id="play"><div class="boardz" id="board"></div><div class="tray" id="tray"></div></div>
+  <div class="tools"><button id="ghost">👁 Guía</button><button id="spread">🔀 Ordenar</button><button id="new" class="gold">Nuevo</button></div>
+  <p class="stats" id="stats"></p>
+
+</main>
+<div id="toast"></div>
+<script src="../ingenio.js"></script>
+<script src="../imagenes.js"></script>
+<script>
+
+const KEY = "rompecabezas-partida";
+const IM = window.IMAGENES;
+const LEVELS = { 1: { name: "Fácil", c: 3, r: 4 }, 2: { name: "Medio", c: 4, r: 6 }, 3: { name: "Difícil", c: 6, r: 8 }, 4: { name: "Experto", c: 8, r: 11 } };
+let S = I.load(KEY), src = null, bw = 0, bh = 0, cw = 0, ch = 0, pad = 0, trayH = 0;
+function deal(lv, img) {
+  const L = LEVELS[lv];
+  // each inner edge gets a knob pointing one way or the other
+  const hE = Array.from({ length: L.r - 1 }, () => Array.from({ length: L.c }, () => (I.rnd(2) ? 1 : -1)));
+  const vE = Array.from({ length: L.r }, () => Array.from({ length: L.c - 1 }, () => (I.rnd(2) ? 1 : -1)));
+  const pieces = [];
+  for (let r = 0; r < L.r; r++) for (let c = 0; c < L.c; c++) pieces.push({ r, c, x: Math.random(), y: Math.random(), done: false });
+  return { lv, img, c: L.c, r: L.r, hE, vE, pieces, ghost: lv <= 2, secs: 0, won: false };
+}
+const sides = (p) => ({ t: p.r ? -S.hE[p.r - 1][p.c] : 0, b: p.r < S.r - 1 ? S.hE[p.r][p.c] : 0, l: p.c ? -S.vE[p.r][p.c - 1] : 0, rt: p.c < S.c - 1 ? S.vE[p.r][p.c] : 0 });
+// the outline of one piece, knobs included, starting at (pad, pad)
+function shape(g, s) {
+  const k = Math.min(cw, ch) * 0.22;
+  const edge = (x0, y0, x1, y1, dir) => {
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = uy, ny = -ux;
+    if (!dir) return g.lineTo(x1, y1);
+    const P = (a, b) => [x0 + ux * len * a + nx * k * b * dir, y0 + uy * len * a + ny * k * b * dir];
+    g.lineTo(...P(0.36, 0)); g.bezierCurveTo(...P(0.40, 0.35), ...P(0.28, 1.05), ...P(0.5, 1.05));
+    g.bezierCurveTo(...P(0.72, 1.05), ...P(0.60, 0.35), ...P(0.64, 0)); g.lineTo(x1, y1);
+  };
+  g.beginPath(); g.moveTo(pad, pad);
+  edge(pad, pad, pad + cw, pad, s.t); edge(pad + cw, pad, pad + cw, pad + ch, s.rt);
+  edge(pad + cw, pad + ch, pad, pad + ch, s.b); edge(pad, pad + ch, pad, pad, s.l); g.closePath();
+}
+function layout() {
+  // board and tray both fit on the screen, so nothing needs scrolling while you play
+  const avail = innerHeight - 170;
+  bh = Math.min(Math.min(innerWidth * 0.94, 460) * IM.H / IM.W, avail * 0.62); bw = bh * IM.W / IM.H;
+  cw = bw / S.c; ch = bh / S.r; pad = Math.min(cw, ch) * 0.3;
+  trayH = Math.max(170, avail - bh - 10);
+  const play = I.$("#play"); play.style.height = bh + trayH + 14 + "px"; play.style.width = bw + "px";
+  Object.assign(I.$("#board").style, { width: bw + "px", height: bh + "px" });
+  const side = (Math.min(innerWidth, 640) - 16 - bw) / 2;
+  Object.assign(I.$("#tray").style, { top: bh + 10 + "px", height: trayH + "px", left: -side + "px", width: bw + side * 2 + "px" });
+}
+function render() {
+  layout();
+  I.$("#board").innerHTML = S.ghost ? `<img src="${IM.url(S.img)}" style="opacity:.22" alt="">` : "";
+  const dpr = devicePixelRatio || 1, play = I.$("#play");
+  play.querySelectorAll(".pc").forEach((e) => e.remove());
+  S.pieces.forEach((p, i) => {
+    const cv = document.createElement("canvas"), w = cw + pad * 2, h = ch + pad * 2;
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + "px"; cv.style.height = h + "px";
+    cv.className = "pc" + (p.done ? " done" : ""); cv.dataset.i = i;
+    const g = cv.getContext("2d"); g.scale(dpr, dpr);
+    shape(g, sides(p)); g.save(); g.clip();
+    g.drawImage(src, -p.c * cw + pad, -p.r * ch + pad, bw, bh); g.restore();
+    shape(g, sides(p)); g.strokeStyle = p.done ? "rgba(0,0,0,.12)" : "rgba(255,255,255,.55)"; g.lineWidth = 1; g.stroke();
+    place(cv, p);
+    cv.style.zIndex = p.done ? 1 : 10 + i;
+    play.appendChild(cv);
+  });
+  stats();
+}
+// loose pieces are kept as fractions of the tray, placed ones sit in their slot
+function place(cv, p) {
+  if (p.done) { cv.style.left = p.c * cw - pad + "px"; cv.style.top = p.r * ch - pad + "px"; return; }
+  const w = cw + pad * 2, h = ch + pad * 2;
+  const side = (Math.min(innerWidth, 640) - 16 - bw) / 2;
+  cv.style.left = -side + p.x * Math.max(1, bw + side * 2 - w) + "px";
+  cv.style.top = bh + 10 + p.y * Math.max(10, trayH - h) + "px";
+}
+function stats() {
+  const n = S.pieces.filter((p) => p.done).length;
+  I.$("#stats").textContent = `${IM.scenes.find((s) => s.id === S.img).nombre} · ${n} de ${S.pieces.length} piezas`;
+  I.$("#pill").textContent = `${LEVELS[S.lv].name} · ${I.clock(S.secs)}`;
+  I.$("#ghost").classList.toggle("on", S.ghost);
+}
+let drag = null, topZ = 1000;
+I.$("#play").addEventListener("pointerdown", (e) => {
+  const cv = e.target.closest(".pc"); if (!cv || cv.classList.contains("done") || S.won) return;
+  cv.setPointerCapture(e.pointerId); cv.classList.add("lift"); cv.style.zIndex = ++topZ;
+  const r = cv.getBoundingClientRect(); drag = { cv, dx: e.clientX - r.left, dy: e.clientY - r.top };
+});
+I.$("#play").addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const pr = I.$("#play").getBoundingClientRect();
+  drag.cv.style.left = e.clientX - pr.left - drag.dx + "px"; drag.cv.style.top = e.clientY - pr.top - drag.dy + "px";
+});
+const drop = () => {
+  if (!drag) return;
+  const { cv } = drag; drag = null; cv.classList.remove("lift");
+  const p = S.pieces[+cv.dataset.i], x = parseFloat(cv.style.left), y = parseFloat(cv.style.top);
+  const tx = p.c * cw - pad, ty = p.r * ch - pad;
+  if (Math.hypot(x - tx, y - ty) < Math.min(cw, ch) * 0.32) {
+    p.done = true; cv.classList.add("done"); cv.style.zIndex = 1; place(cv, p);
+    if (navigator.vibrate) navigator.vibrate(12);
+    if (S.pieces.every((q) => q.done)) { S.won = true; I.confetti(); setTimeout(() => menu(`<h2>¡Rompecabezas armado! 🎉</h2><p>${S.pieces.length} piezas en ${I.clock(S.secs)}.</p>`, true), 900); }
+  } else {
+    const w = cw + pad * 2, h = ch + pad * 2;
+    const side = (Math.min(innerWidth, 640) - 16 - bw) / 2;
+    p.x = Math.max(0, Math.min(1, (x + side) / Math.max(1, bw + side * 2 - w)));
+    p.y = Math.max(-((bh + 10) / Math.max(10, trayH - h)), Math.min(1, (y - bh - 10) / Math.max(10, trayH - h)));
+  }
+  I.store(KEY, S); stats();
+};
+I.$("#play").addEventListener("pointerup", drop); I.$("#play").addEventListener("pointercancel", drop);
+I.$("#ghost").onclick = () => { S.ghost = !S.ghost; I.store(KEY, S); I.$("#board").innerHTML = S.ghost ? `<img src="${IM.url(S.img)}" style="opacity:.22" alt="">` : ""; stats(); };
+I.$("#spread").onclick = () => { S.pieces.forEach((p) => { if (!p.done) { p.x = Math.random(); p.y = Math.random(); } }); I.store(KEY, S); render(); };
+function load(then) { src = new Image(); src.onload = then; src.src = IM.url(S.img); }
+function menu(head, done) {
+  const imgs = [{ id: "azar", name: "🎲<br>Al azar" }].concat(IM.scenes.map((s) => ({ id: s.id, name: `<img src="${IM.url(s.id)}" alt="${s.nombre}">` })));
+  I.sheet({ head, go: done ? "Otro rompecabezas" : "Armar", cancel: !done && S && !S.won && S.pieces.some((p) => p.done) ? "Seguir con este" : null,
+    groups: [
+      { key: "lv", label: "Elige las piezas", value: S ? S.lv : 1, options: [1, 2, 3, 4].map((l) => ({ id: l, name: `${LEVELS[l].name}<br><small>${LEVELS[l].c * LEVELS[l].r}</small>` })) },
+      { key: "img", label: "Elige la imagen: paisajes naturales y ciudades", value: "azar", cols: 4, options: imgs },
+    ],
+    onGo: (v) => { const id = v.img === "azar" ? IM.scenes[I.rnd(IM.scenes.length)].id : v.img; S = deal(v.lv, id); I.store(KEY, S); load(render); } });
+}
+I.$("#new").onclick = () => menu(`<h2>Nuevo rompecabezas</h2>`, false);
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => S && src && render(), 200); });
+setInterval(() => { if (S && !S.won && S.pieces.some((p) => p.done) && !document.hidden) { S.secs++; I.$("#pill").textContent = `${LEVELS[S.lv].name} · ${I.clock(S.secs)}`; if (S.secs % 5 === 0) I.store(KEY, S); } }, 1000);
+if (!S || !S.pieces || S.won) { const first = !S; S = deal(S && S.lv ? S.lv : 1, IM.scenes[I.rnd(IM.scenes.length)].id); I.store(KEY, S); load(render); if (first) menu(`<h2>Rompecabezas</h2>`, false); } else load(render);
+
+</script>
+</body>
+</html>

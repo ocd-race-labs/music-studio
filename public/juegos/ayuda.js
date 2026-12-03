@@ -242,6 +242,55 @@
         [chip("Difícil"), "Solo se marcan los números repetidos; 3 pistas."],
         [chip("Experto"), "Sin pistas. Todos los sudokus tienen una sola solución."]] },
     ] },
+    buscaminas: { name: "Buscaminas", pages: [
+      { t: "Despeja el campo", rows: [
+        [big("⛏"), "Toca una casilla para cavar. La primera nunca tiene mina."],
+        [big("2"), "Cada número dice cuántas minas tocan esa casilla, contando las diagonales."],
+        [big("🚩"), "Mantén apretado, o cambia a modo Bandera, para marcar donde crees que hay una mina."],
+        [big("🏆"), "Ganas al descubrir todas las casillas sin mina."]] },
+      { t: "Trucos", rows: [
+        [big("⚡"), "Si un número ya tiene todas sus banderas, tócalo y se abren sus vecinas de una vez."],
+        [chip("Niveles"), "Fácil 8 × 10 con 10 minas; Medio 10 × 14 con 22; Difícil 12 × 18 con 40."]] }] },
+    hanoi: { name: "Torres de Hanói", pages: [
+      { t: "Muda la torre", rows: [
+        [big("🗼"), "Lleva todos los discos del palo de la izquierda al de la derecha."],
+        [big("☝"), "Toca un palo para tomar su disco de arriba y otro palo para dejarlo."],
+        [big("🚫"), "Nunca un disco grande sobre uno más chico."],
+        [big("🎯"), "Con n discos se puede en 2ⁿ − 1 movimientos: 3 discos en 7, 7 discos en 127."]] }] },
+    rompecabezas: { name: "Rompecabezas", pages: [
+      { t: "Arma la imagen", rows: [
+        [big("🖼"), "Elige una imagen (paisajes naturales o ciudades) y cuántas piezas."],
+        [big("☝"), "Arrastra cada pieza desde la bandeja al tablero; si cae cerca de su lugar, se encaja sola."],
+        [big("👁"), "Guía muestra la imagen tenue en el tablero. Ordenar vuelve a repartir las piezas sueltas."],
+        [chip("Piezas"), "12, 24, 48 u 88."]] }] },
+    deslizante: { name: "Puzzle deslizante", pages: [
+      { t: "Ordena las fichas", rows: [
+        [big("🔢"), "Desliza las fichas al hueco hasta dejarlas en orden: 1, 2, 3… o la imagen completa."],
+        [big("↔"), "Toca una ficha en la fila o columna del hueco y se corren todas las que hay entre medio."],
+        [big("👁"), "Ver imagen te muestra cómo debe quedar."],
+        [chip("Tamaños"), "3 × 3, 4 × 4 o 5 × 5, con números o con imagen."]] }] },
+    nonograma: { name: "Nonograma", pages: [
+      { t: "Descubre el dibujo", rows: [
+        [big("3 1"), "Los números de cada fila y columna dicen los grupos de casillas pintadas, en orden."],
+        [big("■"), "Con Pintar rellenas; arrastra el dedo para pintar varias seguidas."],
+        [big("✕"), "Con Marcar vacía anotas las que seguro van en blanco."],
+        [big("✓"), "Revisar te avisa si alguna casilla está mal. Al completar aparece el dibujo."]] },
+      { t: "Cómo pensar", rows: [
+        [big("🧠"), "Parte por los números grandes: un 8 en una fila de 10 deja 6 casillas seguras al centro."],
+        [chip("Tamaños"), "5 × 5, 10 × 10 y 15 × 15."]] }] },
+    kakuro: { name: "Kakuro", pages: [
+      { t: "Sumas cruzadas", rows: [
+        [big("➕"), "Cada número en diagonal es la suma de las casillas blancas a su derecha o hacia abajo."],
+        [big("1-9"), "Usa del 1 al 9, sin repetir dentro de una misma suma."],
+        [big("✓"), "Revisar marca los errores; Pista llena una casilla."]] },
+      { t: "Sumas que ayudan", rows: [
+        [chip("3 en 2"), "Solo 1 + 2."], [chip("4 en 2"), "Solo 1 + 3."], [chip("16 en 2"), "Solo 7 + 9."], [chip("6 en 3"), "Solo 1 + 2 + 3."]] }] },
+    tangram: { name: "Tangram", pages: [
+      { t: "Siete piezas, una silueta", rows: [
+        [big("🔷"), "Cubre la silueta oscura con las 7 piezas, sin montarlas ni dejar huecos."],
+        [big("☝"), "Arrastra una pieza para moverla; tócala para girarla un cuarto de vuelta."],
+        [big("⇋"), "El romboide verde azulado se da vuelta con Voltear."],
+        [big("💡"), "Guía dibuja los bordes de cada pieza en la silueta; Pista pone una pieza en su lugar."]] }] },
     laberinto: { name: "Laberinto", pages: [
       { t: "Encuentra la salida", rows: [
         [big("🟢"), "Partes en el punto verde, arriba a la izquierda."],

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Buscaminas · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#2f6b4f">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#2f6b4f;--felt2:#22523c;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#2f6b4f,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:#22523c;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#1f3d2b;color:#fff;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.stats{color:#fff;text-align:center;font-weight:700;font-size:13px;margin-top:8px;opacity:.9}
+.tools{display:flex;gap:6px;justify-content:center;width:min(94vw,480px);margin:10px auto 0}
+.tools button{flex:1;border:none;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px 4px}
+.tools button.on{background:var(--gold);color:#2a1d00}
+.tools button.gold{background:var(--gold);color:#2a1d00}
+
+.mf{display:grid;width:min(94vw,460px);margin:8px auto 0;gap:2px;background:#1f3d2b;padding:4px;border-radius:12px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.mc{aspect-ratio:1;border-radius:4px;display:grid;place-items:center;font-weight:800;background:linear-gradient(#8fd17a,#6fb85c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);cursor:pointer}
+.mc.o{background:#efe6cf;box-shadow:none}
+.mc.boom{background:#ff7b84}
+.mc.n1{color:#2367b5}.mc.n2{color:#1f8a4c}.mc.n3{color:#d22f3a}.mc.n4{color:#5b2ca0}.mc.n5{color:#a0522d}.mc.n6{color:#0e8a8a}.mc.n7{color:#1d1f23}.mc.n8{color:#666}
+
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:15px">BUSCAMINAS</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('buscaminas')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+
+  <div class="mf" id="field"></div>
+  <div class="tools"><button id="mode">⛏ Cavar</button><button id="new" class="gold">Nuevo</button></div>
+  <p class="stats" id="stats"></p>
+  <p class="help">Toca para cavar. Cambia a 🚩 (o mantén apretada una casilla) para marcar una mina.</p>
+
+</main>
+<div id="toast"></div>
+<script src="../ingenio.js"></script>
+<script>
+
+const KEY = "buscaminas-partida";
+const LEVELS = { 1: { name: "Fácil", w: 8, h: 10, m: 10 }, 2: { name: "Medio", w: 10, h: 14, m: 22 }, 3: { name: "Difícil", w: 12, h: 18, m: 40 } };
+let S = I.load(KEY), flagMode = false;
+function deal(lv) { const L = LEVELS[lv]; return { lv, w: L.w, h: L.h, m: L.m, mines: null, open: Array(L.w * L.h).fill(false), flag: Array(L.w * L.h).fill(false), secs: 0, over: false, won: false, boom: -1 }; }
+const nb = (i) => { const x = i % S.w, y = Math.floor(i / S.w), out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < S.w && ny < S.h) out.push(ny * S.w + nx); } return out; };
+const count = (i) => nb(i).filter((j) => S.mines[j]).length;
+// mines go down after the first dig, never on it or next to it
+function lay(first) {
+  const safe = new Set([first, ...nb(first)]), cells = I.shuffle([...Array(S.w * S.h).keys()].filter((i) => !safe.has(i)));
+  S.mines = Array(S.w * S.h).fill(false); cells.slice(0, S.m).forEach((i) => (S.mines[i] = true));
+}
+function dig(i) {
+  if (S.over || S.flag[i]) return;
+  if (!S.mines) lay(i);
+  if (S.open[i]) { // a number with all its flags around opens the rest
+    const f = nb(i).filter((j) => S.flag[j]).length;
+    if (f === count(i)) nb(i).filter((j) => !S.open[j] && !S.flag[j]).forEach(openCell);
+  } else openCell(i);
+  if (!S.over && S.open.filter((o, k) => !o && !S.mines[k]).length === 0) { S.over = S.won = true; S.flag = S.mines.slice(); I.confetti(); setTimeout(() => menu(`<h2>¡Campo despejado! 🎉</h2><p>${LEVELS[S.lv].name} en ${I.clock(S.secs)}.</p>`, true), 700); }
+  I.store(KEY, S); render();
+}
+function openCell(i) {
+  if (S.open[i] || S.flag[i] || S.over) return;
+  if (S.mines[i]) { S.over = true; S.boom = i; setTimeout(() => menu(`<h2>¡Bum! 💣</h2><p>Pisaste una mina. Las demás quedaron a la vista.</p>`, true), 900); return; }
+  const stack = [i];
+  while (stack.length) { const c = stack.pop(); if (S.open[c] || S.flag[c]) continue; S.open[c] = true; if (!count(c)) stack.push(...nb(c).filter((j) => !S.open[j])); }
+}
+function flag(i) { if (S.over || S.open[i]) return; S.flag[i] = !S.flag[i]; if (navigator.vibrate) navigator.vibrate(15); I.store(KEY, S); render(); }
+function render() {
+  const f = I.$("#field"); f.style.gridTemplateColumns = `repeat(${S.w}, 1fr)`;
+  const cs = Math.min(innerWidth * 0.94, 460) / S.w; f.style.fontSize = Math.min(22, cs * 0.55) + "px";
+  f.innerHTML = S.open.map((o, i) => {
+    let cls = "mc", t = "";
+    if (o) { cls += " o"; const n = count(i); if (n) { cls += " n" + n; t = n; } }
+    else if (S.over && S.mines && S.mines[i]) { cls += " o" + (i === S.boom ? " boom" : ""); t = S.flag[i] && S.won ? "🚩" : "💣"; }
+    else if (S.flag[i]) t = "🚩";
+    return `<div class="${cls}" data-i="${i}">${t}</div>`;
+  }).join("");
+  I.$("#mode").textContent = flagMode ? "🚩 Marcar" : "⛏ Cavar"; I.$("#mode").classList.toggle("on", flagMode);
+  I.$("#stats").textContent = `💣 ${S.m - S.flag.filter(Boolean).length} por marcar · ${LEVELS[S.lv].name}`;
+  I.$("#pill").textContent = `${LEVELS[S.lv].name} · ${I.clock(S.secs)}`;
+}
+// a long press marks a flag
+let pressT = null, pressed = false;
+I.$("#field").addEventListener("pointerdown", (e) => { const c = e.target.closest("[data-i]"); if (!c) return; pressed = false; pressT = setTimeout(() => { pressed = true; flag(+c.dataset.i); }, 420); });
+I.$("#field").addEventListener("pointerup", (e) => { clearTimeout(pressT); const c = e.target.closest("[data-i]"); if (!c || pressed) return; flagMode ? flag(+c.dataset.i) : dig(+c.dataset.i); });
+I.$("#field").addEventListener("pointerleave", () => clearTimeout(pressT));
+I.$("#field").addEventListener("contextmenu", (e) => e.preventDefault());
+I.$("#mode").onclick = () => { flagMode = !flagMode; render(); };
+function menu(head, done) {
+  I.sheet({ head, go: done ? "Otro campo" : "Empezar", cancel: !done && S && !S.over && S.mines ? "Seguir con este" : null,
+    groups: [{ key: "lv", label: "Elige el tamaño", value: S ? S.lv : 1, options: [1, 2, 3].map((l) => ({ id: l, name: LEVELS[l].name })) }],
+    note: (v) => { const L = LEVELS[v.lv]; return `${L.w} × ${L.h} casillas, ${L.m} minas`; },
+    onGo: (v) => { S = deal(v.lv); I.store(KEY, S); render(); } });
+}
+I.$("#new").onclick = () => menu(`<h2>Nuevo buscaminas</h2>`, false);
+addEventListener("resize", () => S && render());
+setInterval(() => { if (S && S.mines && !S.over && !document.hidden) { S.secs++; I.$("#pill").textContent = `${LEVELS[S.lv].name} · ${I.clock(S.secs)}`; if (S.secs % 5 === 0) I.store(KEY, S); } }, 1000);
+if (!S || !S.open || S.over) { const first = !S; S = deal(S && S.lv ? S.lv : 1); I.store(KEY, S); render(); if (first) menu(`<h2>Buscaminas</h2>`, false); } else render();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Kakuro · Juegos en casa</title>
+<meta name="apple-mobile-web-app-title" content="Juegos">
+<meta name="theme-color" content="#3a3f4a">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<style>
+@font-face{font-family:Sora;font-weight:600;font-display:swap;src:url(../fonts/sora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:700;font-display:swap;src:url(../fonts/sora-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Sora;font-weight:800;font-display:swap;src:url(../fonts/sora-latin-800-normal.woff2) format("woff2")}
+:root{--felt:#3a3f4a;--felt2:#272b33;--ink:#1d1f23;--red:#d22f3a;--paper:#fbfbfa;--gold:#ffcf3f;--w:48px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;background:var(--felt2)}
+body{min-height:100vh;font-family:Sora,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 20%,#3a3f4a,var(--felt) 45%,var(--felt2));background-attachment:fixed;padding-bottom:90px}
+header{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;max-width:640px;margin:0 auto;position:sticky;top:0;z-index:10;
+  background:#272b33;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-radius:0 0 16px 16px}
+.back,.gear{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.9);color:var(--ink);text-decoration:none;font-size:22px;font-weight:800;border:none;font-family:inherit}
+.gear{font-size:17px}
+.logo{font-weight:800;font-size:19px;letter-spacing:.5px;color:#fff;background:#ffcf3f;color:#2a1d00;padding:5px 10px;border-radius:10px}
+.sp{flex:1}
+.pill{font-size:12px;font-weight:700;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:10px 8px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:12;padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,rgba(0,0,0,.45) 30%);display:flex;gap:8px;justify-content:center}
+.btn{border:none;border-radius:14px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:var(--ink);min-height:44px;flex:1;max-width:160px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.btn.gold{background:var(--gold);color:#2a1d00}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(10,12,16,.5);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--paper);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:12px;text-align:center}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet p{color:#6c6f75;font-size:14px}
+.sheet .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sheet .btn{max-width:none;box-shadow:none;background:#eeefef}
+.sheet .btn.on{background:var(--ink);color:#fff}
+.help{color:rgba(255,255,255,.75);font-size:12px;text-align:center;margin-top:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+header .pill{min-width:0;overflow:hidden;text-overflow:ellipsis}
+header .gear{width:36px;flex:none}
+.sheet .btn.gold{background:var(--gold);color:#2a1d00}
+.stats{color:#fff;text-align:center;font-weight:700;font-size:13px;margin-top:8px;opacity:.9}
+.tools{display:flex;gap:6px;justify-content:center;width:min(94vw,480px);margin:10px auto 0}
+.tools button{flex:1;border:none;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;font-size:13px;padding:9px 4px}
+.tools button.on{background:var(--gold);color:#2a1d00}
+.tools button.gold{background:var(--gold);color:#2a1d00}
+
+.kg{display:grid;width:min(94vw,460px);margin:8px auto 0;gap:2px;background:#1d1f23;padding:2px;border-radius:10px;user-select:none}
+.kc{aspect-ratio:1;position:relative;display:grid;place-items:center;font-weight:800}
+.kc.b{background:#3a3f4a}
+.kc.b svg{position:absolute;inset:0;width:100%;height:100%}
+.kc.w{background:#fbfbfa;color:#2367b5;cursor:pointer}
+.kc.w.g{color:#1d1f23}
+.kc.w.run{background:#e3ecf8}.kc.w.sel{background:#ffe48a}
+.kc.w.bad{color:#d22f3a;background:#fde2e4}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;width:min(94vw,460px);margin:12px auto 0}
+.pad button{border:none;border-radius:10px;background:rgba(255,255,255,.92);font:inherit;font-weight:800;font-size:22px;height:50px;color:#2367b5}
+
+</style>
+<script src="../perfil.js"></script>
+<script src="../ayuda.js"></script>
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" aria-label="Volver al menú de juegos">‹</a>
+  <span class="logo" style="white-space:nowrap;font-size:16px">KAKURO</span><span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="gear" aria-label="Cómo jugar" onclick="Ayuda.open('kakuro')" style="font-size:19px">?</button>
+  <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
+</header>
+<main>
+
+  <div class="kg" id="kg"></div>
+  <div class="pad" id="pad"></div>
+  <div class="tools"><button id="erase">⌫ Borrar</button><button id="check">✓ Revisar</button><button id="hint">💡 Pista</button><button id="new" class="gold">Nuevo</button></div>
+  <p class="stats" id="stats"></p>
+  <p class="help">Cada número de las casillas oscuras es la suma de la fila (arriba, hacia la derecha) o de la columna (abajo, hacia abajo). Usa del 1 al 9 sin repetir en una misma suma.</p>
+
+</main>
+<div id="toast"></div>
+<script src="../ingenio.js"></script>
+<script src="../imagenes.js"></script>
+<script>
+// Kakuro maker: a random layout, a random fill, then given digits until the puzzle has one solution.
+function kakuroMake(n, rnd) {
+  const R = (k) => Math.floor(rnd() * k);
+  for (let attempt = 0; attempt < 400; attempt++) {
+    // layout: true = white; first row and column are black; mirrored for a balanced look
+    const W = Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => x > 0 && y > 0));
+    const blacks = Math.floor((n - 1) * (n - 1) * (n <= 6 ? 0.1 : 0.18));
+    for (let k = 0; k < blacks; k++) { const x = 1 + R(n - 1), y = 1 + R(n - 1); W[y][x] = false; W[n - y][n - x] = false; }
+    // every white cell must sit in an across run and a down run of 2 to 9 cells
+    let ok = true;
+    for (let pass = 0; pass < 4; pass++) for (let y = 1; y < n; y++) for (let x = 1; x < n; x++) if (W[y][x]) {
+      const h = (W[y][x - 1] || (x + 1 < n && W[y][x + 1])), v = (W[y - 1][x] || (y + 1 < n && W[y + 1][x]));
+      if (!h || !v) W[y][x] = false;
+    }
+    const cells = [];
+    for (let y = 1; y < n; y++) for (let x = 1; x < n; x++) if (W[y][x]) cells.push([x, y]);
+    if (cells.length < (n - 1) * (n - 1) * 0.55) continue;
+    // connected?
+    const key = (x, y) => y * n + x, seen = new Set([key(...cells[0])]), st = [cells[0]];
+    while (st.length) { const [x, y] = st.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx > 0 && ny > 0 && nx < n && ny < n && W[ny][nx] && !seen.has(key(nx, ny))) { seen.add(key(nx, ny)); st.push([nx, ny]); } } }
+    if (seen.size !== cells.length) continue;
+    // runs
+    const runs = [], runOf = {};
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!W[y][x]) {
+      for (const [dx, dy, dir] of [[1, 0, "a"], [0, 1, "d"]]) {
+        const list = []; let cx = x + dx, cy = y + dy;
+        while (cx < n && cy < n && W[cy][cx]) { list.push(key(cx, cy)); cx += dx; cy += dy; }
+        if (list.length === 1) ok = false;
+        if (list.length >= 2) { if (list.length > 9) ok = false; const r = { at: key(x, y), dir, cells: list, sum: 0 }; runs.push(r); for (const c of list) (runOf[c] = runOf[c] || []).push(r); }
+      }
+    }
+    if (!ok) continue;
+    // random fill, digits distinct in every run
+    const val = {}, order = cells.map(([x, y]) => key(x, y));
+    const fill = (i) => {
+      if (i === order.length) return true;
+      const c = order[i], used = new Set(runOf[c].flatMap((r) => r.cells.map((q) => val[q]).filter(Boolean)));
+      const ds = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => !used.has(d)).sort(() => rnd() - 0.5);
+      for (const d of ds) { val[c] = d; if (fill(i + 1)) return true; }
+      delete val[c]; return false;
+    };
+    if (!fill(0)) continue;
+    for (const r of runs) r.sum = r.cells.reduce((a, c) => a + val[c], 0);
+    // add given digits until it can only be solved one way: where two solutions differ, show the right digit
+    const given = {};
+    for (let g = 0; g < cells.length; g++) {
+      const res = count(order, runs, runOf, given, 2);
+      if (res.found === 1 && !res.aborted) return { n, white: order, runs: runs.map((r) => ({ at: r.at, dir: r.dir, sum: r.sum, cells: r.cells })), sol: val, given: Object.keys(given).map(Number) };
+      let pick = null;
+      if (res.sols.length === 2) { const diff = order.filter((c) => res.sols[0][c] !== res.sols[1][c]); pick = diff[R(diff.length)]; }
+      else { const free = order.filter((c) => !given[c]); pick = free[R(free.length)]; }
+      given[pick] = val[pick];
+      if (Object.keys(given).length > cells.length * 0.35) break;
+    }
+  }
+  return null;
+}
+// counts solutions up to cap with the givens fixed
+function count(order, runs, runOf, given, cap) {
+  const v = { ...given };
+  const minMax = (k, avoid) => { const ds = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((d) => !avoid.has(d)); if (ds.length < k) return null; let mn = 0, mx = 0; for (let i = 0; i < k; i++) { mn += ds[i]; mx += ds[ds.length - 1 - i]; } return [mn, mx]; };
+  const cands = (c) => {
+    let out = null;
+    for (const r of runOf[c]) {
+      const used = new Set(), empty = [];
+      let s = 0; for (const q of r.cells) { if (v[q]) { used.add(v[q]); s += v[q]; } else if (q !== c) empty.push(q); }
+      const ok = [];
+      for (let d = 1; d <= 9; d++) {
+        if (used.has(d)) continue;
+        const rest = r.sum - s - d;
+        if (!empty.length) { if (rest === 0) ok.push(d); continue; }
+        const mm = minMax(empty.length, new Set([...used, d]));
+        if (mm && rest >= mm[0] && rest <= mm[1]) ok.push(d);
+      }
+      out = out ? out.filter((d) => ok.includes(d)) : ok;
+    }
+    return out;
+  };
+  let found = 0, steps = 0, aborted = false; const sols = [];
+  const go = () => {
+    if (found >= cap || aborted) return;
+    if (++steps > 60000) { aborted = true; return; }
+    let best = null, bc = null;
+    for (const c of order) if (!v[c]) { const cs = cands(c); if (!cs.length) return; if (!bc || cs.length < bc.length) { best = c; bc = cs; if (cs.length === 1) break; } }
+    if (best === null) { found++; sols.push({ ...v }); return; }
+    for (const d of bc) { v[best] = d; go(); delete v[best]; if (found >= cap || aborted) return; }
+  };
+  go();
+  return { found, sols, aborted };
+}
+
+
+const KEY = "kakuro-partida";
+const LEVELS = { 1: { name: "Fácil", n: 6 }, 2: { name: "Medio", n: 8 }, 3: { name: "Difícil", n: 10 } };
+let S = I.load(KEY), sel = -1;
+function deal(lv) {
+  const p = kakuroMake(LEVELS[lv].n, Math.random);
+  const val = {}; for (const c of p.given) val[c] = p.sol[c];
+  return { lv, ...p, val, checked: false, secs: 0, won: false, hints: 0 };
+}
+const runsOf = (c) => S.runs.filter((r) => r.cells.includes(c));
+const dup = (c) => S.val[c] && runsOf(c).some((r) => r.cells.some((q) => q !== c && S.val[q] === S.val[c]));
+function render() {
+  const n = S.n, g = I.$("#kg"); g.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  const cs = Math.min(innerWidth * 0.94, 460) / n; g.style.fontSize = Math.min(26, cs * 0.5) + "px";
+  const white = new Set(S.white), selRuns = sel >= 0 ? runsOf(sel).flatMap((r) => r.cells) : [];
+  let h = "";
+  for (let i = 0; i < n * n; i++) {
+    if (!white.has(i)) {
+      const a = S.runs.find((r) => r.at === i && r.dir === "a"), d = S.runs.find((r) => r.at === i && r.dir === "d");
+      const fs = Math.max(8, cs * 0.28);
+      h += `<div class="kc b">${a || d ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0 L100 100" stroke="#6a7282" stroke-width="2"/>${a ? `<text x="70" y="40" fill="#fff" font-size="${fs * 100 / cs}" font-weight="800" text-anchor="middle" font-family="Sora,system-ui">${a.sum}</text>` : ""}${d ? `<text x="30" y="88" fill="#ffcf3f" font-size="${fs * 100 / cs}" font-weight="800" text-anchor="middle" font-family="Sora,system-ui">${d.sum}</text>` : ""}</svg>` : ""}</div>`;
+      continue;
+    }
+    const cls = ["kc", "w"];
+    if (S.given.includes(i)) cls.push("g");
+    if (selRuns.includes(i)) cls.push("run");
+    if (i === sel) cls.push("sel");
+    if (dup(i) || (S.checked && S.val[i] && S.val[i] !== S.sol[i])) cls.push("bad");
+    h += `<div class="${cls.join(" ")}" data-i="${i}">${S.val[i] || ""}</div>`;
+  }
+  g.innerHTML = h;
+  I.$("#pad").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-d="${d}">${d}</button>`).join("");
+  const left = S.white.filter((c) => !S.val[c]).length;
+  I.$("#stats").textContent = `${LEVELS[S.lv].name} · faltan ${left}`;
+  I.$("#pill").textContent = `${LEVELS[S.lv].name} · ${I.clock(S.secs)}`;
+}
+function put(d) {
+  if (S.won) return; if (sel < 0) return I.toast("Primero toca una casilla blanca"); if (S.given.includes(sel)) return I.toast("Ese número viene dado");
+  S.val[sel] = S.val[sel] === d ? 0 : d; S.checked = false; I.store(KEY, S); render(); win();
+}
+function win() {
+  if (S.white.every((c) => S.val[c] === S.sol[c])) { S.won = true; I.store(KEY, S); I.confetti(); setTimeout(() => menu(`<h2>¡Kakuro resuelto! 🎉</h2><p>${LEVELS[S.lv].name} en ${I.clock(S.secs)}${S.hints ? `, con ${S.hints} ${S.hints === 1 ? "pista" : "pistas"}` : ""}.</p>`, true), 800); }
+  else if (S.white.every((c) => S.val[c])) I.toast("Está lleno, pero algo no calza: usa Revisar");
+}
+I.$("#kg").onclick = (e) => { const c = e.target.closest("[data-i]"); if (!c) return; const i = +c.dataset.i; sel = sel === i ? -1 : i; render(); };
+I.$("#pad").onclick = (e) => { const b = e.target.closest("[data-d]"); if (b) put(+b.dataset.d); };
+I.$("#erase").onclick = () => { if (sel >= 0 && !S.given.includes(sel) && !S.won) { S.val[sel] = 0; I.store(KEY, S); render(); } };
+I.$("#check").onclick = () => { S.checked = true; render(); const bad = S.white.filter((c) => S.val[c] && S.val[c] !== S.sol[c]).length; I.toast(bad ? `${bad} ${bad === 1 ? "número no calza" : "números no calzan"}: están en rojo` : "Lo escrito está bien"); };
+I.$("#hint").onclick = () => {
+  if (S.won) return;
+  const c = sel >= 0 && S.val[sel] !== S.sol[sel] ? sel : S.white.find((q) => S.val[q] !== S.sol[q]);
+  if (c === undefined) return; S.val[c] = S.sol[c]; S.hints++; sel = c; I.store(KEY, S); render(); win();
+};
+function menu(head, done) {
+  I.sheet({ head, go: done ? "Otro kakuro" : "Empezar", cancel: !done && S && !S.won && S.white.some((c) => S.val[c] && !S.given.includes(c)) ? "Seguir con este" : null,
+    groups: [{ key: "lv", label: "Elige el tamaño", value: S ? S.lv : 1, options: [1, 2, 3].map((l) => ({ id: l, name: LEVELS[l].name })) }],
+    note: (v) => `Grilla de ${LEVELS[v.lv].n} × ${LEVELS[v.lv].n}, con una sola solución`,
+    onGo: (v) => { S = deal(v.lv); sel = -1; I.store(KEY, S); render(); } });
+}
+I.$("#new").onclick = () => menu(`<h2>Nuevo kakuro</h2>`, false);
+addEventListener("resize", () => S && render());
+setInterval(() => { if (S && !S.won && !document.hidden) { S.secs++; I.$("#pill").textContent = `${LEVELS[S.lv].name} · ${I.clock(S.secs)}`; if (S.secs % 5 === 0) I.store(KEY, S); } }, 1000);
+if (!S || !S.runs || S.won) { const first = !S; S = deal(S && S.lv ? S.lv : 1); I.store(KEY, S); render(); if (first) menu(`<h2>Kakuro</h2>`, false); } else render();
+
+</script>
+</body>
+</html>
