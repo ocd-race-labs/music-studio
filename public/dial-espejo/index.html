@@ -1650,8 +1650,8 @@ html.band-hide .player{transform:translateY(calc(100% + 14px));opacity:0;pointer
 .np-acts .np-lrow #npSp{order:4}.np-acts .np-lrow #npYt{order:5}
 
 /* Info de la radio dentro del dial, centrada arriba de los botones */
-.np-acts:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
-.np-acts #npInfo:not([hidden]){display:grid!important;grid-column:auto;grid-row:auto;gap:5px;max-width:72%;background:none;border:0;padding:0;text-align:center}
+.np-acts>.np-lrow{grid-area:1/1;margin-top:34%}
+.np-acts #npInfo:not([hidden]){display:grid!important;position:absolute;left:14%;right:14%;top:14%;height:28%;align-content:end;justify-items:center;gap:5px;background:none;border:0;padding:0;text-align:center;overflow:hidden}
 .np-acts #npInfo .k{font-size:8.5px}
 .np-acts #npInfo .v{font-size:11.5px;line-height:1.3;color:#EDEDF2}
 .np-acts #npInfo .row{gap:1px}
@@ -3884,7 +3884,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-12-04b";
+const APP_VERSION="2026-12-04c";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
