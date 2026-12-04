@@ -32,6 +32,8 @@ const IND: Record<"en" | "pt", Record<string, [string, string, string, string]>>
   en: {
     vix: ["VIX (S&P 500 implied volatility)", "Calm: below 16 the market isn't paying for protection.", "Moderate fear; above 25 it tends to come with sharp falls.", "High fear: above 25 the market pays up for protection."],
     rv: ["S&P 500 realized volatility (21 days)", "Below its historical average of about 16%.", "Close to its historical average of 16%.", "Above 20%: large daily swings."],
+    vrp: ["Volatility premium (VIX minus realized volatility)", "The market pays up for protection; historically precedes better returns.", "Premium in its normal range.", "Negative: realized volatility exceeds expected; stress under way."],
+    vts: ["VIX curve (1 month / 3 months)", "Normal curve: short-term fear below medium-term.", "Flat curve: the market is bracing for turbulence.", "Inverted: immediate fear exceeds 3-month fear; classic sign of acute stress."],
     tnx: ["US 10-year Treasury", "Down more than 40 bp in 3 months: cheaper capital.", "No rate shock in the last 3 months.", "Up more than 40 bp in 3 months: dearer capital, a drag on stocks."],
     curve: ["10-year minus 3-month curve", "Healthy slope: no recession signal.", "Positive but flat: weak recession signal.", "Inverted: the classic recession predictor."],
     rec: ["US recession probability, 12 months", "Low: below 25%.", "Middle; above 40% has historically preceded recessions.", "Above 40%: a level that has historically preceded recessions."],
@@ -50,6 +52,8 @@ const IND: Record<"en" | "pt", Record<string, [string, string, string, string]>>
   pt: {
     vix: ["VIX (volatilidade implícita do S&P 500)", "Calmaria: abaixo de 16 o mercado não paga por proteção.", "Medo moderado; acima de 25 costuma acompanhar quedas fortes.", "Medo alto: acima de 25 o mercado paga caro por proteção."],
     rv: ["Volatilidade realizada do S&P 500 (21 dias)", "Abaixo da média histórica de cerca de 16%.", "Perto da média histórica de 16%.", "Acima de 20%: oscilações diárias grandes."],
+    vrp: ["Prêmio de volatilidade (VIX menos volatilidade realizada)", "O mercado paga caro por proteção; historicamente antecede retornos melhores.", "Prêmio na faixa normal.", "Negativo: a volatilidade real supera a esperada; estresse em curso."],
+    vts: ["Curva do VIX (1 mês / 3 meses)", "Curva normal: o medo de curto prazo é menor que o de médio.", "Curva plana: o mercado se prepara para turbulência.", "Invertida: o medo imediato supera o de 3 meses; sinal clássico de estresse agudo."],
     tnx: ["Treasury dos EUA de 10 anos", "Caiu mais de 40 pb em 3 meses: capital mais barato.", "Sem choque de juros nos últimos 3 meses.", "Subiu mais de 40 pb em 3 meses: capital mais caro, pesa nas ações."],
     curve: ["Curva 10 anos menos 3 meses", "Inclinação saudável: sem sinal de recessão.", "Positiva mas plana: sinal fraco de recessão.", "Invertida: o preditor clássico de recessão."],
     rec: ["Probabilidade de recessão nos EUA em 12 meses", "Baixa: abaixo de 25%.", "Intermediária; acima de 40% historicamente antecede recessões.", "Acima de 40%: nível que historicamente antecede recessões."],

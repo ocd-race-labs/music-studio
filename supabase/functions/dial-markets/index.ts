@@ -109,7 +109,7 @@ const EXCH: [string, string, string, string][] = [
   ["^TASI.SR", "Tadawul", "🇸🇦", "me"],
 ];
 const REG: Record<string, string> = { na: "na", la: "la", eu: "eu", as: "as", me: "me" };
-const MACRO = ["ACWI", "^STOXX50E", "^VIX", "^TNX", "DX-Y.NYB", "CLP=X", "HG=F", "BZ=F", "GC=F", "ECH"];
+const MACRO = ["ACWI", "^STOXX50E", "^VIX", "^VIX3M", "^IRX", "^TNX", "DX-Y.NYB", "CLP=X", "HG=F", "BZ=F", "GC=F", "ECH"];
 // Monedas: [código, nombre, bandera, símbolo Yahoo, true si Yahoo da dólares por unidad (EURUSD) en vez de unidades por dólar]
 const FX: [string, string, string, string, boolean][] = [
   ["EUR", "Euro", "🇪🇺", "EURUSD=X", true], ["GBP", "Libra esterlina", "🇬🇧", "GBPUSD=X", true], ["JPY", "Yen japonés", "🇯🇵", "JPY=X", false],
@@ -197,6 +197,9 @@ async function compute() {
   // Series derivadas
   const spx = Y["^GSPC"]; const rv: Ser = [];
   for (let i = 21; i < spx.length; i++) { const r: number[] = []; for (let k = i - 20; k <= i; k++) r.push(Math.log(spx[k].v / spx[k - 1].v)); rv.push({ t: spx[i].t, v: sd(r) * Math.sqrt(252) * 100 }); }
+  const vixS = Y["^VIX"] || [], v3S = Y["^VIX3M"] || [];
+  const vrp: Ser = rv.map((p) => { const v = at(vixS, p.t); return v == null ? null : { t: p.t, v: v - p.v }; }).filter(Boolean) as Ser;
+  const vts: Ser = vixS.map((p) => { const v3 = at(v3S, p.t); return v3 ? { t: p.t, v: p.v / v3 } : null; }).filter(Boolean) as Ser;
   const cur = F["T10Y3M"] || []; const rec: Ser = [];
   for (let i = 20; i < cur.length; i++) { const m = mean(cur.slice(i - 20, i + 1).map((p) => p.v)); rec.push({ t: cur[i].t, v: Phi(-0.5333 - 0.6330 * m) * 100 }); }
   const ecy: Ser = CA.map((p) => { const r = at(F["DFII10"] || [], p.t); return r == null ? null : { t: p.t, v: 100 / p.v - r }; }).filter(Boolean) as Ser;
@@ -215,6 +218,10 @@ async function compute() {
       txt: { f: "Calma: bajo 16 el mercado no paga por protegerse.", n: "Miedo moderado; sobre 25 suele acompañar caídas fuertes.", a: "Miedo alto: sobre 25 el mercado paga caro por protegerse." }, src: "Whaley (2000); Rey (2013), ciclo financiero global" },
     { id: "rv", g: "Riesgo y volatilidad", n: "Volatilidad realizada S&P 500 (21 días)", s: rv, k: "pp", d: 1, u: "%", rule: (v) => (v < 12 ? "f" : v > 20 ? "a" : "n"),
       txt: { f: "Bajo su promedio histórico cercano a 16%.", n: "Cerca de su promedio histórico de 16%.", a: "Sobre 20%: oscilaciones diarias grandes." }, src: "Andersen y Bollerslev (1998)" },
+    { id: "vrp", g: "Riesgo y volatilidad", n: "Prima de volatilidad (VIX menos volatilidad realizada)", s: vrp, k: "pt", d: 1, u: " pts", rule: (v) => (v > 5 ? "f" : v < 0 ? "a" : "n"),
+      txt: { f: "El mercado paga caro por protegerse; históricamente antecede mejores retornos.", n: "Prima en rango normal.", a: "Negativa: la volatilidad real supera a la esperada; estrés en curso." }, src: "Bollerslev, Tauchen y Zhou (2009)" },
+    { id: "vts", g: "Riesgo y volatilidad", n: "Curva del VIX (1 mes / 3 meses)", s: vts, k: "abs2", d: 2, u: "", rule: (v) => (v > 1 ? "a" : v < 0.9 ? "f" : "n"),
+      txt: { f: "Curva normal: el miedo de corto plazo es menor que el de mediano.", n: "Curva plana: el mercado se prepara para turbulencia.", a: "Invertida: el miedo inmediato supera al de 3 meses; señal clásica de estrés agudo." }, src: "Johnson (2017); Simon y Campasano (2014)" },
     { id: "tnx", g: "Tasas y ciclo", n: "Treasury EE.UU. 10 años", s: Y["^TNX"], k: "pb", d: 2, u: "%", rule: (_v, s, t) => { const c = c3(s, t, "pb"); return c > 40 ? "a" : c < -40 ? "f" : "n"; },
       txt: { f: "Bajó más de 40 pb en 3 meses: abarata el capital.", n: "Sin shock de tasas en los últimos 3 meses.", a: "Subió más de 40 pb en 3 meses: encarece el capital y castiga a las acciones." }, src: "Fama y French (1989)" },
     { id: "curve", g: "Tasas y ciclo", n: "Curva 10 años menos 3 meses", s: cur, k: "pb", d: 2, u: " pp", rule: (v) => (v < 0 ? "a" : v > 1 ? "f" : "n"),
@@ -300,6 +307,12 @@ async function compute() {
   }
   evs.sort((a, b) => (a.t < b.t ? 1 : -1));
 
+  // Probabilidad de caída según opciones: Black-Scholes con el VIX como volatilidad; P(S_T < K) = N(−d₂), d₂ = d₁ − σ√T
+  const spx0 = last(Y["^GSPC"]).v, rf = (last(Y["^IRX"] || [{ t: 0, v: 4 }]).v || 4) / 100;
+  const pDown = (sig: number, days: number, drop: number) => { const T_ = days / 365, K = spx0 * (1 - drop), d1 = (Math.log(spx0 / K) + (rf + sig * sig / 2) * T_) / (sig * Math.sqrt(T_)); return Math.round(Phi(-(d1 - sig * Math.sqrt(T_))) * 1000) / 10; };
+  const vixN = vixS.length ? last(vixS).v : null, v3N = v3S.length ? last(v3S).v : null;
+  const opt = vixN ? { vix: vixN, vix3m: v3N, p5: pDown(vixN / 100, 30, 0.05), p10: pDown(vixN / 100, 30, 0.10), p10q: v3N ? pDown(v3N / 100, 91, 0.10) : null, p20q: v3N ? pDown(v3N / 100, 91, 0.20) : null } : null;
+
   // Cono: GARCH(1,1) semanal con simulación histórica filtrada (Barone-Adesi et al., 1999)
   const capeNow = CA.length ? last(CA).v : null;
   const cones = CONE.map(([s, n]) => {
@@ -320,11 +333,15 @@ async function compute() {
     const raw80 = errs.length ? Math.round((errs.filter((e) => Math.abs(e) <= 1.2816).length / errs.length) * 100) : null;
     const kS = errs.length >= 30 ? Math.max(0.6, Math.min(1.4, quant(errs.map(Math.abs), 0.8) / 1.2816)) : 1;
     const cal95 = errs.length ? Math.round((errs.filter((e) => Math.abs(e) <= 1.96 * kS).length / errs.length) * 100) : null;
+    // S&P 500: los primeros 13 semanas mezclan 50/50 la varianza GARCH con la implícita en opciones (VIX a 3 meses); se diluye hasta la semana 26
+    let impl: { garch: number; opt: number } | null = null, mImp = 1;
+    if (s === "^GSPC" && v3N) { let hs = 0, h = g.hNext; for (let k = 0; k < 13; k++) { hs += h; h = g.w + (g.a + g.b) * h; }
+      const gA = Math.sqrt((hs / 13) * 52), oA = v3N / 100; mImp = Math.sqrt(0.5 + 0.5 * (oA * oA) / (gA * gA)); impl = { garch: Math.round(gA * 1000) / 10, opt: Math.round(oA * 1000) / 10 }; }
     const S0 = last(w).v, N = 3000, W = 104, rnd = mulberry(hash(s + iso(T)));
     const lv: number[][] = Array.from({ length: 8 }, () => []); let below = 0;
     for (let p = 0; p < N; p++) {
       let h = g.hNext, x = 0, mn = 0;
-      for (let k = 1; k <= W; k++) { const z = g.z[Math.floor(rnd() * g.z.length)]; const e = Math.sqrt(h) * z; x += muw + kS * e; h = g.w + g.a * e * e + g.b * h; if (k <= 52) mn = Math.min(mn, x); if (k % 13 === 0) lv[k / 13 - 1].push(x); }
+      for (let k = 1; k <= W; k++) { const z = g.z[Math.floor(rnd() * g.z.length)]; const e = Math.sqrt(h) * z; const mi = k <= 13 ? mImp : k <= 26 ? 1 + (mImp - 1) * (26 - k) / 13 : 1; x += muw + kS * mi * e; h = g.w + g.a * e * e + g.b * h; if (k <= 52) mn = Math.min(mn, x); if (k % 13 === 0) lv[k / 13 - 1].push(x); }
       if (mn < Math.log(0.8)) below++;
     }
     const P = [0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95];
@@ -332,7 +349,7 @@ async function compute() {
     const fc = lv.map((a, q) => { const td = T + Math.round((q + 1) * 91.3); const d = new Date(td * DAYMS); return { q: q + 1, target: iso(td), lbl: `${Math.floor(d.getUTCMonth() / 3) + 1}T${String(d.getUTCFullYear()).slice(2)}`, p: P.map((pp) => Math.round(S0 * Math.exp(quant(a, pp, true)) * 100) / 100) }; });
     const up = (q: number) => Math.round((lv[q - 1].filter((x) => x > 0).length / N) * 100);
     const hw = w.filter((p) => p.t > T - 7 * 78).map((p) => ({ t: iso(p.t), v: Math.round(p.v * 100) / 100 }));
-    return { s, n, S0, asof: iso(last(w).t), hist: hw, fc, pUp4: up(4), pUp8: up(8), pDD: Math.round((below / N) * 100), med1: Math.round((Math.exp(quant(lv[3], 0.5)) - 1) * 1000) / 10, mu: Math.round(mu * 1000) / 10, volA: Math.round(Math.sqrt(lvar * 52) * 1000) / 10, how, bt: { n: errs.length, raw80, k: Math.round(kS * 100) / 100, c95: cal95, from: iso(w[105]?.t || T) }, garch: { a: Math.round(g.a * 100) / 100, b: Math.round(g.b * 100) / 100 } };
+    return { impl, s, n, S0, asof: iso(last(w).t), hist: hw, fc, pUp4: up(4), pUp8: up(8), pDD: Math.round((below / N) * 100), med1: Math.round((Math.exp(quant(lv[3], 0.5)) - 1) * 1000) / 10, mu: Math.round(mu * 1000) / 10, volA: Math.round(Math.sqrt(lvar * 52) * 1000) / 10, how, bt: { n: errs.length, raw80, k: Math.round(kS * 100) / 100, c95: cal95, from: iso(w[105]?.t || T) }, garch: { a: Math.round(g.a * 100) / 100, b: Math.round(g.b * 100) / 100 } };
   }).filter(Boolean) as any[];
 
   // Tipo de cambio: cada moneda en dólares y en pesos chilenos; el cambio positivo significa que la moneda se aprecia
@@ -443,7 +460,7 @@ async function compute() {
   const { data: first } = await db.from("dial_mkt_forecasts").select("made_on").order("made_on").limit(1);
   const track = { first: first?.[0]?.made_on || iso(T), n: ev?.length || 0, c80: ev?.length ? Math.round((ev.filter((e: any) => e.realized >= e.p10 && e.realized <= e.p90).length / ev.length) * 100) : null };
 
-  return { at: new Date().toISOString(), read, inds, fx, fxs: FXS, countries, cos, clx: CLX, evs, cones, track,
+  return { at: new Date().toISOString(), read, inds, fx, fxs: FXS, countries, cos, clx: CLX, evs, cones, track, opt,
     sources: ["Yahoo Finance (índices, tasas, monedas, materias primas)", "FRED, Fed de St. Louis (spreads, NFCI, curva, tasa real)", "multpl.com (CAPE de Shiller)"] };
 }
 
