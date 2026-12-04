@@ -75,10 +75,32 @@ function parseEvents(j: any): Game[] {
   }
   return out;
 }
+// Líneas de apuestas que publica ESPN (DraftKings). Solo de referencia: "el mercado da X%, el modelo Y%".
+// Se guardan aparte (dial_fc_odds) y solo antes del partido, para no pisar la línea de cierre con datos vacíos.
+const amer = (x: any) => { const o = Number(String(x ?? "").replace(/[^0-9.+-]/g, "")); return !isFinite(o) || o === 0 ? null : o < 0 ? -o / (-o + 100) : 100 / (o + 100); };
+function parseOdds(j: any) {
+  const out: any[] = [];
+  for (const e of j?.events || []) {
+    const c = e.competitions?.[0], o = c?.odds?.[0];
+    const st = e.status?.type || c?.status?.type || {};
+    if (!o || st.state !== "pre") continue;
+    const mh = o.moneyline?.home?.close?.odds ?? o.homeTeamOdds?.moneyLine, ma = o.moneyline?.away?.close?.odds ?? o.awayTeamOdds?.moneyLine;
+    const qh = amer(mh), qa = amer(ma);
+    const sp = Number(String(o.pointSpread?.home?.close?.line ?? "").replace(/[^0-9.+-]/g, ""));
+    out.push({ game_id: String(e.id), sport: SPORT, ml_home: qh == null ? null : Number(String(mh).replace(/[^0-9.+-]/g, "")),
+      ml_away: qa == null ? null : Number(String(ma).replace(/[^0-9.+-]/g, "")),
+      p_home: qh != null && qa != null ? Math.round(qh / (qh + qa) * 1000) / 1000 : null, // sin el margen de la casa
+      spread_home: isFinite(sp) && String(o.pointSpread?.home?.close?.line ?? "") !== "" ? sp : null,
+      total: isFinite(Number(o.overUnder)) ? Number(o.overUnder) : null, details: o.details ?? null,
+      provider: o.provider?.name ?? null, updated_at: new Date().toISOString() });
+  }
+  return out.filter((r) => r.p_home != null || r.spread_home != null);
+}
 async function ingest(paths: string[]) {
   let n = 0;
   for (const p of paths) {
-    const rows = parseEvents(await espn(p));
+    const js = await espn(p), rows = parseEvents(js);
+    if (/dates=\d{8}$/.test(p)) try { const od = parseOdds(js); if (od.length) await db.from("dial_fc_odds").upsert(od, { onConflict: "game_id" }); } catch (_) { /* sin líneas */ }
     if (rows.length) { await upsertChunks("dial_fc_games", rows, "id"); n += rows.length; }
   }
   return n;
@@ -433,6 +455,12 @@ async function auto() {
       }
       return predRow(g, f, P, model.version, "live");
     });
+    // referencia del mercado (no entra al modelo)
+    try {
+      const { data: od } = await db.from("dial_fc_odds").select("game_id,p_home,spread_home,total,details,provider").in("game_id", preds.map((r) => r.game_id));
+      const om = new Map((od || []).map((o: any) => [o.game_id, o]));
+      for (const r of preds) { const o: any = om.get(r.game_id); if (o) r.factors.mercado = { p: o.p_home, sp: o.spread_home, tot: o.total, det: o.details, src: o.provider }; }
+    } catch (_) { /* sin líneas */ }
     await upsertChunks("dial_fc_predictions", preds, "game_id,kind");
   }
   await upsertChunks("dial_fc_ratings", ratingsRows(teams), "sport,team");
