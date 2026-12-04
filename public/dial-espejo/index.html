@@ -1645,6 +1645,9 @@ html.band-hide .player{transform:translateY(calc(100% + 14px));opacity:0;pointer
 .sg-t tr.sg-gr td{padding:14px 10px 6px;border-top:none;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gc)}
 .sg-t tr.sg-gr td i{font-style:normal;color:#8a8a92;margin-left:8px}
 @media (max-width:640px){.sg-t tr.sg-gr{padding:12px 11px 4px;border-top:none}}
+
+/* Teléfono, íconos sobre la carátula: arriba ↗ compartir i; abajo Spotify y YouTube */
+.np-acts .np-lrow #npSp{order:4}.np-acts .np-lrow #npYt{order:5}
 </style>
 </head>
 <body>
@@ -3874,7 +3877,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-12-03mkt";
+const APP_VERSION="2026-12-04a";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
