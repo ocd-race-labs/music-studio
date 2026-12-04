@@ -73,11 +73,33 @@ function parseEvents(j: any): Game[] {
   }
   return out;
 }
+// Líneas de apuestas que publica ESPN (DraftKings). Solo de referencia: "el mercado da X%, el modelo Y%".
+// Se guardan aparte (dial_fc_odds) y solo antes del partido, para no pisar la línea de cierre con datos vacíos.
+const amer = (x: any) => { const o = Number(String(x ?? "").replace(/[^0-9.+-]/g, "")); return !isFinite(o) || o === 0 ? null : o < 0 ? -o / (-o + 100) : 100 / (o + 100); };
+function parseOdds(j: any) {
+  const out: any[] = [];
+  for (const e of j?.events || []) {
+    const c = e.competitions?.[0], o = c?.odds?.[0];
+    const st = e.status?.type || c?.status?.type || {};
+    if (!o || st.state !== "pre") continue;
+    const mh = o.moneyline?.home?.close?.odds ?? o.homeTeamOdds?.moneyLine, ma = o.moneyline?.away?.close?.odds ?? o.awayTeamOdds?.moneyLine;
+    const qh = amer(mh), qa = amer(ma);
+    const sp = Number(String(o.pointSpread?.home?.close?.line ?? "").replace(/[^0-9.+-]/g, ""));
+    out.push({ game_id: String(e.id), sport: SPORT, ml_home: qh == null ? null : Number(String(mh).replace(/[^0-9.+-]/g, "")),
+      ml_away: qa == null ? null : Number(String(ma).replace(/[^0-9.+-]/g, "")),
+      p_home: qh != null && qa != null ? Math.round(qh / (qh + qa) * 1000) / 1000 : null, // sin el margen de la casa
+      spread_home: isFinite(sp) && String(o.pointSpread?.home?.close?.line ?? "") !== "" ? sp : null,
+      total: isFinite(Number(o.overUnder)) ? Number(o.overUnder) : null, details: o.details ?? null,
+      provider: o.provider?.name ?? null, updated_at: new Date().toISOString() });
+  }
+  return out.filter((r) => r.p_home != null || r.spread_home != null);
+}
 // ESPN acepta un día (AAAAMMDD) o un mes (AAAAMM) por consulta
 async function ingestKeys(keys: string[]) {
   const counts: Record<string, number> = {};
   for (const k of keys) {
-    const rows = parseEvents(await espn(`scoreboard?dates=${k}&limit=1000`));
+    const js = await espn(`scoreboard?dates=${k}&limit=1000`), rows = parseEvents(js);
+    if (k.length === 8) try { const od = parseOdds(js); if (od.length) await db.from("dial_fc_odds").upsert(od, { onConflict: "game_id" }); } catch (_) { /* sin líneas */ }
     for (let i = 0; i < rows.length; i += 500) {
       const { error } = await db.from("dial_fc_games").upsert(rows.slice(i, i + 500), { onConflict: "id" });
       if (error) throw error;
@@ -237,18 +259,20 @@ for (const [d, ts] of Object.entries({ atl: "BOS BKN NY PHI TOR", cen: "CHI CLE 
 // luck = fracción de la suerte de tiro que se descuenta del margen antes de actualizar el rating y la forma
 const REF_VERSION = "nba-jugadores+incertidumbre-2026-11-14";
 const DEF_ELO: any = { k: 20, hca: 70, revert: 0.75, mean: 1505, pts_per_elo: 28, luck: 0 };
-type Team = { elo: number; season: number; pf: number; pa: number; lastDay: number; recent: number[]; gp: number; w: number; l: number; name: string | null };
+type Team = { elo: number; season: number; pf: number; pa: number; lastDay: number; recent: number[]; gp: number; w: number; l: number; name: string | null; vh: number };
+// volatilidad propia de cada equipo: GARCH(1,1) sobre la sorpresa de cada partido (margen real menos el esperado por el rating)
+const VOL_A = 0.06, VOL_B = 0.9;
 function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl?: Map<string, { m: number; v: number }>, luck?: Map<string, number>, stake?: Map<string, any>) {
   const S = new Map<string, Team>();
   let league = 215; // promedio móvil del total de puntos de la liga
   const feats = new Map<string, any>();
   const team = (abbr: string, season: number, name: string | null) => {
     let t = S.get(abbr);
-    if (!t) { t = { elo: 1500, season, pf: league / 2, pa: league / 2, lastDay: -99, recent: [], gp: 0, w: 0, l: 0, name }; S.set(abbr, t); }
+    if (!t) { t = { elo: 1500, season, pf: league / 2, pa: league / 2, lastDay: -99, recent: [], gp: 0, w: 0, l: 0, name, vh: SIG * SIG }; S.set(abbr, t); }
     if (t.season !== season) { // nueva temporada: el rating vuelve parcialmente al promedio
       t.elo = eloP.revert * t.elo + (1 - eloP.revert) * eloP.mean;
       t.pf = 0.5 * t.pf + 0.25 * league; t.pa = 0.5 * t.pa + 0.25 * league;
-      t.recent = []; t.gp = 0; t.w = 0; t.l = 0; t.season = season;
+      t.recent = []; t.gp = 0; t.w = 0; t.l = 0; t.season = season; t.vh = 0.5 * t.vh + 0.5 * SIG * SIG;
     }
     if (name) t.name = name;
     return t;
@@ -273,7 +297,9 @@ function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl
       gp_h: h.gp, gp_a: a.gp, month: new Date(g.start_time).getUTCMonth() + 1,
       abs_h: abs?.get(g.id)?.home_abs || [], abs_a: abs?.get(g.id)?.away_abs || [],
       plm: pl?.get(g.id)?.m ?? 0, plv: pl?.get(g.id)?.v ?? 0, has_pl: pl?.has(g.id) ? 1 : 0,
-      fin: g.season_type === 2 && Math.max(h.gp, a.gp) >= 72 ? 1 : 0,   // cierre de temporada regular: más incierto
+      fin: g.season_type === 2 && Math.max(h.gp, a.gp) >= 72 ? 1 : 0,
+      // incertidumbre propia de los dos equipos sobre la de la liga (puntos²): equipos erráticos abren la probabilidad hacia 50/50
+      tv: Math.max(-0.5 * SIG * SIG, (h.vh + a.vh) / 2 - SIG * SIG),   // cierre de temporada regular: más incierto
       // motivación: cuánto cambia la probabilidad de playoffs de cada uno según el resultado, y equipos sin nada en juego
       // solo desde la mitad de la temporada regular (37 partidos de promedio): el tramo en que se validó (2026-11-30)
       stk: late && stake?.has(g.id) ? Number(stake.get(g.id).lev_h) - Number(stake.get(g.id).lev_a) : 0,
@@ -289,6 +315,8 @@ function features(games: Game[], eloP: any = DEF_ELO, abs?: Map<string, any>, pl
       const wd = mov > 0 ? dr : -dr;
       const mult = ((Math.abs(mov) + 3) ** 0.8) / (7.5 + 0.006 * wd);
       const delta = eloP.k * mult * ((mov > 0 ? 1 : 0) - pH);
+      const sur = mov - dr / eloP.pts_per_elo, w0 = (1 - VOL_A - VOL_B) * SIG * SIG;
+      h.vh = w0 + VOL_A * sur * sur + VOL_B * h.vh; a.vh = w0 + VOL_A * sur * sur + VOL_B * a.vh;
       h.elo += delta; a.elo -= delta;
       const al = 0.08;
       h.pf += al * (g.home_score - h.pf); h.pa += al * (g.away_score - h.pa);
@@ -319,7 +347,10 @@ const VARIANTS: Record<string, string[]> = {
   // ("fase+playoffs" descartada: sin mejora frente a "fase"; se retira para liberar cálculo)
   // motivación (simulador de temporada, 2026-11-28)
   "jugadores+incertidumbre+motivacion": [...ABS_VARS, "plm", "stk", "dead"],
+  // volatilidad propia de cada equipo (GARCH sobre sus sorpresas), idea tomada de Black-Scholes: probabilidad = ventaja / incertidumbre (2026-12-03)
+  "jugadores+incertidumbre+motivacion+volatilidad": [...ABS_VARS, "plm", "stk", "dead"],
 };
+const VOL_TERMS = new Set(["jugadores+incertidumbre+motivacion+volatilidad"]);
 // (total por fase, segunda mitad y enero, probado el 2026-11-09: sin mejora, descartado;
 //  total por ritmo × eficiencia, probado el 2026-11-14: no agrega sobre puntos a favor y en contra, descartado)
 const T_BY: Record<string, string[]> = {};
@@ -331,7 +362,7 @@ const TOTAL_SETS: Record<string, string[]> = {
 // sin incertidumbre extra en el cierre de temporada
 const NO_FIN = new Set<string>();
 // variantes cuya dispersión depende del partido: erraticidad de los jugadores y cierre de temporada
-const VAR_TERMS = new Set(["jugadores+incertidumbre", "fase", "jugadores+incertidumbre+motivacion"]);
+const VAR_TERMS = new Set(["jugadores+incertidumbre", "fase", "jugadores+incertidumbre+motivacion", "jugadores+incertidumbre+motivacion+volatilidad"]);
 // ausencias: suma ponderada (w = probabilidad de no jugar; 1 si ya se sabe), visita menos local
 const absW = (l: any[], fn: (x: any) => boolean) => (l || []).reduce((s, x) => s + (fn(x) ? (x.w ?? 1) : 0), 0);
 const absD = (f: any, fn: (x: any) => boolean) => absW(f.abs_a, fn) - absW(f.abs_h, fn);
@@ -405,8 +436,17 @@ function fit(rows: Row[], mvars: string[], eff: any = {}) {
       if (ll < best[0]) best = [ll, sg, a, b];
     }
     P.sigma_p = best[1]; P.var_a = best[2]; P.var_fin = best[3];
+    if (eff.vol) { // + c·volatilidad de los equipos, alrededor de la dispersión ya elegida
+      const rv = rows.map((r, i) => ({ m: r.margin - res[i], y: r.margin > 0 ? 1 : 0, s: r.g.season, v: r.f.plv || 0, fin: r.f.fin || 0, tv: r.f.tv || 0 })).filter((x) => x.s >= last - 1);
+      let bv = [Infinity, best[1], 0];
+      for (let sg = Math.max(1, best[1] - 1.5); sg <= best[1] + 1.51; sg += 0.5) for (const c of [0, 0.1, 0.2, 0.35, 0.5, 0.75, 1]) {
+        const ll = avg(rv.map((x) => { const p = Math.min(Math.max(Phi(x.m / Math.sqrt(Math.max(1, sg * sg + best[2] * x.v + best[3] * x.fin + c * x.tv))), 1e-4), 1 - 1e-4); return -(x.y * Math.log(p) + (1 - x.y) * Math.log(1 - p)); }));
+        if (ll < bv[0]) bv = [ll, sg, c];
+      }
+      P.sigma_p = bv[1]; P.var_tv = bv[2];
+    }
   }
-  delete P.var_terms; delete P.tvars; delete P.no_fin;
+  delete P.var_terms; delete P.tvars; delete P.no_fin; delete P.vol;
   P.base_margin = r3(avg(rows.filter((r) => r.f.hca !== 0).map((r) => r.margin)));
   P.elo = DEF_ELO; P.n_train = rows.length;
   return P;
@@ -459,7 +499,7 @@ function fitVariant(rows: Row[], name: string, tset?: string) {
   const vars = VARIANTS[name];
   const simple = vars.filter((v) => v !== "team" && v !== "pair" && v !== "pl");
   const tv = tset && TOTAL_SETS[tset] ? TOTAL_SETS[tset] : T_BY[name];
-  let P = fit(rows, simple, { ...(VAR_TERMS.has(name) ? { var_terms: true } : {}), ...(tv ? { tvars: tv } : {}), ...(NO_FIN.has(name) ? { no_fin: true } : {}) });
+  let P = fit(rows, simple, { ...(VAR_TERMS.has(name) ? { var_terms: true } : {}), ...(VOL_TERMS.has(name) ? { vol: true } : {}), ...(tv ? { tvars: tv } : {}), ...(NO_FIN.has(name) ? { no_fin: true } : {}) });
   if (vars.includes("pl")) P = fit(rows, vars, playerEffects(rows, P));
   else if (vars.length !== simple.length) P = fit(rows, vars, effects(rows, P, vars.includes("pair")));
   P.variant = name; if (tset) P.tset = tset;
@@ -472,7 +512,7 @@ function predict(f: any, P: any) {
   let t = 0;
   for (const v of Object.keys(P.total)) t += P.total[v] * val(f, v);
   const s0 = P.sigma_p || P.sigma;
-  const sd0 = Math.sqrt(s0 * s0 + (P.var_a || 0) * (f.plv || 0) + (P.var_fin || 0) * (f.fin || 0)); // erraticidad y cierre de temporada
+  const sd0 = Math.sqrt(Math.max(1, s0 * s0 + (P.var_a || 0) * (f.plv || 0) + (P.var_fin || 0) * (f.fin || 0) + (P.var_tv || 0) * (f.tv || 0))); // erraticidad, cierre de temporada y volatilidad de los equipos
   const sd = Math.sqrt(sd0 * sd0 + (f.extra_var || 0)); // dudas del reporte: pronóstico menos seguro
   return { p: Phi(m / sd), margin: m, total: t, contrib, sd, sd0 };
 }
@@ -618,7 +658,7 @@ async function rebuild(force?: string | null, dry = false, luckL?: number | null
       return Object.fromEntries(Object.entries(o).map(([k, b]: any) => [k, { n: b.length, acierto: r3(avg(b.map((r: any) => ((r.p >= 0.5) === (r.am > 0) ? 1 : 0)))),
         brier: Math.round(avg(b.map((r: any) => (r.p - (r.am > 0 ? 1 : 0)) ** 2)) * 1e5) / 1e5, conf: r3(avg(b.map((r: any) => Math.max(r.p, 1 - r.p)))),
         mae_total: Math.round(avg(b.map((r: any) => Math.abs(r.at - r.t))) * 100) / 100 }])); };
-    variantes[name] = { brier: Math.round(brier * 1e5) / 1e5, mae_margen: Math.round(mae * 1000) / 1000, acierto: mt.acierto,
+    variantes[name] = { var_tv: PB.var_tv, brier: Math.round(brier * 1e5) / 1e5, mae_margen: Math.round(mae * 1000) / 1000, acierto: mt.acierto,
       mae_total: Math.round(avg(mrows.map((r) => Math.abs(r.at - r.t))) * 100) / 100, sigma_p: PB.sigma_p, var_a: PB.var_a, var_fin: PB.var_fin,
       por_temporada: grp((r) => String(r.season)), por_fase: grp((r) => r.po ? "playoffs" : [10, 11, 12].includes(r.month) ? "oct-dic" : [1, 2].includes(r.month) ? "ene-feb" : "mar-abr"),
       coef: PB.margin, equipos: PB.team_g, cruces: PB.pair_g ? Object.keys(PB.pair_g).length : undefined };
@@ -782,6 +822,12 @@ async function auto(adminKey: string) {
       }
       return row;
     });
+    // referencia del mercado (no entra al modelo)
+    try {
+      const { data: od } = await db.from("dial_fc_odds").select("game_id,p_home,spread_home,total,details,provider").in("game_id", preds.map((r) => r.game_id));
+      const om = new Map((od || []).map((o: any) => [o.game_id, o]));
+      for (const r of preds) { const o: any = om.get(r.game_id); if (o) r.factors.mercado = { p: o.p_home, sp: o.spread_home, tot: o.total, det: o.details, src: o.provider }; }
+    } catch (_) { /* sin líneas */ }
     await upsertChunks("dial_fc_predictions", preds, "game_id,kind");
   }
 
