@@ -1648,6 +1648,13 @@ html.band-hide .player{transform:translateY(calc(100% + 14px));opacity:0;pointer
 
 /* Teléfono, íconos sobre la carátula: arriba ↗ compartir i; abajo Spotify y YouTube */
 .np-acts .np-lrow #npSp{order:4}.np-acts .np-lrow #npYt{order:5}
+
+/* Info de la radio dentro del dial, centrada arriba de los botones */
+.np-acts:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.np-acts #npInfo:not([hidden]){display:grid!important;grid-column:auto;grid-row:auto;gap:5px;max-width:72%;background:none;border:0;padding:0;text-align:center}
+.np-acts #npInfo .k{font-size:8.5px}
+.np-acts #npInfo .v{font-size:11.5px;line-height:1.3;color:#EDEDF2}
+.np-acts #npInfo .row{gap:1px}
 </style>
 </head>
 <body>
@@ -3448,7 +3455,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&KT.busy&&
 function placeShare(){requestAnimationFrame(fitK);const b=$("npShare"),dv=npSheet.classList.contains("dialv")&&!$("ndBox").classList.contains("off")&&!matchMedia("(pointer:fine)").matches,t=dv?$("ndRead"):document.querySelector(".np-lrow");if(b.parentNode!==t)dv?t.appendChild(b):t.insertBefore(b,$("npInfoT"))}
 new MutationObserver(placeShare).observe(npSheet,{attributes:true,attributeFilter:["class"]});new MutationObserver(placeShare).observe($("ndBox"),{attributes:true,attributeFilter:["class"]});
 $("npDV").onclick=e=>{e.stopPropagation();dialView(true)};$("npCover").addEventListener("click",()=>dialView(true));
-$("npInfoT").onclick=()=>{const i=$("npInfo"),o=i.hidden;i.hidden=!o;$("npInfoT").setAttribute("aria-expanded",o);if(o)setTimeout(()=>i.scrollIntoView({behavior:"smooth",block:"nearest"}),30)};
+$("npInfoT").onclick=()=>{const i=$("npInfo"),o=i.hidden;i.hidden=!o;$("npInfoT").setAttribute("aria-expanded",o);if(o&&!i.closest(".np-acts"))setTimeout(()=>i.scrollIntoView({behavior:"smooth",block:"nearest"}),30)};
 addEventListener("resize",()=>{ND.for=null;ndBuild()});
 ndSet(ND.on);
 /* Temporizador para dormir: 15, 30 o 60 min; los últimos 8 s baja el volumen y luego pausa */
@@ -3877,7 +3884,7 @@ window.altShow=()=>show(view||"constelacion");
 <script>
 /* ===================== Dial Espejo · navegación, versión y Noticias ===================== */
 (function(){
-const APP_VERSION="2026-12-04a";
+const APP_VERSION="2026-12-04b";
 const SB="https://yfjaznujnvkqgdlbnviu.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlmamF6bnVqbnZrcWdkbGJudml1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTQ0MzUsImV4cCI6MjA5NDM5MDQzNX0.MXqauoUi_6_VWWfjZEokpRVXg2cB8N5uo9nHbt5tXvM";
 const H={apikey:KEY,Authorization:"Bearer "+KEY};
@@ -4207,7 +4214,9 @@ function mkHeroes(kind,k,hz){let items=[];
 
 /* ---- Botón + de la canción: abre y cierra las opciones dentro del dial ---- */
 (function(){const b=document.getElementById("npMore"),a=document.getElementById("npActs");if(!b||!a)return;
-  const set=o=>{a.hidden=!o;b.setAttribute("aria-expanded",String(o));b.firstElementChild.textContent=o?"−":"+";b.setAttribute("aria-label",o?"Cerrar opciones":"Más opciones")};
+  // La info de la radio (botón i) se muestra dentro del dial, arriba de los botones; al cerrar con − se cierra también
+  const inf=document.getElementById("npInfo"),lr=a.querySelector(".np-lrow");if(inf&&lr)a.insertBefore(inf,lr);
+  const set=o=>{a.hidden=!o;if(!o&&inf){inf.hidden=true;const t=document.getElementById("npInfoT");if(t)t.setAttribute("aria-expanded","false")}b.setAttribute("aria-expanded",String(o));b.firstElementChild.textContent=o?"−":"+";b.setAttribute("aria-label",o?"Cerrar opciones":"Más opciones")};
   b.addEventListener("click",()=>set(a.hidden));
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!a.hidden)set(false)})})();
 
