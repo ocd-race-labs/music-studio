@@ -145,6 +145,21 @@
         [big("🔊"), "«Activar voz» canta los números en voz alta."],
         [big("🔗"), "El anfitrión invita con «Copiar link» o WhatsApp."]] },
     ] },
+    go: { name: "Go", pages: [
+      { t: "Lo básico", rows: [
+        [big("⚫"), "Negras empiezan. Por turnos, cada uno pone una piedra en un cruce vacío. Las piedras no se mueven."],
+        [big("⛂"), "Las libertades son los cruces vacíos pegados a un grupo. Si le quitas todas, lo capturas."],
+        [big("🚫"), "No puedes jugar donde tu piedra quedaría sin libertades (salvo que capture), ni repetir la posición de recién: eso es el ko."],
+        [big("☝"), "Toca un cruce para ver la piedra; toca otra vez, o Poner aquí, para jugarla."]] },
+      { t: "El final y la cuenta", rows: [
+        [big("✋"), "Cuando ya no queda nada que ganar, pasa. Si los dos pasan seguido, se cuenta."],
+        [big("✕"), "La app marca los grupos que parecen muertos. Toca un grupo para cambiarlo; los dos aceptan la cuenta."],
+        [big("▪"), "Cada uno suma sus piedras vivas más los cruces vacíos que rodea solo. Blancas suman 6,5 de komi por salir segundas."],
+        [chip("Tableros"), "9 × 9 para aprender, 13 × 13 intermedio, 19 × 19 el clásico."]] },
+      { t: "Consejos", rows: [
+        [big("👀"), "Un grupo con dos ojos (dos huecos separados por dentro) ya no se puede capturar."],
+        [big("📐"), "Al principio, las esquinas y los bordes rinden más que el centro."],
+        [big("🤖"), "Contra la máquina: Fácil se equivoca a menudo, Medio piensa una jugada adelante y Difícil prueba miles de finales al azar."]] }] },
     damas: { name: "Damas", pages: [
       { t: "Mover y comer", rows: [
         [ck("w") + arrow + big("↗"), "Los peones avanzan en diagonal, una casilla."],
