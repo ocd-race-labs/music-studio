@@ -1316,6 +1316,18 @@ a.btn { text-decoration: none; color: var(--ink); }
 .pat-chip.on button { color: #15171C; }
 .pat-chip button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .pat-chip .pat-x { padding: 0 10px 0 4px; font-size: 12px; }
+.auto-row { border-top: 1px solid var(--line); }
+.auto-name { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; padding: 6px 8px; }
+.auto-pick { font: inherit; font-size: 13px; min-height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); padding: 0 6px; max-width: 100%; }
+.auto-clear { min-height: 32px; justify-content: center; }
+.auto-cells { touch-action: none; cursor: crosshair; background: color-mix(in srgb, var(--raised) 50%, transparent); }
+.auto-bar { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--line) 60%, transparent); pointer-events: none; }
+.auto-bar.q { background: var(--line); }
+.auto-mid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--ink-2); opacity: .45; pointer-events: none; }
+.auto-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.auto-pt { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--tc); border: 2px solid var(--ink); z-index: 2; }
+.auto-pt::before { content: ''; position: absolute; inset: -12px; }
+.auto-empty { position: sticky; left: calc(var(--nw) + 8px); align-self: center; padding: 0 8px; pointer-events: none; }
 @media (max-width: 600px) { .lanes { --cw: 34px; --nw: 92px; } .lane-name .ellipsis { font-size: 12px; } }
 
 /* Takes of an audio track */

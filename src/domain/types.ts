@@ -235,9 +235,16 @@ export interface Track {
   clips: Clip[];
   /** Named patterns of this track (Beat A, Bass verse), kept to place again on the timeline. Absent: none yet. */
   patterns?: TrackPattern[];
+  /** Drawn changes over the song (volume, filter, room, echo, pan). Absent: nothing moves on its own. */
+  automation?: TrackAutomation;
   created_at: string;
   updated_at: string;
 }
+
+export type AutoParam = 'volume' | 'filter' | 'room' | 'echo' | 'pan';
+/** A point of an automation curve: where (in ticks) and what value (in the parameter's own range). */
+export interface AutoPoint { tick: number; v: number }
+export type TrackAutomation = Partial<Record<AutoParam, AutoPoint[]>>;
 
 /**
  * A named piece of one track, a whole number of bars long, with its content starting at tick 0. Placing it copies

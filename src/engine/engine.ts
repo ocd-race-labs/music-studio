@@ -7,9 +7,10 @@ import * as Tone from 'tone';
 import { encodeWavStereo, soundSpan } from './wav';
 import { DRUM_VOICES, findByKey, findItem, FULL_KIT_VOICES, LATIN_VOICES, lowOf, ORCH_VOICES, resolveRow, rowsOf, rowVoice, STANDARD_ROWS } from '../packs/core';
 import { chordMidi, diatonicTriads } from '../theory';
-import type { ChordsContent, FxChain, NotesContent, PatternContent, Song, Track } from '../domain/types';
+import type { AutoPoint, ChordsContent, FxChain, NotesContent, PatternContent, Song, Track } from '../domain/types';
 import { PPQ, STEP_TICKS } from '../domain/types';
 import { defaultFxParams, loopSteps } from '../domain/factory';
+import { filterCutoff, valueAt } from '../domain/automation';
 import { createDrumKit, createMelodicVoice } from './voices';
 import type { Voice } from './voices';
 import { createSampledKit, loadKit } from './sampled';
@@ -84,7 +85,12 @@ interface TrackChannel {
   strip: StripNodes;
   channel: Tone.Channel;
   meter: Tone.Meter;
+  /** Drawn changes along the song: a filter, a level and a pan after the strip, and the two sends. Neutral when nothing is drawn. */
+  auto: AutoNodes;
 }
+
+interface AutoNodes { filter: Tone.Filter; gain: Tone.Gain; pan: Tone.Panner; sig: string }
+const OPEN_HZ = 20000;
 
 type AudioSessionNav = Navigator & { audioSession?: { type: string } };
 
@@ -532,14 +538,18 @@ export class StudioEngine {
     const channel = new Tone.Channel({ volume: 0, pan: 0 });
     const meter = new Tone.Meter({ smoothing: 0.6 });
     const strip = createStrip();
-    strip.shaper.connect(channel);
+    const auto: AutoNodes = {
+      filter: new Tone.Filter({ type: 'lowpass', frequency: OPEN_HZ, rolloff: -12, Q: 0.7 }),
+      gain: new Tone.Gain(1), pan: new Tone.Panner(0), sig: '',
+    };
+    strip.shaper.chain(auto.filter, auto.gain, auto.pan, channel);
     channel.connect(this.bus!);
     channel.connect(meter);
     channel.connect(strip.room);
     channel.connect(strip.echo);
     strip.room.connect(this.roomIn!);
     strip.echo.connect(this.echoIn!);
-    const ch: TrackChannel = { instrumentKey: t.instrument?.key ?? '', voiceKey: voiceKey(t), voice, pedals: [], chainOut: new Tone.Gain(0), chainSig: '', strip, channel, meter };
+    const ch: TrackChannel = { instrumentKey: t.instrument?.key ?? '', voiceKey: voiceKey(t), voice, pedals: [], chainOut: new Tone.Gain(0), chainSig: '', strip, channel, meter, auto };
     ch.chainOut.connect(strip.trim);
     this.buildChain(ch, t);
     return ch;
@@ -590,6 +600,8 @@ export class StudioEngine {
     ch.channel.mute = focus ? t.id !== focus : t.muted;
     ch.channel.solo = focus ? false : t.solo;
     if (ch.chainSig !== chainSig(t)) this.buildChain(ch, t);
+    const autoSig = JSON.stringify(t.automation ?? {});
+    if (ch.auto.sig !== autoSig) { ch.auto.sig = autoSig; if (!this.playing || !t.automation) this.applyAuto(ch, t, null, Tone.immediate()); }
     [...(t.sound?.chain.slots ?? []), ...t.fx_chain.slots].forEach((slot, i) => ch.pedals[i]?.pedal?.set(slot.params, slot.bypass));
     this.applyStrip(ch, t);
   }
@@ -629,8 +641,8 @@ export class StudioEngine {
       x.shaper.oversample = s.drive > 0 ? '2x' : 'none';
       x.driveSig = sig;
     }
-    glide(x.room.gain, s.send_room);
-    glide(x.echo.gain, s.send_echo);
+    if (!t.automation?.room?.length) glide(x.room.gain, s.send_room);
+    if (!t.automation?.echo?.length) glide(x.echo.gain, s.send_echo);
   }
 
   private disposeChannel(ch: TrackChannel): void {
@@ -646,6 +658,8 @@ export class StudioEngine {
       disposeStrip(ch.strip);
       ch.channel.dispose();
       ch.meter.dispose();
+      const a = ch.auto;
+      [a.filter, a.gain, a.pan].forEach((n) => n.dispose());
     }, FADE_MS * 3);
   }
 
@@ -738,6 +752,8 @@ export class StudioEngine {
     this.stopAudio();
     Tone.getDraw().cancel(0); // drop playhead moves already queued, or the playhead lingers after Stop
     for (const ch of this.channels.values()) ch.pedals.forEach(({ pedal }) => pedal?.rest?.());
+    const now = Tone.immediate();
+    for (const t of this.song?.tracks ?? []) { const ch = this.channels.get(t.id); if (ch && t.automation) this.applyAuto(ch, t, null, now); }
     this.stepListeners.forEach((fn) => fn(-1));
   }
 
@@ -895,6 +911,7 @@ export class StudioEngine {
     for (const t of song.tracks) {
       try {
         const ch = this.channels.get(t.id);
+        if (ch && t.automation) this.applyAuto(ch, t, stepStart, time);
         if (ch && t.kind === 'audio') { this.playAudio(song, t, ch, stepStart, time); continue; }
         const clip = t.clips[0];
         if (!ch || !clip) continue;
@@ -923,6 +940,36 @@ export class StudioEngine {
         }
       } catch (e) { this.problem(t.name, e); }
     }
+  }
+
+  /**
+   * Move the drawn parameters to where the song is (tick), or back to neutral (null: stopped).
+   * Each step ramps in a straight line to the next step's value, so a sweep never steps audibly.
+   */
+  private applyAuto(ch: TrackChannel, t: Track, tick: number | null, time: number): void {
+    const a = t.automation ?? {};
+    // Playing: aim at the next step. Stopped: level, filter and pan rest neutral; drawn sends sit where the song starts.
+    const at = (pts: AutoPoint[] | undefined, neutral: number) => (tick === null ? neutral : valueAt(pts, tick + STEP_TICKS) ?? neutral);
+    const end = time + (tick === null ? 0.03 : this.song ? this.secondsFor(STEP_TICKS, this.song) : 0.1);
+    const go = (param: Tone.Param<'gain'> | Tone.Param<'audioRange'>, v: number) => {
+      param.cancelScheduledValues(time);
+      param.setValueAtTime(param.getValueAtTime(time), time);
+      param.linearRampToValueAtTime(v, end);
+    };
+    go(ch.auto.gain.gain, at(a.volume, 1));
+    go(ch.auto.pan.pan, at(a.pan, 0));
+    if (a.room?.length) go(ch.strip.room.gain, valueAt(a.room, tick === null ? 0 : tick + STEP_TICKS) ?? 0);
+    if (a.echo?.length) go(ch.strip.echo.gain, valueAt(a.echo, tick === null ? 0 : tick + STEP_TICKS) ?? 0);
+    const cut = filterCutoff(at(a.filter, 0));
+    const type = cut?.type ?? 'lowpass';
+    const f = ch.auto.filter.frequency;
+    f.cancelScheduledValues(time);
+    if (ch.auto.filter.type !== type) {
+      // Crossing from low-pass to high-pass happens at the open end of both, so the switch is silent.
+      ch.auto.filter.type = type;
+      f.setValueAtTime(type === 'lowpass' ? OPEN_HZ : 20, time);
+    } else f.setValueAtTime(f.getValueAtTime(time), time);
+    f.exponentialRampToValueAtTime(cut?.hz ?? (type === 'lowpass' ? OPEN_HZ : 20), end);
   }
 
   /** Tap a pad or a key: hear it now. */

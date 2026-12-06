@@ -9,6 +9,7 @@ import { sectionColor, sectionStartBar, sectionBars } from '../domain/arrange';
 import * as K from '../domain/clips';
 import { t } from './i18n';
 import { Icon, TrackBadge } from './ui';
+import AutoLane from './AutoLane';
 
 type Sel = { trackId: string; from: number; to: number } | null;
 type Pending = { kind: 'copy' | 'move' } | { kind: 'place'; patternId: string } | null;
@@ -134,6 +135,7 @@ export default function ClipLanes({ song, tracks, lang, step, by, trackId, onTra
               </div>
             </div>
           ))}
+          {selTrack && <AutoLane key={selTrack.id} track={selTrack} bars={bars} lang={lang} by={by} playBar={playBar} onApply={onApply} />}
         </div>
       </div>
 

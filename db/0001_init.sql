@@ -242,6 +242,7 @@ create table studio.tracks (
   voice_from          text          not null default 'musician',  -- which sound plays; both are kept
   strip               jsonb,                               -- the desk channel: gain, low cut, compressor, EQ, warmth, sends; null = flat
   patterns            jsonb         not null default '[]', -- named patterns of this track (Beat A): [{id, name, bars, content, created_at}], content from tick 0
+  automation          jsonb,                       -- drawn changes along the song: {volume|filter|room|echo|pan: [{tick, v}]}; null = nothing moves
   origin              text          not null default 'person',
   created_by          uuid          references studio.profiles (id) on delete set null,
   updated_by          uuid          references studio.profiles (id) on delete set null,
@@ -262,6 +263,7 @@ create table studio.tracks (
   constraint tracks_fx_object   check (jsonb_typeof(fx_chain) = 'object'),
   constraint tracks_sound_object check (sound is null or jsonb_typeof(sound) = 'object'),
   constraint tracks_patterns_array check (jsonb_typeof(patterns) = 'array'),
+  constraint tracks_automation_object check (automation is null or jsonb_typeof(automation) = 'object'),
   constraint tracks_producer_object check (producer is null or jsonb_typeof(producer) = 'object'),
   constraint tracks_voice_from  check (voice_from in ('musician', 'producer') and (voice_from = 'musician' or producer is not null)),
   constraint tracks_strip_object check (strip is null or jsonb_typeof(strip) = 'object'),
