@@ -28,12 +28,13 @@ import Store from './Store';
 import IdeaStage from './IdeaStage';
 import * as SK from '../domain/sketch';
 import type { Place } from '../domain/sketch';
+import { camelotOf, sendToCabina } from './cabina';
 import SongsRoom, { soundName } from './SongsRoom';
 import { OutMeter, Reconnect, Transport } from './Transport';
 import { t, tn } from './i18n';
 import type { StringKey } from './i18n';
 import type { Mode } from './prefs';
-import { Avatar, downloadText, Icon, LangToggle, Modal, ModeSwitch, pickFile, KeyBadge, slug, TrackBadge, useToast, useWidth } from './ui';
+import { Avatar, downloadBlob, downloadText, Icon, LangToggle, Modal, ModeSwitch, pickFile, KeyBadge, slug, TrackBadge, useToast, useWidth } from './ui';
 import type { Lang } from '../domain/types';
 import { ROOMS } from './rooms';
 import type { Room } from './rooms';
@@ -308,6 +309,34 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
     engine.setOnce(!on);
   };
   useEffect(() => engine.onEnded(() => setPlaying(false)), []);
+  // A click on every beat; remembered on this device and never part of an export.
+  const [metro, setMetro] = useState<boolean>(() => { try { return localStorage.getItem('music-studio.metronome') === '1'; } catch { return false; } });
+  useEffect(() => { engine.setMetronome(metro); }, [metro]);
+  const pickMetro = (on: boolean) => { setMetro(on); try { localStorage.setItem('music-studio.metronome', on ? '1' : '0'); } catch { /* lasts this visit */ } };
+  // The song as audio: a WAV to download, or straight into the DJ booth's library.
+  const [wavBusy, setWavBusy] = useState<number | null>(null);
+  const renderSong = async () => {
+    setPlaying(false);
+    setWavBusy(0);
+    const r = await engine.renderWav((f) => setWavBusy(f)).catch(() => null);
+    setWavBusy(null);
+    if (!r) showToast(t('wavFailed', lang));
+    return r;
+  };
+  const exportWav = async () => {
+    const r = await renderSong();
+    if (!r || !song) return;
+    downloadBlob(`${slug(song.title)}.wav`, r.wav);
+    showToast(t('wavDone', lang, { s: Math.round(r.seconds) }));
+  };
+  const sendSongToCabina = async () => {
+    const r = await renderSong();
+    if (!r || !song) return;
+    try {
+      await sendToCabina(r.wav, `${slug(song.title)}.wav`, { title: song.title, artist: profile.name, bpm: song.tempo_bpm, cam: camelotOf(song.key_tonic, song.key_mode), dur: r.seconds });
+      showToast(t('cabinaSent', lang, { title: song.title }), { label: t('openCabina', lang), run: () => { window.location.href = 'cabina/'; } });
+    } catch { showToast(t('cabinaFailed', lang)); }
+  };
   const togglePlay = useCallback(async () => {
     if (engine.playing) {
       engine.stop();
@@ -645,7 +674,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
   const transport = (extra?: React.ReactNode, lead?: React.ReactNode) => (
     <Transport lead={lead} song={inIdea && ideaSong ? ideaSong : song} lang={lang} playing={playing} step={step} cursorBar={inIdea ? (ideaPlace?.startBar ?? 0) : cursorBar}
       rec={room === 'musician' && !inIdea ? rec : undefined} onRec={room === 'musician' && !inIdea ? () => setRec((r) => !r) : undefined}
-      loop={loop} onLoop={pickLoop}
+      loop={loop} onLoop={pickLoop} metronome={metro} onMetronome={pickMetro}
       onPlay={togglePlay} onTempo={(bpm) => apply((x) => C.setTempo(x, bpm, by))} onBars={inIdea ? undefined : (n) => apply((x) => A.setSongBars(x, n, by))}>
       {extra}
       <button type="button" className="btn icon side-toggle" aria-pressed={sideOpen} onClick={() => setSideOpen((o) => !o)}
@@ -997,7 +1026,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
         <div className="body room-songs">
           <SongsRoom song={song} songs={songList} versions={versions} lang={lang}
             onOpen={(s) => { if (s.id !== song.id) switchTo(s); }} onRoom={onRoom} onNew={createSong} onBeat={() => setModal('beat')} onWords={() => setModal('words')}
-            onImport={importSong} onExport={exportSong} onSaveVersion={saveVersion}
+            onImport={importSong} onExport={exportSong} onSaveVersion={saveVersion} wavBusy={wavBusy} onWav={exportWav} onCabina={sendSongToCabina}
             onRestore={(v) => { apply(() => ({ ...C.foldVersions(normalizeSong(v.snapshot), profile.id).song, updated_at: new Date().toISOString() })); showToast(t('versionRestored', lang, { n: v.version_no })); }}
             />
         </div>

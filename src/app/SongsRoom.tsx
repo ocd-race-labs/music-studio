@@ -18,7 +18,7 @@ export function soundName(instrument: Track['instrument'], sound: Track['sound']
   return entryOf(instrument.key)?.title[lang] ?? catalogTitle(instrument, lang);
 }
 
-export default function SongsRoom({ song, songs, versions, lang, onOpen, onRoom, onNew, onBeat, onWords, onImport, onExport, onSaveVersion, onRestore }: {
+export default function SongsRoom({ song, songs, versions, lang, onOpen, onRoom, onNew, onBeat, onWords, onImport, onExport, onSaveVersion, onRestore, wavBusy, onWav, onCabina }: {
   song: Song;
   songs: Song[];
   versions: SongVersion[];
@@ -32,6 +32,10 @@ export default function SongsRoom({ song, songs, versions, lang, onOpen, onRoom,
   onExport: () => void;
   onSaveVersion: () => void;
   onRestore: (v: SongVersion) => void;
+  /** Recording the WAV: how far (0 to 1); null when idle. */
+  wavBusy: number | null;
+  onWav: () => void;
+  onCabina: () => void;
 }) {
   const naming = namingFor(lang);
   const meta = (s: Song) => `${tonicDisplay(s.key_tonic, naming)} ${scaleById(s.key_mode).name[lang].toLowerCase()} · ${s.tempo_bpm} BPM · ${t('nBars', lang, { n: songBars(s) })} · ${songDuration(s)}`;
@@ -96,6 +100,16 @@ export default function SongsRoom({ song, songs, versions, lang, onOpen, onRoom,
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="stack" style={{ gap: 6 }}>
+          <h3 className="sub">{t('audioOut', lang)}</h3>
+          <div className="row wrap" style={{ gap: 8 }}>
+            <button type="button" className="btn small-btn" onClick={onWav} disabled={wavBusy !== null}><Icon name="download" size={16} /> {t('exportWav', lang)}</button>
+            <button type="button" className="btn small-btn primary" onClick={onCabina} disabled={wavBusy !== null}><Icon name="disc" size={16} /> {t('sendCabina', lang)}</button>
+            <a className="btn small-btn ghost" href="cabina/">{t('openCabina', lang)} <Icon name="arrow" size={14} /></a>
+          </div>
+          <p className="small muted" style={{ margin: 0 }} aria-live="polite">{wavBusy !== null ? t('wavRecording', lang, { n: Math.round(wavBusy * 100) }) : t('audioOutHint', lang)}</p>
         </div>
 
         <div className="stack" style={{ gap: 6 }}>

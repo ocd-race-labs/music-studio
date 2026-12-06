@@ -1284,3 +1284,4 @@ a.hub-node { text-decoration: none; }
 }
 @media (max-width: 560px) { .st-floorplan { padding-left: 16px; padding-right: 16px; } .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { .st-drawer, .st-drawer.open { transition: none; } }
+a.btn { text-decoration: none; color: var(--ink); }

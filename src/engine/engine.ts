@@ -4,6 +4,7 @@
 // and they cost the most CPU on a tablet.
 
 import * as Tone from 'tone';
+import { encodeWavStereo, soundSpan } from './wav';
 import { DRUM_VOICES, findByKey, findItem, FULL_KIT_VOICES, LATIN_VOICES, lowOf, ORCH_VOICES, resolveRow, rowsOf, rowVoice, STANDARD_ROWS } from '../packs/core';
 import { chordMidi, diatonicTriads } from '../theory';
 import type { ChordsContent, FxChain, NotesContent, PatternContent, Song, Track } from '../domain/types';
@@ -118,6 +119,10 @@ export class StudioEngine {
   private song: Song | null = null;
   private channels = new Map<string, TrackChannel>();
   private master: Tone.Limiter | null = null;
+  /** The last node before the speakers: what the song sounds like out of the desk (for the export). */
+  private out: Tone.ToneAudioNode | null = null;
+  private metronome = false;
+  private exporting = false;
   private meter: Tone.Meter | null = null;
   /** The master bus: every channel and return goes here, then glue, tone, the limiter and a soft ceiling. */
   private bus: Tone.Gain | null = null;
@@ -185,6 +190,7 @@ export class StudioEngine {
       this.master.chain(this.limiterTrim, clip);
       clip.connect(this.meter);
       clip.toDestination();
+      this.out = clip;
       // Loudness as people hear it: K-weighting (a high shelf and a low cut), then the level over time.
       this.analyser = new Tone.Analyser({ type: 'waveform', size: 2048 });
       const kShelf = new Tone.BiquadFilter({ type: 'highshelf', frequency: 1682, gain: 4 });
@@ -734,8 +740,91 @@ export class StudioEngine {
     return (ticks / PPQ) * (60 / song.tempo_bpm);
   }
 
+  /** The click on every beat, louder on the first of the bar. Straight to the speakers: never in the mix or an export. */
+  setMetronome(on: boolean): void { this.metronome = on; }
+  get metronomeOn(): boolean { return this.metronome; }
+
+  private click(time: number, accent: boolean): void {
+    try {
+      const raw = Tone.getContext().rawContext as unknown as AudioContext;
+      const osc = raw.createOscillator();
+      const g = raw.createGain();
+      osc.frequency.value = accent ? 1760 : 1175;
+      g.gain.setValueAtTime(accent ? 0.32 : 0.2, time);
+      g.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+      osc.connect(g);
+      g.connect(raw.destination);
+      osc.start(time);
+      osc.stop(time + 0.06);
+    } catch (e) { this.problem('metronome', e); }
+  }
+
+  get isExporting(): boolean { return this.exporting; }
+
+  /**
+   * The song (or the section on repeat) as a stereo WAV: it plays once in real time while the desk's output is
+   * captured, then the room and echo tails ring out. The metronome is never in it.
+   */
+  async renderWav(onProgress?: (f: number) => void): Promise<{ wav: Blob; seconds: number } | null> {
+    if (!this.song || this.exporting) return null;
+    const ok = await this.start();
+    if (!ok || !this.out || !this.song) return null;
+    this.stop();
+    this.exporting = true;
+    const raw = Tone.getContext().rawContext as unknown as AudioContext;
+    const sp = raw.createScriptProcessor(4096, 2, 2);
+    const mute = raw.createGain();
+    mute.gain.value = 0;
+    const left: Float32Array[] = [];
+    const right: Float32Array[] = [];
+    let capture = true;
+    sp.onaudioprocess = (e) => {
+      if (!capture) return;
+      const ib = e.inputBuffer;
+      left.push(new Float32Array(ib.getChannelData(0)));
+      right.push(new Float32Array(ib.numberOfChannels > 1 ? ib.getChannelData(1) : ib.getChannelData(0)));
+    };
+    const metronome = this.metronome;
+    this.metronome = false;
+    let timer: number | undefined;
+    try {
+      this.out.connect(sp);
+      sp.connect(mute);
+      mute.connect(raw.destination);
+      const { start, end } = this.bounds(this.song);
+      const seconds = (end - start) * (60 / this.song.tempo_bpm / 4);
+      const ended = new Promise<void>((res) => { const off = this.onEnded(() => { off(); res(); }); });
+      const t0 = performance.now();
+      timer = window.setInterval(() => onProgress?.(Math.min(0.99, (performance.now() - t0) / 1000 / (seconds + 2.2))), 250);
+      await this.play(start, { once: true });
+      await ended;
+      await new Promise((r) => setTimeout(r, 2200));
+    } finally {
+      capture = false;
+      window.clearInterval(timer);
+      this.metronome = metronome;
+      try { this.out.disconnect(sp); } catch { /* already gone */ }
+      sp.disconnect();
+      mute.disconnect();
+      this.exporting = false;
+    }
+    const join = (parts: Float32Array[]) => {
+      const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+      let o = 0;
+      for (const p of parts) { out.set(p, o); o += p.length; }
+      return out;
+    };
+    const l = join(left);
+    const r = join(right);
+    const span = soundSpan(l, r, raw.sampleRate);
+    if (span.to <= span.from) return null;
+    onProgress?.(1);
+    return { wav: encodeWavStereo(l.subarray(span.from, span.to), r.subarray(span.from, span.to), raw.sampleRate), seconds: (span.to - span.from) / raw.sampleRate };
+  }
+
   private playStep(song: Song, step: number, time: number): void {
     const stepStart = step * STEP_TICKS;
+    if (this.metronome && step % 4 === 0) this.click(time, step % 16 === 0);
     if (step % 4 === 0) {
       const beat = 60 / song.tempo_bpm;
       for (const ch of this.channels.values()) ch.pedals.forEach(({ pedal }) => pedal?.onBeat?.(time, beat));

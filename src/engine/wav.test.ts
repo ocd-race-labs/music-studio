@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodeWav } from './wav';
+import { encodeWav, encodeWavStereo, soundSpan } from './wav';
 
 describe('WAV encoding', () => {
   it('writes a valid 16-bit mono header and samples', async () => {
@@ -15,5 +15,22 @@ describe('WAV encoding', () => {
     expect(view.getInt16(44 + 2 * 3, true)).toBe(32767);
     expect(view.getInt16(44 + 2 * 4, true)).toBe(-32768);
     expect(wav.size).toBe(54);
+  });
+
+  it('writes 16-bit stereo, left then right', async () => {
+    const wav = encodeWavStereo(new Float32Array([1, 0]), new Float32Array([-1, 0.5]), 44100);
+    const view = new DataView(await wav.arrayBuffer());
+    expect(view.getUint16(22, true)).toBe(2);
+    expect(view.getUint32(28, true)).toBe(44100 * 4);
+    expect(view.getInt16(44, true)).toBe(32767);
+    expect(view.getInt16(46, true)).toBe(-32768);
+    expect(wav.size).toBe(44 + 8);
+  });
+  it('cuts the silence before and after the sound', () => {
+    const l = new Float32Array(1000), r = new Float32Array(1000);
+    l[200] = 0.5; r[600] = -0.3;
+    const span = soundSpan(l, r, 1000);
+    expect(span.from).toBe(200);
+    expect(span.to).toBe(651);
   });
 });

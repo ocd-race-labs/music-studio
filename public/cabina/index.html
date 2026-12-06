@@ -961,6 +961,8 @@ async function pumpLib(){if(lbusy)return;lbusy=true;for(;;){const t=lib.find(x=>
 onDeckLoaded=async d=>{const f=d.libFile;d.libId=f?f.name+'|'+f.size:null;d.cam='';d.energy=0;d.ui.r.querySelector('.kc').innerHTML='';
   let t=d.libId?TT(d.libId):null;if(f&&!t){files.set(d.libId,f);storeAudio(d.libId,f);t=newEntry(f,d.libId);t.status='deck'}
   if(t&&t.mem){const m=t.mem;Object.assign(d,{cue:m.cue,hot:(m.hot||[null,null,null,null]).slice(),bpm:m.bpm||d.bpm,fb:m.fb??d.fb});if(!d.playing)d.p0=d.cue;d.updFx();d.upd();toast('Deck '+d.L+': cues y grilla guardados cargados')}
+  else if(t&&t.grid&&t.bpm){d.bpm=t.bpm;d.fb=t.grid.fb||0;d.updFx();d.upd()}
+  if(t&&t.title){d.name=t.title;d.ui.nm.textContent=t.title}
   if(t&&t.status==='ok'&&t.cam){d.cam=t.cam;d.energy=t.energy}
   else{try{const k=await keyDetect(d.buf);d.cam=k.cam;d.energy=enOf(k.rms,d.bpm);if(t){Object.assign(t,{cam:k.cam,conf:k.conf,energy:d.energy,bpm:d.bpm,dur:d.buf.duration,status:'ok'})}}catch(e){}}
   d.ui.r.querySelector('.kc').innerHTML=camEl(d.cam);lsave();renderLib()};

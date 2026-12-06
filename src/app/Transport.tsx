@@ -9,7 +9,7 @@ import { LengthStepper, songDuration } from './Arrange';
 import { t } from './i18n';
 import { Icon } from './ui';
 
-export function Transport({ song, lang, playing, step, cursorBar, rec, lead, loop, onLoop, onPlay, onTempo, onBars, onRec, children }: {
+export function Transport({ song, lang, playing, step, cursorBar, rec, lead, loop, onLoop, metronome, onMetronome, onPlay, onTempo, onBars, onRec, children }: {
   /** Controls before Play: the musician's two steps. */
   lead?: React.ReactNode;
   song: Song;
@@ -22,6 +22,9 @@ export function Transport({ song, lang, playing, step, cursorBar, rec, lead, loo
   /** Start again at the end (true) or stop there (false); absent where it does not apply. */
   loop?: boolean;
   onLoop?: (loop: boolean) => void;
+  /** A click on every beat, heard only here. */
+  metronome?: boolean;
+  onMetronome?: (on: boolean) => void;
   onPlay: () => void;
   onTempo: (bpm: number) => void;
   /** Absent where the length comes from elsewhere (the idea's form). */
@@ -43,6 +46,12 @@ export function Transport({ song, lang, playing, step, cursorBar, rec, lead, loo
         <button type="button" className="btn icon ghost tp-loop" onClick={() => onLoop(!loop)}
           aria-pressed={loop} aria-label={t('loopLabel', lang)} title={t(loop ? 'loopOn' : 'loopOff', lang)}>
           <Icon name={loop ? 'repeat' : 'once'} size={18} />
+        </button>
+      )}
+      {onMetronome && (
+        <button type="button" className="btn icon ghost tp-metro" onClick={() => onMetronome(!metronome)}
+          aria-pressed={metronome} aria-label={t('metronome', lang)} title={t(metronome ? 'metronomeOn' : 'metronomeOff', lang)}>
+          <Icon name="metronome" size={18} />
         </button>
       )}
       <div className="tp-pos mono" aria-live="off" title={t(step >= 0 ? 'positionNow' : 'positionStart', lang, { pos })}>
