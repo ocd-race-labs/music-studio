@@ -1,5 +1,5 @@
-// A profile's home, all in one screen: the instrument store on top; the three rooms in a row (the sound studio, the
-// musician, the producer); and the songs, with the one in progress shown as a single's cover.
+// A profile's home, all in one screen: the instrument store on top; the rooms in a row (the sound studio, the
+// musician, the producer, and the DJ booth, a page of its own under cabina/); and the songs, with the one in progress shown as a single's cover.
 
 import type { Lang, Profile, Song } from '../domain/types';
 import { songBars } from '../domain/factory';
@@ -100,6 +100,16 @@ export default function Hub({ profile, song, songs, lang, mode, stats, onLang, o
         {node('sounds', 1, 'amp', t('roomSounds', lang), t('roomSoundsBlurb', lang), [t('hubKit', lang, { n: stats.kit }), t('hubSounds', lang, { n: stats.sounds })])}
         {node('musician', 2, 'music', t('roomMusician', lang), t('roomMusicianBlurb', lang), [ideaLine, t('hubTracks', lang, { n: tracks })])}
         {node('producer', 3, 'sliders', t('roomProducer', lang), t('roomProducerBlurb', lang), [t('hubChannels', lang, { n: tracks })])}
+        <a className="hub-node n-cabina" href="cabina/">
+          <span className="hub-node-top">
+            <span className="hub-n mono">4</span>
+            <span className="hub-icon"><Icon name="disc" size={26} /></span>
+            <Icon name="arrow" size={18} />
+          </span>
+          <strong className="hub-title display">{t('roomCabina', lang)}</strong>
+          <span className="hub-blurb">{t('roomCabinaBlurb', lang)}</span>
+          <span className="hub-status"><span>{t('hubCabinaDecks', lang)}</span><span>{t('hubCabinaLive', lang)}</span></span>
+        </a>
       </div>
 
       <section className="hub-songs" aria-label={t('roomSongs', lang)}>
