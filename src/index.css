@@ -1285,3 +1285,35 @@ a.hub-node { text-decoration: none; }
 @media (max-width: 560px) { .st-floorplan { padding-left: 16px; padding-right: 16px; } .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { .st-drawer, .st-drawer.open { transition: none; } }
 a.btn { text-decoration: none; color: var(--ink); }
+
+/* Arrangement: one lane per track across the song; blocks are runs of bars with content, named when a saved pattern. */
+.prod-view { align-self: flex-start; flex: none; }
+.prod-view button { display: inline-flex; align-items: center; gap: 6px; }
+.lanes-wrap { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); min-height: 0; flex: none; }
+.lanes-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 40px; }
+.lanes-what { font-weight: 600; margin-right: 4px; }
+.lanes-scroll { overflow-x: auto; overflow-y: hidden; border-radius: 10px; border: 1px solid var(--line); }
+.lanes { --cw: 40px; --nw: 132px; display: flex; flex-direction: column; width: max-content; min-width: 100%; }
+.lane-head, .lane { display: flex; align-items: stretch; }
+.lane-name { position: sticky; left: 0; z-index: 3; width: var(--nw); flex: none; display: flex; align-items: center; gap: 6px; padding: 0 8px; background: var(--panel); border: 0; border-right: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; text-align: left; min-height: 44px; }
+.lane.on .lane-name { background: var(--raised); }
+.lane-cells { position: relative; display: flex; width: calc(var(--bars) * var(--cw)); flex: none; }
+.lane-cells.ruler { min-height: 44px; align-items: flex-end; }
+.lane-sec { position: absolute; top: 2px; height: 16px; border-radius: 4px; font-size: 11px; font-weight: 600; color: #15171C; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.lane-num { width: var(--cw); flex: none; height: 24px; border: 0; background: transparent; color: var(--ink-2); font-size: 11px; padding: 0; cursor: pointer; }
+.lane-num:hover { color: var(--ink); }
+.lane { border-top: 1px solid var(--line); }
+.lane-cell { width: var(--cw); flex: none; min-height: 44px; border: 0; border-left: 1px solid color-mix(in srgb, var(--line) 60%, transparent); background: transparent; padding: 0; cursor: pointer; }
+.lane-cell.q { border-left-color: var(--line); }
+.lane-cell:hover { background: var(--raised); }
+.lane-blk { position: absolute; top: 6px; bottom: 6px; border-radius: 7px; background: color-mix(in srgb, var(--tc) 45%, transparent); border: 1.5px solid var(--tc); pointer-events: none; font-size: 12px; font-weight: 600; color: var(--ink); padding: 0 6px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.lane-blk.named { background: color-mix(in srgb, var(--tc) 75%, transparent); color: #15171C; }
+.lane-sel { position: absolute; top: 2px; bottom: 2px; border-radius: 9px; outline: 2.5px solid var(--main); pointer-events: none; z-index: 2; }
+.lane-head-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--highlight); pointer-events: none; z-index: 2; }
+.lanes-pats { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pat-chip { display: inline-flex; align-items: center; border-radius: 999px; border: 1.5px solid var(--tc); background: color-mix(in srgb, var(--tc) 22%, transparent); overflow: hidden; }
+.pat-chip.on { background: var(--tc); }
+.pat-chip.on button { color: #15171C; }
+.pat-chip button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.pat-chip .pat-x { padding: 0 10px 0 4px; font-size: 12px; }
+@media (max-width: 600px) { .lanes { --cw: 34px; --nw: 92px; } .lane-name .ellipsis { font-size: 12px; } }

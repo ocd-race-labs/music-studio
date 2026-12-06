@@ -233,8 +233,22 @@ export interface Track {
   fx_schema_version: 1;
   origin: Origin;
   clips: Clip[];
+  /** Named patterns of this track (Beat A, Bass verse), kept to place again on the timeline. Absent: none yet. */
+  patterns?: TrackPattern[];
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * A named piece of one track, a whole number of bars long, with its content starting at tick 0. Placing it copies
+ * the content into the timeline: each placement can then be edited on its own, like a duplicated clip.
+ */
+export interface TrackPattern {
+  id: string;
+  name: string;
+  bars: number;
+  content: NotesContent | PatternContent | ChordsContent;
+  created_at: string;
 }
 
 /** What a part of the song is; its color and its name ("Coro 2") come from it. */

@@ -88,7 +88,7 @@ function mapContent(song: Song, length: number, fn: (c: Clip) => Content): Song[
 }
 
 /** Content inside [from, to), moved to start at `dest`; notes are cut at the end of the range. */
-function slice(c: Clip, from: number, to: number, dest: number): Content {
+export function slice(c: Clip, from: number, to: number, dest: number): Content {
   const shift = dest - from;
   if (c.kind === 'notes') {
     return { notes: (c.content as NotesContent).notes.filter((n) => n.tick >= from && n.tick < to)
@@ -107,7 +107,7 @@ function slice(c: Clip, from: number, to: number, dest: number): Content {
 }
 
 /** Remove what is in [from, to); later content moves by `shift` (negative closes the gap, zero leaves a hole). */
-function cut(c: Clip, from: number, to: number, shift: number, length: number): Content {
+export function cut(c: Clip, from: number, to: number, shift: number, length: number): Content {
   const keep = (tick: number) => tick < from || tick >= to;
   const move = (tick: number) => (tick >= to ? tick + shift : tick);
   if (c.kind === 'notes') {
@@ -134,7 +134,7 @@ function open(c: Clip, at: number, len: number, length: number): Content {
   return cut(c, at, at, len, length);
 }
 
-function merge(c: Clip, a: Content, b: Content): Content {
+export function merge(c: Clip, a: Content, b: Content): Content {
   if (c.kind === 'notes') return { notes: [...(a as NotesContent).notes, ...(b as NotesContent).notes].sort((x, y) => x.tick - y.tick || x.midi - y.midi) };
   if (c.kind === 'chords') return { chords: [...(a as ChordsContent).chords, ...(b as ChordsContent).chords].sort((x, y) => x.tick - y.tick) };
   if (c.kind === 'pattern') {

@@ -29,6 +29,7 @@ import IdeaStage from './IdeaStage';
 import * as SK from '../domain/sketch';
 import type { Place } from '../domain/sketch';
 import { camelotOf, sendToCabina } from './cabina';
+import ClipLanes from './ClipLanes';
 import SongsRoom, { soundName } from './SongsRoom';
 import { OutMeter, Reconnect, Transport } from './Transport';
 import { t, tn } from './i18n';
@@ -309,6 +310,9 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
     engine.setOnce(!on);
   };
   useEffect(() => engine.onEnded(() => setPlaying(false)), []);
+  // The producer works at the desk or on the arrangement; remembered on this device.
+  const [prodView, setProdView] = useState<'desk' | 'arrange'>(() => { try { return localStorage.getItem('music-studio.prodView') === 'arrange' ? 'arrange' : 'desk'; } catch { return 'desk'; } });
+  const pickProdView = (v: 'desk' | 'arrange') => { setProdView(v); try { localStorage.setItem('music-studio.prodView', v); } catch { /* lasts this visit */ } };
   // A click on every beat; remembered on this device and never part of an export.
   const [metro, setMetro] = useState<boolean>(() => { try { return localStorage.getItem('music-studio.metronome') === '1'; } catch { return false; } });
   useEffect(() => { engine.setMetronome(metro); }, [metro]);
@@ -898,9 +902,18 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
   const producerWork = (
     <main className="work" ref={editorRef}>
       {transport(aloneBtn)}
-      <section className="stack board-wrap" aria-label={t('console', lang)}>
-        {desk(true)}
-      </section>
+      <div className="seg prod-view" role="group" aria-label={t('arrangement', lang)}>
+        <button type="button" aria-pressed={prodView === 'desk'} onClick={() => pickProdView('desk')}><Icon name="sliders" size={16} /> {t('viewDesk', lang)}</button>
+        <button type="button" aria-pressed={prodView === 'arrange'} onClick={() => pickProdView('arrange')}><Icon name="list" size={16} /> {t('viewArrange', lang)}</button>
+      </div>
+      {prodView === 'arrange' ? (
+        <ClipLanes song={song} lang={lang} step={step} by={by} trackId={track.id} onTrack={setSelected}
+          onApply={(fn) => apply(fn)} onSeek={scrub} />
+      ) : (
+        <section className="stack board-wrap" aria-label={t('console', lang)}>
+          {desk(true)}
+        </section>
+      )}
       <div className="songmap">
         {structure}
         {timeline(0, bars)}
