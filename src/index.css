@@ -1335,3 +1335,9 @@ a.btn { text-decoration: none; color: var(--ink); }
 .takes-old { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .add-audio { width: 100%; justify-content: flex-start; }
 @media (prefers-reduced-motion: reduce) { .rec-btn.on .dot { animation: none; } }
+
+/* The instrument of the track in hand, switched without leaving the room; the notes stay. */
+.inst-select { max-width: 240px; min-height: 40px; font-size: 14px; }
+.tracks .tracks-filter { width: 100%; justify-content: center; border: 1.5px solid var(--line); }
+.tracks .tracks-filter[aria-pressed='true'] { border-color: var(--main); color: var(--ink); }
+@media (max-width: 600px) { .inst-select { max-width: 160px; } }

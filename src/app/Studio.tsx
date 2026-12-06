@@ -16,7 +16,7 @@ import type { SongStore } from '../store/store';
 import { ChordLane, DrumGrid, Keyboard, NoteGrid, Pads, songKey } from './editors';
 import { autoZoom, ZOOMS } from './zoom';
 import type { Zoom } from './zoom';
-import { CLAUDE_INSTRUCTIONS, IdeasTray, MixerPanel, TheoryPanel } from './panels';
+import { CLAUDE_INSTRUCTIONS, IdeasTray, InstrumentSelect, MixerPanel, TheoryPanel } from './panels';
 import Desk, { ChannelInspector } from './Desk';
 import type { DeskView } from './Desk';
 import * as MX from '../domain/mix';
@@ -843,7 +843,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
   );
 
   // Hidden only while something else is written; the track in front of you always shows.
-  const written = new Set(song.tracks.filter((x) => C.hasWritten(song, x.id)).map((x) => x.id));
+  const written = new Set(song.tracks.filter((x) => (x.kind === 'audio' ? x.clips.length > 0 : C.hasWritten(song, x.id))).map((x) => x.id));
   const unused = written.size ? song.tracks.filter((x) => !written.has(x.id) && x.id !== track.id).length : 0;
   const shownTracks = hideEmpty && unused ? song.tracks.filter((x) => written.has(x.id) || x.id === track.id) : song.tracks;
   const emptyToggle = unused > 0 && (
@@ -872,6 +872,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
           </button>
         )}
       </div>
+      {emptyToggle}
       {shownTracks.map((tr) => (
         <div key={tr.id} className={`row track-line${alone && tr.id !== track.id ? ' quiet' : ''}`} style={{ gap: 4 }}>
           <button type="button" className="track-btn grow" aria-current={tr.id === track.id} onClick={() => setSelected(tr.id)}>
@@ -896,7 +897,6 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       <button type="button" className="btn small-btn ghost add-audio" onClick={() => { const cur = songRef.current; if (!cur) return; const r = AU.addAudioTrack(cur, t('voiceTrack', lang), by); apply(() => r.song); setSelected(r.trackId); }}>
         <Icon name="mic" size={16} /> {t('addAudioTrack', lang)}
       </button>
-      {emptyToggle}
     </nav>
   );
 
@@ -967,7 +967,8 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       ) : (<>
         <div className="inst-head">
           <TrackBadge track={track} size="lg" />
-          <h2 className="display inst-name">{track.name} <span className="muted small ui-font">{trackTitle}</span></h2>
+          <h2 className="display inst-name">{track.name} {!track.instrument && <span className="muted small ui-font">{trackTitle}</span>}</h2>
+          {track.instrument && <InstrumentSelect track={track} lang={lang} className="field inst-select" onPick={(r) => apply((x) => C.setInstrument(x, track.id, r, by))} />}
           {/* The trash belongs to this instrument: it clears what is written here, in the part in view. */}
           <button type="button" className="btn icon clear-btn" onClick={() => setModal('clear')} disabled={!C.hasWritten(song, track.id)}
             aria-label={t('clearInstrument', lang, { name: track.name })} title={t('clearInstrument', lang, { name: track.name })}><Icon name="trash" /></button>
@@ -1043,7 +1044,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
         <button type="button" aria-pressed={prodView === 'arrange'} onClick={() => pickProdView('arrange')}><Icon name="list" size={16} /> {t('viewArrange', lang)}</button>
       </div>
       {prodView === 'arrange' ? (
-        <ClipLanes song={song} lang={lang} step={step} by={by} trackId={track.id} onTrack={setSelected}
+        <ClipLanes song={song} tracks={shownTracks} lang={lang} step={step} by={by} trackId={track.id} onTrack={setSelected}
           onApply={(fn) => apply(fn)} onSeek={scrub} />
       ) : (
         <section className="stack board-wrap" aria-label={t('console', lang)}>

@@ -13,8 +13,10 @@ import { Icon, TrackBadge } from './ui';
 type Sel = { trackId: string; from: number; to: number } | null;
 type Pending = { kind: 'copy' | 'move' } | { kind: 'place'; patternId: string } | null;
 
-export default function ClipLanes({ song, lang, step, by, trackId, onTrack, onApply, onSeek }: {
+export default function ClipLanes({ song, tracks, lang, step, by, trackId, onTrack, onApply, onSeek }: {
   song: Song;
+  /** The lanes to show (all, or only the tracks in use). */
+  tracks: Track[];
   lang: Lang;
   /** The step playing now, or -1. */
   step: number;
@@ -113,7 +115,7 @@ export default function ClipLanes({ song, lang, step, by, trackId, onTrack, onAp
               ))}
             </div>
           </div>
-          {song.tracks.map((tr) => (
+          {tracks.map((tr) => (
             <div key={tr.id} className={`lane${tr.id === selTrack?.id ? ' on' : ''}`} style={{ ['--tc' as string]: tr.color }}>
               <button type="button" className="lane-name" onClick={() => onTrack(tr.id)}><TrackBadge track={tr} size="sm" /><span className="ellipsis">{tr.name}</span></button>
               <div className="lane-cells">

@@ -93,21 +93,7 @@ export function MixerPanel({ song, track, lang, onGain, onMute, onSolo, onKit, o
       {swaps.length > 1 && (
         <label className="stack" style={{ gap: 4 }}>
           <span className="lbl">{t(track.kind === 'drums' ? 'kit' : 'instrument', lang)}</span>
-          <select className="field" value={track.instrument?.key} onChange={(e) => {
-            const pick = swaps.find((i) => i.key === e.target.value);
-            if (pick) onKit({ key: pick.key, version: pick.version });
-          }}>
-            {swaps.some((i) => i.pack === 'collection') ? (
-              <>
-                <optgroup label={t('instrumentsCore', lang)}>
-                  {swaps.filter((i) => i.pack !== 'collection').map((i) => <option key={i.key} value={i.key}>{i.title[lang]}</option>)}
-                </optgroup>
-                <optgroup label={t('collection', lang)}>
-                  {swaps.filter((i) => i.pack === 'collection').map((i) => <option key={i.key} value={i.key}>{i.title[lang]}</option>)}
-                </optgroup>
-              </>
-            ) : swaps.map((i) => <option key={i.key} value={i.key}>{i.title[lang]}</option>)}
-          </select>
+          <InstrumentSelect track={track} lang={lang} onPick={onKit} />
         </label>
       )}
       {track.kind === 'drums' && (
@@ -369,5 +355,28 @@ export function IdeasTray({ ideas, tracks, lang, onImport, onListen, onKeep, onD
         );
       })}
     </section>
+  );
+}
+
+/** The instruments this track can switch to (same family); the notes stay, only the sound changes. */
+export function InstrumentSelect({ track, lang, onPick, className = 'field' }: { track: Track; lang: Lang; onPick: (r: CatalogRef) => void; className?: string }) {
+  const swaps = track.instrument ? swapsFor(track.instrument.key) : [];
+  if (swaps.length < 2) return null;
+  return (
+    <select className={className} aria-label={t(track.kind === 'drums' ? 'kit' : 'instrument', lang)} value={track.instrument?.key} onChange={(e) => {
+      const pick = swaps.find((i) => i.key === e.target.value);
+      if (pick) onPick({ key: pick.key, version: pick.version });
+    }}>
+      {swaps.some((i) => i.pack === 'collection') ? (
+        <>
+          <optgroup label={t('instrumentsCore', lang)}>
+            {swaps.filter((i) => i.pack !== 'collection').map((i) => <option key={i.key} value={i.key}>{i.title[lang]}</option>)}
+          </optgroup>
+          <optgroup label={t('collection', lang)}>
+            {swaps.filter((i) => i.pack === 'collection').map((i) => <option key={i.key} value={i.key}>{i.title[lang]}</option>)}
+          </optgroup>
+        </>
+      ) : swaps.map((i) => <option key={i.key} value={i.key}>{i.title[lang]}</option>)}
+    </select>
   );
 }
