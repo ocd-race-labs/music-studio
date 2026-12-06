@@ -31,13 +31,17 @@ export function fingerprint(kind: Clip['kind'], content: Content): string {
   return '';
 }
 
-export interface LaneBlock { from: number; bars: number; pattern: TrackPattern | null }
+export interface LaneBlock { from: number; bars: number; pattern: TrackPattern | null; label?: string }
 
 /**
  * What a track's lane shows: runs of bars with content, and where a saved pattern sits as it was saved, its name.
  * Patterns are found left to right, longest first.
  */
 export function laneBlocks(song: Song, track: Track): LaneBlock[] {
+  if (track.kind === 'audio') {
+    return track.clips.filter((c) => c.kind === 'audio').sort((a, b) => a.start_tick - b.start_tick)
+      .map((c) => ({ from: c.start_tick / BAR_TICKS, bars: c.length_ticks / BAR_TICKS, pattern: null, label: c.name ?? '' }));
+  }
   const c = track.clips[0];
   const bars = Math.round(songLength(song) / BAR_TICKS);
   const full = (b: number) => hasContent(c, b * BAR_TICKS, (b + 1) * BAR_TICKS);

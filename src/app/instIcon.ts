@@ -63,6 +63,7 @@ export function instIcon(key: string | undefined, fallback: IconName = 'music'):
 
 /** The icon for a track: what it plays, or its job when it plays nothing yet. */
 export const trackIcon = (track: Track): IconName => {
+  if (track.kind === 'audio') return 'mic';
   const key = track.instrument?.key;
   return instIcon(key, ROLE_ICON[roleOf(track)]);
 };

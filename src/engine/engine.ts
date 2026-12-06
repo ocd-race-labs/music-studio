@@ -672,6 +672,7 @@ export class StudioEngine {
   /** Move the playhead while playing; the next step played is this one. */
   seek(step: number): void {
     this.nextStep = Math.max(0, step);
+    this.stopAudio();
   }
 
   /** Start playing; `fromStep` picks where (inside the part on repeat, or anywhere in the song). */
@@ -690,6 +691,7 @@ export class StudioEngine {
       const song = this.song;
       if (!song || ending) return;
       counter++;
+      if (counter === 1) this.firstStepTime = time;
       const { start, end } = this.bounds(song);
       let step = this.nextStep;
       // Played once: at the end it stops (what still rings rings out) instead of starting again from the top.
@@ -704,6 +706,8 @@ export class StudioEngine {
       Tone.getDraw().schedule(() => this.stepListeners.forEach((fn) => fn(step)), time);
     }, '16n', 0);
     transport.position = 0;
+    this.firstStepTime = null;
+    this.lastAudioStep = -1;
     transport.start('+0.05');
     // Some hosts block the clock's background worker without an error; fall back to timers.
     setTimeout(() => {
@@ -731,6 +735,7 @@ export class StudioEngine {
     transport.stop();
     if (this.repeatId !== null) transport.clear(this.repeatId);
     this.repeatId = null;
+    this.stopAudio();
     Tone.getDraw().cancel(0); // drop playhead moves already queued, or the playhead lingers after Stop
     for (const ch of this.channels.values()) ch.pedals.forEach(({ pedal }) => pedal?.rest?.());
     this.stepListeners.forEach((fn) => fn(-1));
@@ -822,8 +827,65 @@ export class StudioEngine {
     return { wav: encodeWavStereo(l.subarray(span.from, span.to), r.subarray(span.from, span.to), raw.sampleRate), seconds: (span.to - span.from) / raw.sampleRate };
   }
 
+  /** Recordings by id, decoded once; takes play them from the song's timeline. */
+  private buffers = new Map<string, AudioBuffer>();
+  private active = new Map<string, { src: AudioBufferSourceNode; gain: GainNode }>();
+  private lastAudioStep = -1;
+  /** When the first step of the last play sounded (audio-clock seconds): lines a recording up with the song. */
+  firstStepTime: number | null = null;
+
+  async addRecording(id: string, blob: Blob): Promise<boolean> {
+    if (this.buffers.has(id)) return true;
+    try {
+      const raw = Tone.getContext().rawContext as unknown as AudioContext;
+      const ab = await blob.arrayBuffer();
+      const buf = await new Promise<AudioBuffer>((res, rej) => { const p = raw.decodeAudioData(ab, res, rej); if (p) p.then(res, rej); });
+      this.buffers.set(id, buf);
+      return true;
+    } catch (e) { this.problem('recording', e); return false; }
+  }
+  hasRecording(id: string): boolean { return this.buffers.has(id); }
+  rawContext(): AudioContext { return Tone.getContext().rawContext as unknown as AudioContext; }
+  recordingBuffer(id: string): AudioBuffer | undefined { return this.buffers.get(id); }
+
+  /** The count-in before a recording: one bar of clicks starting at `at` (audio-clock seconds). */
+  countIn(at: number, beats: number, beat: number): void {
+    for (let i = 0; i < beats; i++) this.click(at + i * beat, i === 0);
+  }
+
+  private stopAudio(): void {
+    for (const { src, gain } of this.active.values()) { try { src.stop(); } catch { /* not started */ } gain.disconnect(); }
+    this.active.clear();
+  }
+
+  private playAudio(song: Song, t: Track, ch: TrackChannel, stepStart: number, time: number): void {
+    for (const c of t.clips) {
+      if (c.kind !== 'audio' || !c.recording_id || this.active.has(c.id)) continue;
+      const buf = this.buffers.get(c.recording_id);
+      const a = c.start_tick, b = a + c.length_ticks;
+      if (!buf || stepStart + STEP_TICKS <= a || stepStart >= b) continue;
+      const content = c.content as { offset_ms: number; gain: number };
+      const into = stepStart > a ? this.secondsFor(stepStart - a, song) : 0;
+      const at = stepStart < a ? time + this.secondsFor(a - stepStart, song) : time;
+      const off = content.offset_ms / 1000 + into;
+      if (off >= buf.duration) continue;
+      const raw = Tone.getContext().rawContext as unknown as AudioContext;
+      const src = raw.createBufferSource();
+      src.buffer = buf;
+      const gain = raw.createGain();
+      gain.gain.value = content.gain ?? 1;
+      src.connect(gain);
+      Tone.connect(gain, ch.voice.output);
+      src.start(at, off, Math.max(0.01, this.secondsFor(b - Math.max(a, stepStart), song)));
+      this.active.set(c.id, { src, gain });
+      src.onended = () => { if (this.active.get(c.id)?.src === src) { this.active.delete(c.id); gain.disconnect(); } };
+    }
+  }
+
   private playStep(song: Song, step: number, time: number): void {
     const stepStart = step * STEP_TICKS;
+    if (step <= this.lastAudioStep) this.stopAudio(); // went back to the start of the loop
+    this.lastAudioStep = step;
     if (this.metronome && step % 4 === 0) this.click(time, step % 16 === 0);
     if (step % 4 === 0) {
       const beat = 60 / song.tempo_bpm;
@@ -833,6 +895,7 @@ export class StudioEngine {
     for (const t of song.tracks) {
       try {
         const ch = this.channels.get(t.id);
+        if (ch && t.kind === 'audio') { this.playAudio(song, t, ch, stepStart, time); continue; }
         const clip = t.clips[0];
         if (!ch || !clip) continue;
         if (clip.kind === 'pattern' && ch.voice.kind === 'drums') {

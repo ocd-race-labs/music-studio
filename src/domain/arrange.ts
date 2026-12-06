@@ -79,6 +79,7 @@ function mapContent(song: Song, length: number, fn: (c: Clip) => Content): Song[
   return song.tracks.map((t) => ({
     ...t,
     clips: t.clips.map((c) => {
+      if (c.kind === 'audio') return c; // recorded takes keep their place and length
       const content = fn(c);
       const next = { ...c, length_ticks: length, content, updated_at: at };
       if (c.kind === 'pattern') (next.content as PatternContent).steps = length / STEP_TICKS;
@@ -211,6 +212,7 @@ export function copySection(song: Song, id: string, atBar: number, mode: CopyMod
   const tracks = song.tracks.map((t) => ({
     ...t,
     clips: t.clips.map((c) => {
+      if (c.kind === 'audio') return c;
       const base = { ...c, length_ticks: length, content: c.content };
       if (c.kind === 'pattern') base.content = { ...(c.content as PatternContent), steps: length / STEP_TICKS };
       const spaced = mode === 'insert' ? open(base, at, len, length) : cut(base, at, at + len, 0, length);

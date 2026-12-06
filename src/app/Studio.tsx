@@ -30,6 +30,12 @@ import * as SK from '../domain/sketch';
 import type { Place } from '../domain/sketch';
 import { camelotOf, sendToCabina } from './cabina';
 import ClipLanes from './ClipLanes';
+import AudioTakes from './AudioTakes';
+import type { VoiceRec } from './AudioTakes';
+import * as AU from '../domain/audio';
+import { startRecording } from '../engine/recorder';
+import type { ActiveRecording } from '../engine/recorder';
+import type { Recording } from '../domain/types';
 import SongsRoom, { soundName } from './SongsRoom';
 import { OutMeter, Reconnect, Transport } from './Transport';
 import { t, tn } from './i18n';
@@ -310,6 +316,122 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
     engine.setOnce(!on);
   };
   useEffect(() => engine.onEnded(() => setPlaying(false)), []);
+  /* ---------- recorded audio: takes over the song, kept in the store; the engine decodes them once */
+  const [recordings, setRecordings] = useState<Recording[]>([]);
+  const [, setBufTick] = useState(0);
+  useEffect(() => { store.listRecordings(profile.id).then(setRecordings).catch(() => undefined); }, [store, profile.id]);
+  const audioIds = song ? song.tracks.flatMap((x) => x.clips.filter((c) => c.kind === 'audio' && c.recording_id).map((c) => c.recording_id!)) : [];
+  const audioKey = audioIds.join();
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      for (const id of audioKey ? audioKey.split(',') : []) {
+        if (engine.hasRecording(id)) continue;
+        const blob = await store.getRecordingAudio(id).catch(() => undefined);
+        if (blob && (await engine.addRecording(id, blob)) && live) setBufTick((n) => n + 1);
+      }
+    })();
+    return () => { live = false; };
+  }, [audioKey, store]);
+  const [voiceRec, setVoiceRec] = useState<VoiceRec>(null);
+  const voiceRef = useRef<{ mic: ActiveRecording | null; trackId: string; fromStep: number; tRec: number; cancelled: boolean; timers: number[] } | null>(null);
+  const saveTake = async (trackId: string, blob: Blob, durationMs: number, sampleRate: number, source: Recording['source'], startTick: number, offsetMs: number) => {
+    if (!song) return;
+    const r: Recording = {
+      id: crypto.randomUUID(), profile_id: profile.id, song_id: song.id, storage_path: `takes/${trackId}/${Date.now()}`,
+      mime_type: blob.type || 'audio/wav', sample_rate: sampleRate, channels: 1, duration_ms: durationMs, bytes: blob.size, source, origin: 'person',
+      created_at: new Date().toISOString(),
+    };
+    await store.saveRecording(r, blob);
+    await engine.addRecording(r.id, blob);
+    setRecordings((list) => [r, ...list]);
+    apply((x) => AU.addTake(x, trackId, r.id, durationMs, startTick, offsetMs, by));
+  };
+  const audioTrackFor = (): string | null => {
+    const cur = songRef.current;
+    if (!cur) return null;
+    const sel = cur.tracks.find((x) => x.id === selected);
+    if (sel?.kind === 'audio') return sel.id;
+    const r = AU.addAudioTrack(cur, t('voiceTrack', lang), by);
+    apply(() => r.song);
+    setSelected(r.trackId);
+    return r.trackId;
+  };
+  const finishVoice = async () => {
+    const v = voiceRef.current;
+    if (!v || !v.mic) return;
+    voiceRef.current = null;
+    v.timers.forEach((id) => window.clearTimeout(id));
+    const mic = v.mic;
+    const played = engine.firstStepTime;
+    engine.stop();
+    setPlaying(false);
+    setVoiceRec({ phase: 'saving' });
+    try {
+      const take = await mic.stop();
+      if (v.cancelled || played === null) { setVoiceRec(null); return; }
+      const raw = (engine.rawContext() as AudioContext & { outputLatency?: number });
+      const latencyMs = ((raw.outputLatency ?? 0) + (raw.baseLatency ?? 0)) * 1000;
+      const offsetMs = (played - v.tRec) * 1000 + latencyMs;
+      if (take.durationMs <= offsetMs + 200) { setVoiceRec(null); showToast(t('recTooShort', lang)); return; }
+      await saveTake(v.trackId, take.wav, take.durationMs, take.sampleRate, 'mic', v.fromStep * STEP_TICKS, offsetMs);
+      showToast(take.peak < 0.02 ? t('recQuiet', lang) : t('recSaved', lang));
+    } catch { showToast(t('recFailed', lang)); }
+    setVoiceRec(null);
+  };
+  const startVoice = async () => {
+    if (!song || voiceRef.current) return;
+    if (engine.playing) { engine.stop(); setPlaying(false); }
+    const ok = await engine.start();
+    if (!ok) { showToast(t('soundBlocked', lang)); return; }
+    const trackId = audioTrackFor();
+    if (!trackId) return;
+    const fromStep = Math.min(cursorBar, bars - 1) * 16;
+    let mic: ActiveRecording;
+    try { mic = await startRecording(false); } catch { showToast(t('micBlocked', lang)); return; }
+    const raw = engine.rawContext();
+    const tRec = raw.currentTime;
+    const beat = 60 / song.tempo_bpm;
+    const t0 = raw.currentTime + 0.25;
+    const v = { mic, trackId, fromStep, tRec, cancelled: false, timers: [] as number[] };
+    voiceRef.current = v;
+    engine.countIn(t0, 4, beat);
+    for (let i = 0; i < 4; i++) v.timers.push(window.setTimeout(() => setVoiceRec({ phase: 'count', beat: 4 - i }), Math.max(0, (t0 + i * beat - raw.currentTime) * 1000)));
+    v.timers.push(window.setTimeout(async () => {
+      if (voiceRef.current !== v) return;
+      await engine.play(fromStep, { once: true });
+      setPlaying(true);
+      const began = performance.now();
+      const tick = () => {
+        if (voiceRef.current !== v) return;
+        setVoiceRec({ phase: 'rec', seconds: (performance.now() - began) / 1000, level: mic.level() });
+        v.timers.push(window.setTimeout(tick, 120));
+      };
+      tick();
+    }, Math.max(0, (t0 + 4 * beat - raw.currentTime - 0.06) * 1000)));
+  };
+  const stopVoice = () => {
+    const v = voiceRef.current;
+    if (!v) return;
+    if (engine.firstStepTime === null || !engine.playing) v.cancelled = true;
+    finishVoice();
+  };
+  useEffect(() => engine.onEnded(() => { if (voiceRef.current) finishVoice(); }));
+  const importAudio = async () => {
+    const f = await pickFile('audio/*');
+    if (!f) return;
+    const trackId = audioTrackFor();
+    if (!trackId) return;
+    try {
+      const ok = await engine.start();
+      if (!ok) { showToast(t('soundBlocked', lang)); return; }
+      const tmp = crypto.randomUUID();
+      if (!(await engine.addRecording(tmp, f))) { showToast(t('recFailed', lang)); return; }
+      const buf = engine.recordingBuffer(tmp)!;
+      await saveTake(trackId, f, Math.round(buf.duration * 1000), buf.sampleRate, 'import', Math.min(cursorBar, bars - 1) * BAR_TICKS, 0);
+      showToast(t('recImported', lang));
+    } catch { showToast(t('recFailed', lang)); }
+  };
   // The producer works at the desk or on the arrangement; remembered on this device.
   const [prodView, setProdView] = useState<'desk' | 'arrange'>(() => { try { return localStorage.getItem('music-studio.prodView') === 'arrange' ? 'arrange' : 'desk'; } catch { return 'desk'; } });
   const pickProdView = (v: 'desk' | 'arrange') => { setProdView(v); try { localStorage.setItem('music-studio.prodView', v); } catch { /* lasts this visit */ } };
@@ -771,6 +893,9 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
           <button type="button" className="mini" aria-pressed={tr.muted} onClick={() => apply((x) => C.toggleMute(x, tr.id, by))} aria-label={t('muteTrack', lang, { name: tr.name })} title={t('muteHint', lang)}>M</button>
         </div>
       ))}
+      <button type="button" className="btn small-btn ghost add-audio" onClick={() => { const cur = songRef.current; if (!cur) return; const r = AU.addAudioTrack(cur, t('voiceTrack', lang), by); apply(() => r.song); setSelected(r.trackId); }}>
+        <Icon name="mic" size={16} /> {t('addAudioTrack', lang)}
+      </button>
       {emptyToggle}
     </nav>
   );
@@ -867,6 +992,17 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
         </div>
 
         <div className={`grid-area kind-${clipKind}`}>
+          {track.kind === 'audio' && (
+            <AudioTakes song={song} track={track} lang={lang} rec={voiceRec} cursorBar={Math.min(cursorBar, bars - 1)}
+              old={recordings.filter((r) => r.song_id === song.id && r.storage_path.startsWith(`takes/${track.id}/`) && !track.clips.some((c) => c.recording_id === r.id))}
+              bufferFor={(id) => engine.recordingBuffer(id)}
+              onRecord={startVoice} onStop={stopVoice} onImport={importAudio}
+              onMove={(c, bar) => apply((x) => AU.moveTake(x, track.id, c.id, bar, by))}
+              onNudge={(c, ms) => apply((x) => AU.nudgeTake(x, track.id, c.id, ms, by), `nudge:${c.id}`)}
+              onGain={(c, g) => apply((x) => AU.setTakeGain(x, track.id, c.id, g, by), `tgain:${c.id}`)}
+              onRemove={(c) => apply((x) => AU.removeTake(x, track.id, c.id, by))}
+              onPutBack={(r) => apply((x) => AU.addTake(x, track.id, r.id, r.duration_ms, Math.min(cursorBar, bars - 1) * BAR_TICKS, 0, by))} />
+          )}
           {clipKind === 'pattern' && (
             <>
               <div className="row small muted grid-tools">

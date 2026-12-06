@@ -35,6 +35,7 @@ export default function ClipLanes({ song, lang, step, by, trackId, onTrack, onAp
 
   const tap = (tr: Track, b: number) => {
     onTrack(tr.id);
+    if (tr.kind === 'audio') { setSel(null); setPending(null); return; } // takes are lined up in the musician room
     if (pending && pending.kind !== 'place' && sel) {
       const src = sel;
       if (pending.kind === 'copy') onApply((s) => K.copyBars(s, src.trackId, src.from, src.to - src.from + 1, b, by));
@@ -121,7 +122,7 @@ export default function ClipLanes({ song, lang, step, by, trackId, onTrack, onAp
                 ))}
                 {(blocks.get(tr.id) ?? []).map((k) => (
                   <span key={`${k.from}`} className={`lane-blk${k.pattern ? ' named' : ''}`} style={{ left: `calc(${k.from} * var(--cw) + 2px)`, width: `calc(${k.bars} * var(--cw) - 4px)` }}>
-                    {k.pattern?.name ?? ''}
+                    {k.pattern?.name ?? (k.label ? t('takeN', lang, { n: k.label }) : '')}
                   </span>
                 ))}
                 {sel?.trackId === tr.id && (

@@ -1317,3 +1317,21 @@ a.btn { text-decoration: none; color: var(--ink); }
 .pat-chip button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .pat-chip .pat-x { padding: 0 10px 0 4px; font-size: 12px; }
 @media (max-width: 600px) { .lanes { --cw: 34px; --nw: 92px; } .lane-name .ellipsis { font-size: 12px; } }
+
+/* Takes of an audio track */
+.takes { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+.takes-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rec-btn { min-height: 48px; font-weight: 700; display: inline-flex; gap: 8px; align-items: center; }
+.rec-btn .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--highlight); display: inline-block; }
+.rec-btn.on { background: var(--highlight); color: var(--highlight-ink, #fff); border-color: var(--highlight); }
+.rec-btn.on .dot { background: currentColor; animation: recblink 1s steps(2) infinite; }
+@keyframes recblink { 50% { opacity: 0.25; } }
+.rec-level { width: 120px; height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+.rec-level i { display: block; height: 100%; background: var(--main); }
+.takes-empty { margin: 0; padding: 18px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; color: var(--ink-2); }
+.take { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--raised); }
+.take-top, .take-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.take-wave { width: 100%; height: 56px; display: block; border-radius: 8px; background: var(--panel); }
+.takes-old { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.add-audio { width: 100%; justify-content: flex-start; }
+@media (prefers-reduced-motion: reduce) { .rec-btn.on .dot { animation: none; } }

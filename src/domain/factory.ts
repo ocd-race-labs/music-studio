@@ -242,6 +242,7 @@ export function newSong(ownerProfileId: string, title = 'Untitled', bars = 2, la
 }
 
 const hasContent = (t: Track): boolean => {
+  if (t.kind === 'audio') return t.clips.length > 0;
   const c = t.clips[0]?.content as { notes?: unknown[]; rows?: { hits: unknown[] }[]; chords?: unknown[] } | undefined;
   return !!c && ((c.notes?.length ?? 0) > 0 || (c.chords?.length ?? 0) > 0 || (c.rows ?? []).some((r) => r.hits.length > 0));
 };

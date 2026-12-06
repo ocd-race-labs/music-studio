@@ -217,7 +217,7 @@ export function buildBeat(plan: BeatPlan, owner: string, lang: Lang, title: stri
   song = C.setTempo(song, plan.tempo, by);
   song = C.setSwing(song, plan.swing, by);
   song = C.setKey(song, plan.tonic, plan.mode, by);
-  const trackOf = (role: string) => song.tracks.find((t) => roleOf(t) === role);
+  const trackOf = (role: string) => song.tracks.find((t) => t.kind !== 'audio' && roleOf(t) === role);
   const steps = plan.bars * 16;
 
   // Drums: the style's kit and its groove, repeated over the bars.
