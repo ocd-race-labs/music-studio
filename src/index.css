@@ -1316,6 +1316,36 @@ a.btn { text-decoration: none; color: var(--ink); }
 .pat-chip.on button { color: #15171C; }
 .pat-chip button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .pat-chip .pat-x { padding: 0 10px 0 4px; font-size: 12px; }
+.ses-wrap { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); flex: none; }
+.ses-rec .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #E5484D; display: inline-block; }
+.ses-rec.on { border-color: #E5484D; color: #E5484D; }
+.ses-take { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--raised); }
+.ses-scroll { overflow-x: auto; border-radius: 10px; border: 1px solid var(--line); }
+.ses-grid { display: grid; grid-template-columns: 150px repeat(var(--cols), minmax(112px, 1fr)); gap: 4px; padding: 6px; width: max-content; min-width: 100%; }
+.ses-row { display: contents; }
+.ses-corner, .ses-sub { display: flex; align-items: center; padding: 0 6px; min-height: 36px; }
+.ses-sub { grid-column: 1 / -1; min-height: 28px; position: sticky; left: 0; width: max-content; }
+.ses-head { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 4px; font-size: 13px; font-weight: 600; border-bottom: 2px solid var(--tc); min-height: 40px; }
+.ses-head .ellipsis { flex: 1; min-width: 0; }
+.ses-stop { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink-2); display: grid; place-items: center; cursor: pointer; flex: none; }
+.ses-stop.live { color: var(--ink); border-color: var(--ink-2); }
+.ses-stop.q { animation: ses-blink .5s steps(2) infinite; }
+.ses-stop:disabled { opacity: .4; cursor: default; }
+.ses-scene { display: flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); border-left: 4px solid var(--sc); background: var(--raised); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; }
+.ses-scene .ellipsis { flex: 1; min-width: 0; }
+.ses-scene.blank { border: 0; background: transparent; cursor: default; }
+.ses-slot { position: relative; overflow: hidden; display: flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0; padding: 0 8px; border-radius: 9px; border: 1px dashed color-mix(in srgb, var(--line) 80%, transparent); background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; text-align: left; }
+.ses-slot.full { border: 1.5px solid var(--tc); background: color-mix(in srgb, var(--tc) 22%, transparent); cursor: pointer; }
+.ses-slot.full:hover { background: color-mix(in srgb, var(--tc) 35%, transparent); }
+.ses-slot.on { background: color-mix(in srgb, var(--tc) 70%, transparent); color: #15171C; }
+.ses-slot.q { animation: ses-blink .5s steps(2) infinite; }
+.ses-slot .ellipsis { flex: 1; min-width: 0; }
+.ses-prog { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--ink); opacity: .7; transition: width .1s linear; }
+@keyframes ses-blink { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .ses-slot.q, .ses-stop.q { animation: none; outline: 2px dashed var(--main); } }
+.ses-corner, .ses-scene { position: sticky; left: 0; z-index: 2; }
+.ses-corner, .ses-scene.blank { background: var(--panel); }
+@media (max-width: 600px) { .ses-grid { grid-template-columns: 96px repeat(var(--cols), 120px); } }
 .auto-row { border-top: 1px solid var(--line); }
 .auto-name { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; padding: 6px 8px; }
 .auto-pick { font: inherit; font-size: 13px; min-height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); padding: 0 6px; max-width: 100%; }

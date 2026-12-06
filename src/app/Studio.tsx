@@ -30,6 +30,7 @@ import * as SK from '../domain/sketch';
 import type { Place } from '../domain/sketch';
 import { camelotOf, sendToCabina } from './cabina';
 import ClipLanes from './ClipLanes';
+import SessionView from './SessionView';
 import AudioTakes from './AudioTakes';
 import type { VoiceRec } from './AudioTakes';
 import * as AU from '../domain/audio';
@@ -433,8 +434,9 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
     } catch { showToast(t('recFailed', lang)); }
   };
   // The producer works at the desk or on the arrangement; remembered on this device.
-  const [prodView, setProdView] = useState<'desk' | 'arrange'>(() => { try { return localStorage.getItem('music-studio.prodView') === 'arrange' ? 'arrange' : 'desk'; } catch { return 'desk'; } });
-  const pickProdView = (v: 'desk' | 'arrange') => { setProdView(v); try { localStorage.setItem('music-studio.prodView', v); } catch { /* lasts this visit */ } };
+  type ProdView = 'desk' | 'arrange' | 'session';
+  const [prodView, setProdView] = useState<ProdView>(() => { try { const v = localStorage.getItem('music-studio.prodView'); return v === 'arrange' || v === 'session' ? v : 'desk'; } catch { return 'desk'; } });
+  const pickProdView = (v: ProdView) => { if (engine.playing && v !== prodView && (v === 'session' || prodView === 'session')) { engine.stop(); setPlaying(false); } setProdView(v); try { localStorage.setItem('music-studio.prodView', v); } catch { /* lasts this visit */ } };
   // A click on every beat; remembered on this device and never part of an export.
   const [metro, setMetro] = useState<boolean>(() => { try { return localStorage.getItem('music-studio.metronome') === '1'; } catch { return false; } });
   useEffect(() => { engine.setMetronome(metro); }, [metro]);
@@ -461,6 +463,20 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
     try {
       await sendToCabina(r.wav, `${slug(song.title)}.wav`, { title: song.title, artist: profile.name, bpm: song.tempo_bpm, cam: camelotOf(song.key_tonic, song.key_mode), dur: r.seconds });
       showToast(t('cabinaSent', lang, { title: song.title }), { label: t('openCabina', lang), run: () => { window.location.href = 'cabina/'; } });
+    } catch { showToast(t('cabinaFailed', lang)); }
+  };
+  // A Session take: recorded live, saved as a WAV or sent to the DJ booth.
+  const saveSessionTake = (r: { wav: Blob; seconds: number }) => {
+    if (!song) return;
+    downloadBlob(`${slug(song.title)}-session.wav`, r.wav);
+    showToast(t('wavDone', lang, { s: Math.round(r.seconds) }));
+  };
+  const sendTake = async (r: { wav: Blob; seconds: number }) => {
+    if (!song) return;
+    const title = t('sesTakeTitle', lang, { title: song.title });
+    try {
+      await sendToCabina(r.wav, `${slug(song.title)}-session-${Date.now()}.wav`, { title, artist: profile.name, bpm: song.tempo_bpm, cam: camelotOf(song.key_tonic, song.key_mode), dur: r.seconds });
+      showToast(t('cabinaSent', lang, { title }), { label: t('openCabina', lang), run: () => { window.location.href = 'cabina/'; } });
     } catch { showToast(t('cabinaFailed', lang)); }
   };
   const togglePlay = useCallback(async () => {
@@ -1042,8 +1058,11 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       <div className="seg prod-view" role="group" aria-label={t('arrangement', lang)}>
         <button type="button" aria-pressed={prodView === 'desk'} onClick={() => pickProdView('desk')}><Icon name="sliders" size={16} /> {t('viewDesk', lang)}</button>
         <button type="button" aria-pressed={prodView === 'arrange'} onClick={() => pickProdView('arrange')}><Icon name="list" size={16} /> {t('viewArrange', lang)}</button>
+        <button type="button" aria-pressed={prodView === 'session'} onClick={() => pickProdView('session')}><Icon name="grid" size={16} /> {t('viewSession', lang)}</button>
       </div>
-      {prodView === 'arrange' ? (
+      {prodView === 'session' ? (
+        <SessionView song={song} tracks={shownTracks} lang={lang} onPlaying={setPlaying} onSaveTake={saveSessionTake} onSendTake={(r) => void sendTake(r)} />
+      ) : prodView === 'arrange' ? (
         <ClipLanes song={song} tracks={shownTracks} lang={lang} step={step} by={by} trackId={track.id} onTrack={setSelected}
           onApply={(fn) => apply(fn)} onSeek={scrub} />
       ) : (

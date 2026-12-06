@@ -7,10 +7,15 @@ import * as Tone from 'tone';
 import { encodeWavStereo, soundSpan } from './wav';
 import { DRUM_VOICES, findByKey, findItem, FULL_KIT_VOICES, LATIN_VOICES, lowOf, ORCH_VOICES, resolveRow, rowsOf, rowVoice, STANDARD_ROWS } from '../packs/core';
 import { chordMidi, diatonicTriads } from '../theory';
-import type { AutoPoint, ChordsContent, FxChain, NotesContent, PatternContent, Song, Track } from '../domain/types';
+import type { AutoPoint, ChordsContent, Clip, FxChain, NotesContent, PatternContent, Song, Track } from '../domain/types';
 import { PPQ, STEP_TICKS } from '../domain/types';
 import { defaultFxParams, loopSteps } from '../domain/factory';
 import { filterCutoff, valueAt } from '../domain/automation';
+import { BAR_STEPS, loopProgress, sourceOf, sourceStep } from '../domain/session';
+import type { Launch } from '../domain/session';
+
+/** What the Session view shows: the step, and per track the slot playing (with how far through its loop) and the one queued. */
+export interface SessionState { running: boolean; step: number; playing: Record<string, { key: string; progress: number }>; queued: Record<string, string | null> }
 import { createDrumKit, createMelodicVoice } from './voices';
 import type { Voice } from './voices';
 import { createSampledKit, loadKit } from './sampled';
@@ -695,6 +700,7 @@ export class StudioEngine {
     if (!this.song) return ok;
     const transport = Tone.getTransport();
     if (this.repeatId !== null) transport.clear(this.repeatId);
+    if (this.session) { this.session = null; this.emitSession(); }
     this.nextStep = fromStep;
     this.lufsAll = { sum: 0, n: 0 };
     // Count sixteenths ourselves: swing moves the off-beats in time, so deriving the step from time is fragile.
@@ -755,6 +761,7 @@ export class StudioEngine {
     const now = Tone.immediate();
     for (const t of this.song?.tracks ?? []) { const ch = this.channels.get(t.id); if (ch && t.automation) this.applyAuto(ch, t, null, now); }
     this.stepListeners.forEach((fn) => fn(-1));
+    if (this.session) { this.session = null; this.emitSession(); }
   }
 
   private secondsFor(ticks: number, song: Song): number {
@@ -843,6 +850,54 @@ export class StudioEngine {
     return { wav: encodeWavStereo(l.subarray(span.from, span.to), r.subarray(span.from, span.to), raw.sampleRate), seconds: (span.to - span.from) / raw.sampleRate };
   }
 
+  /**
+   * Record what comes out live (a Session performance), until finish() is called; the tails ring out for a moment,
+   * then the silence at both ends is trimmed. The metronome never reaches it.
+   */
+  startCapture(): { finish: () => Promise<{ wav: Blob; seconds: number } | null>; seconds: () => number } | null {
+    if (!this.out) return null;
+    const raw = Tone.getContext().rawContext as unknown as AudioContext;
+    const sp = raw.createScriptProcessor(4096, 2, 2);
+    const mute = raw.createGain();
+    mute.gain.value = 0;
+    const left: Float32Array[] = [];
+    const right: Float32Array[] = [];
+    let frames = 0;
+    let capture = true;
+    sp.onaudioprocess = (e) => {
+      if (!capture) return;
+      const ib = e.inputBuffer;
+      left.push(new Float32Array(ib.getChannelData(0)));
+      right.push(new Float32Array(ib.numberOfChannels > 1 ? ib.getChannelData(1) : ib.getChannelData(0)));
+      frames += ib.length;
+    };
+    const out = this.out;
+    out.connect(sp);
+    sp.connect(mute);
+    mute.connect(raw.destination);
+    return {
+      seconds: () => frames / raw.sampleRate,
+      finish: async () => {
+        await new Promise((r) => setTimeout(r, 2200));
+        capture = false;
+        try { out.disconnect(sp); } catch { /* already gone */ }
+        sp.disconnect();
+        mute.disconnect();
+        const join = (parts: Float32Array[]) => {
+          const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+          let o = 0;
+          for (const p of parts) { all.set(p, o); o += p.length; }
+          return all;
+        };
+        const l = join(left);
+        const r = join(right);
+        const span = soundSpan(l, r, raw.sampleRate);
+        if (span.to <= span.from) return null;
+        return { wav: encodeWavStereo(l.subarray(span.from, span.to), r.subarray(span.from, span.to), raw.sampleRate), seconds: (span.to - span.from) / raw.sampleRate };
+      },
+    };
+  }
+
   /** Recordings by id, decoded once; takes play them from the song's timeline. */
   private buffers = new Map<string, AudioBuffer>();
   private active = new Map<string, { src: AudioBufferSourceNode; gain: GainNode }>();
@@ -898,6 +953,104 @@ export class StudioEngine {
     }
   }
 
+  /** Play one sixteenth of a clip's content (a beat, notes or chords) on a track's channel. */
+  private playContent(song: Song, ch: TrackChannel, kind: Clip['kind'], content: Clip['content'], step: number, time: number): void {
+    const stepStart = step * STEP_TICKS;
+    if (kind === 'pattern' && ch.voice.kind === 'drums') {
+      const p = content as PatternContent;
+      for (const row of p.rows) {
+        const hit = row.hits.find((h) => h.step === step);
+        const name = hit && rowVoice(ch.instrumentKey, row.sound.key);
+        if (hit && name) ch.voice.hit(name, time, hit.vel);
+      }
+    } else if (kind === 'notes' && ch.voice.kind === 'melodic') {
+      for (const n of (content as NotesContent).notes) {
+        if (n.tick >= stepStart && n.tick < stepStart + STEP_TICKS) {
+          const offset = this.secondsFor(n.tick - stepStart, song);
+          ch.voice.play(n.midi, this.secondsFor(n.dur, song) * 0.95, time + offset, n.vel, song.tuning_a4_hz);
+        }
+      }
+    } else if (kind === 'chords' && ch.voice.kind === 'melodic') {
+      const triads = diatonicTriads({ tonic: song.key_tonic, mode: song.key_mode });
+      for (const c of (content as ChordsContent).chords) {
+        if (c.tick >= stepStart && c.tick < stepStart + STEP_TICKS && triads[c.degree]) {
+          const dur = this.secondsFor(c.dur, song) * 0.98;
+          for (const m of chordMidi(triads[c.degree], 52)) ch.voice.play(m, dur, time, 0.6, song.tuning_a4_hz);
+        }
+      }
+    }
+  }
+
+  // ---- Session: clips launched live, each looping on its own, landing on the next bar line ----
+  private session: { step: number; playing: Map<string, { launch: Launch; start: number }>; queued: Map<string, Launch | null> } | null = null;
+  private sessionFns = new Set<(s: SessionState) => void>();
+  onSession(fn: (s: SessionState) => void): () => void { this.sessionFns.add(fn); return () => { this.sessionFns.delete(fn); }; }
+  sessionState(): SessionState {
+    const x = this.session;
+    if (!x) return { running: false, step: -1, playing: {}, queued: {} };
+    return {
+      running: true, step: x.step,
+      playing: Object.fromEntries([...x.playing].map(([id, p]) => [id, { key: p.launch.key, progress: loopProgress(p.launch, p.start, x.step) }])),
+      queued: Object.fromEntries([...x.queued].map(([id, l]) => [id, l ? l.key : null])),
+    };
+  }
+  private emitSession(): void { const st = this.sessionState(); this.sessionFns.forEach((fn) => fn(st)); }
+
+  /** Launch (or stop, with null) clips per track. They land on the next bar line; the first launch starts at once. */
+  async sessionLaunch(launches: Record<string, Launch | null>): Promise<boolean> {
+    if (!this.session) {
+      const ok = await this.start();
+      if (!ok || !this.song) return false;
+      this.stop();
+      this.session = { step: 0, playing: new Map(), queued: new Map(Object.entries(launches)) };
+      const transport = Tone.getTransport();
+      this.repeatId = transport.scheduleRepeat((time) => this.sessionTick(time), '16n', 0);
+      transport.position = 0;
+      this.firstStepTime = null;
+      transport.start('+0.05');
+      this.stepListeners.forEach((fn) => fn(-1));
+      this.emitSession();
+      return true;
+    }
+    for (const [id, l] of Object.entries(launches)) this.session.queued.set(id, l);
+    this.emitSession();
+    return true;
+  }
+
+  /** Stop the whole session. */
+  sessionStop(): void { if (this.session) this.stop(); }
+
+  private sessionTick(time: number): void {
+    const x = this.session;
+    const song = this.song;
+    if (!x || !song) return;
+    if (this.firstStepTime === null) this.firstStepTime = time;
+    const step = x.step;
+    if (step % BAR_STEPS === 0 && x.queued.size) {
+      for (const [id, l] of x.queued) { if (l) x.playing.set(id, { launch: l, start: step }); else x.playing.delete(id); }
+      x.queued.clear();
+    }
+    if (this.metronome && step % 4 === 0) this.click(time, step % 16 === 0);
+    if (step % 4 === 0) {
+      const beat = 60 / song.tempo_bpm;
+      for (const ch of this.channels.values()) ch.pedals.forEach(({ pedal }) => pedal?.onBeat?.(time, beat));
+    }
+    for (const t of song.tracks) {
+      const p = x.playing.get(t.id);
+      const ch = this.channels.get(t.id);
+      if (!p || !ch) continue;
+      try {
+        const src = sourceOf(t, p.launch);
+        if (!src) continue;
+        const at = sourceStep(p.launch, p.start, step);
+        if (t.automation && p.launch.kind === 'range') this.applyAuto(ch, t, at * STEP_TICKS, time);
+        this.playContent(song, ch, src.kind, src.content, at, time);
+      } catch (e) { this.problem(t.name, e); }
+    }
+    x.step = step + 1;
+    Tone.getDraw().schedule(() => this.emitSession(), time);
+  }
+
   private playStep(song: Song, step: number, time: number): void {
     const stepStart = step * STEP_TICKS;
     if (step <= this.lastAudioStep) this.stopAudio(); // went back to the start of the loop
@@ -907,7 +1060,6 @@ export class StudioEngine {
       const beat = 60 / song.tempo_bpm;
       for (const ch of this.channels.values()) ch.pedals.forEach(({ pedal }) => pedal?.onBeat?.(time, beat));
     }
-    const key = { tonic: song.key_tonic, mode: song.key_mode };
     for (const t of song.tracks) {
       try {
         const ch = this.channels.get(t.id);
@@ -915,29 +1067,7 @@ export class StudioEngine {
         if (ch && t.kind === 'audio') { this.playAudio(song, t, ch, stepStart, time); continue; }
         const clip = t.clips[0];
         if (!ch || !clip) continue;
-        if (clip.kind === 'pattern' && ch.voice.kind === 'drums') {
-          const p = clip.content as PatternContent;
-          for (const row of p.rows) {
-            const hit = row.hits.find((h) => h.step === step);
-            const name = hit && rowVoice(ch.instrumentKey, row.sound.key);
-            if (hit && name) ch.voice.hit(name, time, hit.vel);
-          }
-        } else if (clip.kind === 'notes' && ch.voice.kind === 'melodic') {
-          for (const n of (clip.content as NotesContent).notes) {
-            if (n.tick >= stepStart && n.tick < stepStart + STEP_TICKS) {
-              const offset = this.secondsFor(n.tick - stepStart, song);
-              ch.voice.play(n.midi, this.secondsFor(n.dur, song) * 0.95, time + offset, n.vel, song.tuning_a4_hz);
-            }
-          }
-        } else if (clip.kind === 'chords' && ch.voice.kind === 'melodic') {
-          const triads = diatonicTriads(key);
-          for (const c of (clip.content as ChordsContent).chords) {
-            if (c.tick >= stepStart && c.tick < stepStart + STEP_TICKS && triads[c.degree]) {
-              const dur = this.secondsFor(c.dur, song) * 0.98;
-              for (const m of chordMidi(triads[c.degree], 52)) ch.voice.play(m, dur, time, 0.6, song.tuning_a4_hz);
-            }
-          }
-        }
+        this.playContent(song, ch, clip.kind, clip.content, step, time);
       } catch (e) { this.problem(t.name, e); }
     }
   }

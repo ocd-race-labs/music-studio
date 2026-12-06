@@ -5,7 +5,7 @@ import { t } from './i18n';
 import { instIcon, trackIcon } from './instIcon';
 import type { Track } from '../domain/types';
 
-type IconName = 'home' | 'play' | 'stop' | 'undo' | 'redo' | 'gear' | 'menu' | 'plus' | 'close' | 'upload' | 'download' | 'check' | 'mic' | 'flask' | 'arrow' | 'reset' | 'expand' | 'shrink' | 'sun' | 'moon' | 'headphones' | 'star' | 'starFill' | 'trash' | 'warning' | 'sliders' | 'back' | 'classroom' | 'chat' | 'speaker' | 'music' | 'crate' | 'disc' | 'bulb' | 'chevronDown' | 'chevronRight' | 'panel' | 'amp' | 'list' | 'swap' | 'repeat' | 'once' | 'copy' | 'edit' | 'search' | 'store' | 'metronome'
+type IconName = 'home' | 'play' | 'stop' | 'undo' | 'redo' | 'gear' | 'menu' | 'plus' | 'close' | 'upload' | 'download' | 'check' | 'mic' | 'flask' | 'arrow' | 'reset' | 'expand' | 'shrink' | 'sun' | 'moon' | 'headphones' | 'star' | 'starFill' | 'trash' | 'warning' | 'sliders' | 'back' | 'classroom' | 'chat' | 'speaker' | 'music' | 'crate' | 'disc' | 'bulb' | 'chevronDown' | 'chevronRight' | 'panel' | 'amp' | 'list' | 'swap' | 'repeat' | 'once' | 'copy' | 'edit' | 'search' | 'store' | 'metronome' | 'grid'
   | 'drums' | 'drumpad' | 'conga' | 'timpani' | 'guitar' | 'acoustic' | 'bass' | 'piano' | 'organ' | 'synth' | 'lead' | 'pad' | 'sub' | 'violin' | 'trumpet' | 'sax' | 'flute' | 'choir' | 'bells' | 'knob' | 'pedal' | 'cab' | 'tape' | 'space' | 'eq';
 export type { IconName };
 
@@ -60,6 +60,8 @@ const PATHS: Record<IconName, ReactNode> = {
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
   // A metronome: the pyramid and its arm.
   metronome: <><path d="M8 21h8l-2.5-17h-3z" /><path d="M12 15l5-8" /><path d="M7 17h10" /></>,
+  // A clip grid: the Session view.
+  grid: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>,
   store: <><path d="M4 10v10h16V10" /><path d="M3 10l2-6h14l2 6" /><path d="M3 10c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3" /><path d="M10 20v-5h4v5" /></>,
   // Instruments and the stages of a sound's chain: simple outlines on the same grid and stroke as the rest.
   drums: <><ellipse cx="12" cy="12.5" rx="7.5" ry="2.6"/><path d="M4.5 12.5v5.5c0 1.5 3.4 2.6 7.5 2.6s7.5-1.1 7.5-2.6v-5.5"/><path d="M8.5 15v5.4M15.5 15v5.4"/><path d="M6.5 2.5l9 7.5M17.5 2.5l-9 7.5"/></>,
