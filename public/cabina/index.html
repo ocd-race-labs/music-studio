@@ -123,6 +123,54 @@ main{display:grid;gap:10px;padding:10px;grid-template-columns:minmax(0,1fr) auto
 .sl.v .cap{left:2px;right:2px;height:24px}.sl.v .cap::after{left:3px;right:3px;top:11px;height:2px}
 .sl.h .cap{top:3px;bottom:3px;width:22px}.sl.h .cap::after{top:3px;bottom:3px;left:10px;width:2px}
 .sl.v{cursor:ns-resize}.sl.h{cursor:ew-resize}
+/* Compact effects: one line per effect (name, mix knob, length) so the whole booth fits the screen */
+.fxu{padding:4px 6px;gap:6px;border-radius:9px}
+.fxu .fxb{min-height:34px;min-width:58px;font-size:13px;padding:0 6px}
+.fxu .kw span,.fxu .bl{display:none}
+.fxu .knob{--s:30px}
+.fxu .bs .mini{min-width:24px;min-height:28px;padding:0 4px}
+.fxu .bv{min-width:26px;font-size:13px}
+/* Short screens: everything shrinks a little so decks, mixer and transport stay in view without scrolling */
+@media(min-width:1061px) and (max-height:940px){
+  main{gap:8px;padding:8px}
+  .deck{padding:8px;gap:6px}
+  .wz{height:112px}.ov{height:32px}
+  .b{min-height:36px;font-size:13px}
+  .grd .b{min-height:34px}
+  .tr .b{min-height:46px;font-size:15px}
+  .jog{width:108px;height:108px}
+  .psl{min-height:120px}
+  .bpm b{font-size:22px}
+  .cl{gap:6px}
+  main .mixer{padding:8px;gap:8px}
+  main .ch{gap:5px;padding:6px 8px}
+  main .ch .knob{--s:34px}
+  main .fv{height:140px}main .mvu{height:120px}
+  main .mrow .b{min-height:32px}
+}
+@media(min-width:1061px) and (max-height:800px){
+  .wz{height:72px}.ov{height:24px}
+  .b{min-height:32px}
+  .grd .b{min-height:30px}
+  .tr .b{min-height:40px}
+  .jog{width:92px;height:92px}
+  .psl{min-height:96px}
+  main .ch{gap:3px}
+  main .ch .knob{--s:30px}
+  main .fv{height:116px}main .mvu{height:100px}
+  .dh .dl,.sw{min-width:30px;min-height:30px;width:30px;height:30px}
+}
+@media(min-width:1061px) and (max-height:730px){
+  main{gap:6px;padding:6px}
+  main .ch .knob{--s:26px}main .ch{padding:4px 6px}
+  main .fv{height:96px}main .mvu{height:84px}
+  main .mixer{gap:6px}main .xf{height:32px}
+  .wz{height:58px}.ov{height:22px}
+  .b{min-height:30px}.grd .b{min-height:28px}
+  .deck{gap:4px}.cl{gap:4px}.row{gap:4px}
+  .jog{width:84px;height:84px}
+  .tr .b{min-height:36px}
+}
 body.learn [data-midi]{outline:1px dashed #ffffff55;outline-offset:2px}
 body.learn [data-midi].mapped{outline:1px solid var(--gr)}
 body.learn .lt{outline:2px solid var(--y)!important}
