@@ -1316,6 +1316,28 @@ a.btn { text-decoration: none; color: var(--ink); }
 .pat-chip.on button { color: #15171C; }
 .pat-chip button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .pat-chip .pat-x { padding: 0 10px 0 4px; font-size: 12px; }
+.smp { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); margin-bottom: 8px; }
+.smp-top { gap: 10px; align-items: baseline; }
+.smp-load, .smp-chop, .smp-edit { gap: 6px; align-items: center; }
+.smp-rec { position: relative; overflow: hidden; }
+.smp-rec .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #E5484D; display: inline-block; }
+.smp-rec.on { border-color: #E5484D; color: #E5484D; }
+.smp-level { position: absolute; left: 0; bottom: 0; height: 3px; background: #E5484D; }
+.smp-sources { display: flex; flex-wrap: wrap; gap: 4px; }
+.smp-wave { position: relative; height: 96px; border-radius: 10px; background: var(--raised); overflow: hidden; touch-action: none; color: var(--ink-2); }
+.smp-wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.smp-region { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--pc) 22%, transparent); border-left: 2px solid var(--pc); pointer-events: none; }
+.smp-region.sel { background: color-mix(in srgb, var(--pc) 42%, transparent); }
+.smp-region b { position: absolute; top: 2px; left: 4px; font-size: 11px; color: var(--ink); }
+.smp-edge { position: absolute; top: 0; bottom: 0; width: 24px; margin-left: -12px; cursor: ew-resize; z-index: 2; }
+.smp-edge::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--ink); }
+.smp-pads { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.smp-pad { min-height: 52px; border-radius: 10px; border: 1.5px solid var(--pc); background: color-mix(in srgb, var(--pc) 25%, transparent); color: var(--ink); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; touch-action: manipulation; padding: 0 6px; min-width: 0; }
+.smp-pad:active, .smp-pad.sel { background: color-mix(in srgb, var(--pc) 70%, transparent); color: #15171C; }
+.smp-name { width: 120px; min-height: 36px; }
+.smp-nudge { display: inline-flex; align-items: center; gap: 4px; }
+.smp-gain { gap: 6px; align-items: center; }
+@media (max-width: 820px) { .smp-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .ses-wrap { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); flex: none; }
 .ses-rec .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #E5484D; display: inline-block; }
 .ses-rec.on { border-color: #E5484D; color: #E5484D; }

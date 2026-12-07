@@ -34,9 +34,12 @@ import SessionView from './SessionView';
 import AudioTakes from './AudioTakes';
 import type { VoiceRec } from './AudioTakes';
 import * as AU from '../domain/audio';
+import * as SM from '../domain/sampler';
+import SamplerPanel from './SamplerPanel';
+import type { SampleRec } from './SamplerPanel';
 import { startRecording } from '../engine/recorder';
 import type { ActiveRecording } from '../engine/recorder';
-import type { Recording } from '../domain/types';
+import type { Recording, Slice } from '../domain/types';
 import SongsRoom, { soundName } from './SongsRoom';
 import { OutMeter, Reconnect, Transport } from './Transport';
 import { t, tn } from './i18n';
@@ -321,7 +324,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
   const [recordings, setRecordings] = useState<Recording[]>([]);
   const [, setBufTick] = useState(0);
   useEffect(() => { store.listRecordings(profile.id).then(setRecordings).catch(() => undefined); }, [store, profile.id]);
-  const audioIds = song ? song.tracks.flatMap((x) => x.clips.filter((c) => c.kind === 'audio' && c.recording_id).map((c) => c.recording_id!)) : [];
+  const audioIds = song ? [...song.tracks.flatMap((x) => x.clips.filter((c) => c.kind === 'audio' && c.recording_id).map((c) => c.recording_id!)), ...SM.samplerRecordings(song)] : [];
   const audioKey = audioIds.join();
   useEffect(() => {
     let live = true;
@@ -433,6 +436,106 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       showToast(t('recImported', lang));
     } catch { showToast(t('recFailed', lang)); }
   };
+  /* ---------- the sampler: one of your recordings, cut into slices that play as pads and grid rows */
+  const [sampleRec, setSampleRec] = useState<SampleRec>(null);
+  const sampleRef = useRef<{ mic: ActiveRecording; trackId: string; timer: number } | null>(null);
+  const bufferOf = async (id: string): Promise<AudioBuffer | undefined> => {
+    if (!engine.hasRecording(id)) {
+      const blob = await store.getRecordingAudio(id).catch(() => undefined);
+      if (blob) await engine.addRecording(id, blob);
+    }
+    return engine.recordingBuffer(id);
+  };
+  const chopsFor = (buf: AudioBuffer, how: 'hits' | 4 | 8 | 16): Slice[] => {
+    const ms = buf.duration * 1000;
+    if (how !== 'hits') return SM.chopEven(ms, how);
+    const on = SM.detectOnsets(buf.getChannelData(0), buf.sampleRate);
+    if (on.length < 2) { showToast(t('smpNoHits', lang)); return SM.chopEven(ms, 8); }
+    return SM.chopAtOnsets(on, ms);
+  };
+  const loadSample = async (trackId: string, r: Recording) => {
+    const ok = await engine.start();
+    if (!ok) { showToast(t('soundBlocked', lang)); return; }
+    const buf = await bufferOf(r.id);
+    if (!buf) { showToast(t('recFailed', lang)); return; }
+    const slices = chopsFor(buf, 'hits');
+    apply((x) => SM.loadSource(x, trackId, r.id, buf.duration * 1000, slices, by));
+    setBufTick((n) => n + 1);
+    showToast(t('smpLoaded', lang, { n: slices.length }));
+  };
+  const saveSample = async (trackId: string, blob: Blob, durationMs: number, sampleRate: number, source: Recording['source']) => {
+    if (!song) return;
+    const r: Recording = {
+      id: crypto.randomUUID(), profile_id: profile.id, song_id: song.id, storage_path: `samples/${trackId}/${Date.now()}`,
+      mime_type: blob.type || 'audio/wav', sample_rate: sampleRate, channels: 1, duration_ms: durationMs, bytes: blob.size, source, origin: 'person',
+      created_at: new Date().toISOString(),
+    };
+    await store.saveRecording(r, blob);
+    await engine.addRecording(r.id, blob);
+    setRecordings((list) => [r, ...list]);
+    await loadSample(trackId, r);
+  };
+  const recordSample = async (trackId: string) => {
+    if (sampleRef.current) return;
+    if (engine.playing) { engine.stop(); setPlaying(false); }
+    const ok = await engine.start();
+    if (!ok) { showToast(t('soundBlocked', lang)); return; }
+    let mic: ActiveRecording;
+    try { mic = await startRecording(false); } catch { showToast(t('micBlocked', lang)); return; }
+    const began = performance.now();
+    const v = { mic, trackId, timer: 0 };
+    sampleRef.current = v;
+    const tick = () => {
+      if (sampleRef.current !== v) return;
+      const seconds = (performance.now() - began) / 1000;
+      setSampleRec({ phase: 'rec', seconds, level: mic.level() });
+      // A sample is short: it stops by itself after 30 seconds.
+      if (seconds >= 30) { void stopSample(); return; }
+      v.timer = window.setTimeout(tick, 100);
+    };
+    tick();
+  };
+  const stopSample = async () => {
+    const v = sampleRef.current;
+    if (!v) return;
+    sampleRef.current = null;
+    window.clearTimeout(v.timer);
+    setSampleRec({ phase: 'saving' });
+    try {
+      const take = await v.mic.stop();
+      if (take.durationMs < 150) showToast(t('recTooShort', lang));
+      else await saveSample(v.trackId, take.wav, take.durationMs, take.sampleRate, 'mic');
+    } catch { showToast(t('recFailed', lang)); }
+    setSampleRec(null);
+  };
+  const importSample = async (trackId: string) => {
+    const f = await pickFile('audio/*');
+    if (!f) return;
+    try {
+      const ok = await engine.start();
+      if (!ok) { showToast(t('soundBlocked', lang)); return; }
+      const tmp = crypto.randomUUID();
+      if (!(await engine.addRecording(tmp, f))) { showToast(t('recFailed', lang)); return; }
+      const buf = engine.recordingBuffer(tmp)!;
+      await saveSample(trackId, f, Math.round(buf.duration * 1000), buf.sampleRate, 'import');
+    } catch { showToast(t('recFailed', lang)); }
+  };
+  const chopSample = async (trackId: string, how: 'hits' | 4 | 8 | 16) => {
+    const tr = songRef.current?.tracks.find((x) => x.id === trackId);
+    const id = tr?.sampler?.recording_id;
+    const buf = id ? await bufferOf(id) : undefined;
+    if (!buf) return;
+    const slices = chopsFor(buf, how);
+    apply((x) => SM.setSlices(x, trackId, slices, by));
+  };
+  const addSampler = () => {
+    const cur = songRef.current;
+    if (!cur) return;
+    const r = SM.addSamplerTrack(cur, t('smpTrack', lang), by);
+    apply(() => r.song);
+    setSelected(r.trackId);
+  };
+
   // The producer works at the desk or on the arrangement; remembered on this device.
   type ProdView = 'desk' | 'arrange' | 'session';
   const [prodView, setProdView] = useState<ProdView>(() => { try { const v = localStorage.getItem('music-studio.prodView'); return v === 'arrange' || v === 'session' ? v : 'desk'; } catch { return 'desk'; } });
@@ -859,7 +962,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
   );
 
   // Hidden only while something else is written; the track in front of you always shows.
-  const written = new Set(song.tracks.filter((x) => (x.kind === 'audio' ? x.clips.length > 0 : C.hasWritten(song, x.id))).map((x) => x.id));
+  const written = new Set(song.tracks.filter((x) => (x.kind === 'audio' ? x.clips.length > 0 : SM.isSampler(x) || C.hasWritten(song, x.id))).map((x) => x.id));
   const unused = written.size ? song.tracks.filter((x) => !written.has(x.id) && x.id !== track.id).length : 0;
   const shownTracks = hideEmpty && unused ? song.tracks.filter((x) => written.has(x.id) || x.id === track.id) : song.tracks;
   const emptyToggle = unused > 0 && (
@@ -898,7 +1001,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
               <span className="small muted ellipsis">{soundName(tr.instrument, tr.sound, lang)}</span>
             </span>
           </button>
-          {tr.instrument && (
+          {tr.instrument && !SM.isSampler(tr) && (
             <button type="button" className={`mini star${isStarred(tr.instrument.key, roleOf(tr)) ? ' on' : ''}`}
               aria-pressed={isStarred(tr.instrument.key, roleOf(tr))}
               onClick={() => toggleStar(tr.instrument!.key, roleOf(tr))}
@@ -912,6 +1015,9 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       ))}
       <button type="button" className="btn small-btn ghost add-audio" onClick={() => { const cur = songRef.current; if (!cur) return; const r = AU.addAudioTrack(cur, t('voiceTrack', lang), by); apply(() => r.song); setSelected(r.trackId); }}>
         <Icon name="mic" size={16} /> {t('addAudioTrack', lang)}
+      </button>
+      <button type="button" className="btn small-btn ghost add-audio" onClick={addSampler}>
+        <Icon name="grid" size={16} /> {t('addSampler', lang)}
       </button>
     </nav>
   );
@@ -1019,6 +1125,16 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
               onGain={(c, g) => apply((x) => AU.setTakeGain(x, track.id, c.id, g, by), `tgain:${c.id}`)}
               onRemove={(c) => apply((x) => AU.removeTake(x, track.id, c.id, by))}
               onPutBack={(r) => apply((x) => AU.addTake(x, track.id, r.id, r.duration_ms, Math.min(cursorBar, bars - 1) * BAR_TICKS, 0, by))} />
+          )}
+          {SM.isSampler(track) && track.sampler && (
+            <SamplerPanel track={track} lang={lang} rec={sampleRec}
+              sources={recordings.filter((r) => r.song_id === song.id && r.id !== track.sampler!.recording_id && (r.duration_ms ?? 0) > 0)}
+              buffer={track.sampler.recording_id ? engine.recordingBuffer(track.sampler.recording_id) : undefined}
+              onRecord={() => void recordSample(track.id)} onStopRecord={() => void stopSample()}
+              onImport={() => void importSample(track.id)} onUse={(r) => void loadSample(track.id, r)}
+              onChop={(how) => void chopSample(track.id, how)}
+              onSlices={(sl, group) => apply((x) => SM.setSlices(x, track.id, sl, by), group)}
+              onPad={onPreviewDrum} />
           )}
           {clipKind === 'pattern' && (
             <>

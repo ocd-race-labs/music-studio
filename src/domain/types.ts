@@ -237,9 +237,15 @@ export interface Track {
   patterns?: TrackPattern[];
   /** Drawn changes over the song (volume, filter, room, echo, pan). Absent: nothing moves on its own. */
   automation?: TrackAutomation;
+  /** The sampler: one of your recordings cut into slices, each a pad and a row of the beat grid. Only on sampler tracks. */
+  sampler?: TrackSampler;
   created_at: string;
   updated_at: string;
 }
+
+/** A slice of a recording: where it starts and ends (ms into the recording), its name and its level. */
+export interface Slice { id: string; name: string; start_ms: number; end_ms: number; gain: number }
+export interface TrackSampler { recording_id: string | null; duration_ms: number; slices: Slice[] }
 
 export type AutoParam = 'volume' | 'filter' | 'room' | 'echo' | 'pan';
 /** A point of an automation curve: where (in ticks) and what value (in the parameter's own range). */

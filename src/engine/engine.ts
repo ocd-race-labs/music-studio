@@ -5,12 +5,13 @@
 
 import * as Tone from 'tone';
 import { encodeWavStereo, soundSpan } from './wav';
-import { DRUM_VOICES, findByKey, findItem, FULL_KIT_VOICES, LATIN_VOICES, lowOf, ORCH_VOICES, resolveRow, rowsOf, rowVoice, STANDARD_ROWS } from '../packs/core';
+import { CHOPS_KEY, DRUM_VOICES, findByKey, findItem, FULL_KIT_VOICES, LATIN_VOICES, lowOf, ORCH_VOICES, resolveRow, rowsOf, rowVoice, STANDARD_ROWS } from '../packs/core';
 import { chordMidi, diatonicTriads } from '../theory';
 import type { AutoPoint, ChordsContent, Clip, FxChain, NotesContent, PatternContent, Song, Track } from '../domain/types';
 import { PPQ, STEP_TICKS } from '../domain/types';
 import { defaultFxParams, loopSteps } from '../domain/factory';
 import { filterCutoff, valueAt } from '../domain/automation';
+import { createChopVoice, isChopVoice } from './chops';
 import { BAR_STEPS, loopProgress, sourceOf, sourceStep } from '../domain/session';
 import type { Launch } from '../domain/session';
 
@@ -469,6 +470,7 @@ export class StudioEngine {
           ch = this.createChannel(t);
           this.channels.set(t.id, ch);
         }
+        if (isChopVoice(ch.voice)) { const rid = t.sampler?.recording_id ?? ''; ch.voice.setChops(() => this.buffers.get(rid), t.sampler?.slices ?? []); }
         this.applyMix(ch, t);
       } catch (e) { this.problem(t.name, e); }
     }
@@ -960,7 +962,7 @@ export class StudioEngine {
       const p = content as PatternContent;
       for (const row of p.rows) {
         const hit = row.hits.find((h) => h.step === step);
-        const name = hit && rowVoice(ch.instrumentKey, row.sound.key);
+        const name = hit && hitName(ch.instrumentKey, row.sound.key);
         if (hit && name) ch.voice.hit(name, time, hit.vel);
       }
     } else if (kind === 'notes' && ch.voice.kind === 'melodic') {
@@ -1113,7 +1115,7 @@ export class StudioEngine {
   async previewDrum(trackId: string, soundKey: string): Promise<void> {
     this.ensure();
     const ch = this.channels.get(trackId);
-    const name = ch && rowVoice(ch.instrumentKey, soundKey);
+    const name = ch && hitName(ch.instrumentKey, soundKey);
     if (ch?.voice.kind === 'drums' && name) ch.voice.hit(name, Tone.immediate(), 1);
   }
 
@@ -1133,7 +1135,7 @@ export class StudioEngine {
     if (ch?.voice.kind !== 'drums') return;
     const t0 = Tone.immediate() + 0.03;
     for (const h of items) {
-      const name = rowVoice(ch.instrumentKey, h.soundKey);
+      const name = hitName(ch.instrumentKey, h.soundKey);
       if (name) ch.voice.hit(name, t0 + h.at, h.vel);
     }
   }
@@ -1393,6 +1395,9 @@ function playedSong(song: Song): Song {
 }
 
 /** What decides a track's voice: its instrument, and whether a saved sound replaces the instrument's own gear. */
+/** The voice a drum row plays: the kit's own, or on the sampler the slice itself. */
+const hitName = (instrumentKey: string, soundKey: string): string | undefined =>
+  instrumentKey === CHOPS_KEY ? soundKey : rowVoice(instrumentKey, soundKey);
 const voiceKey = (t: Track): string => `${t.instrument?.key ?? ''}${t.sound ? '+sound' : ''}`;
 
 /** What decides the wiring of a track: its saved sound's chain, then its pedals. */
@@ -1446,6 +1451,7 @@ export function buildVoice(manifest: Record<string, unknown> | undefined, ownGea
   const m = (manifest ?? {}) as NonNullable<Manifest>;
   const spec = sampledSpec(manifest);
   if (spec) return createSampledKit(spec);
+  if (m.type === 'chops') return createChopVoice();
   if (m.type === 'drumkit') return createDrumKit(m.kit ?? 'boomBap');
   const voice = m.type === 'sampler' && m.set && SAMPLERS[m.set]
     ? createSampler(SAMPLERS[m.set], { mono: m.mono, release: SAMPLERS[m.set].release ?? (m.mono ? 0.06 : 0.14) })

@@ -351,7 +351,11 @@ const GROUP_OF: Record<string, PedalGroup> = {
 export const pedalGroup = (key: string): PedalGroup => GROUP_OF[key] ?? 'color';
 export const pedalRank = (key: string): number => PEDAL_GROUPS.indexOf(pedalGroup(key));
 
-export const CATALOG: CatalogItem[] = [...DRUM_VOICES, ...ORCH_VOICES, ...LATIN_VOICES, ...FULL_KIT_VOICES, ...INSTRUMENTS, ...KITS, ...EFFECTS];
+/** The sampler: plays slices of the person's own recordings; its rows are the slices, so it has no fixed rows. */
+export const CHOPS_KEY = 'instrument.chops';
+export const CHOPS = item('instrument', CHOPS_KEY, 'Sampler', 'Sampler', { type: 'chops' });
+
+export const CATALOG: CatalogItem[] = [CHOPS, ...DRUM_VOICES, ...ORCH_VOICES, ...LATIN_VOICES, ...FULL_KIT_VOICES, ...INSTRUMENTS, ...KITS, ...EFFECTS];
 
 export const ref = (key: string): CatalogRef => {
   const found = CATALOG.find((c) => c.key === key);
@@ -446,6 +450,7 @@ export const roleOfInstrument = (instrumentKey: string): Role => {
 
 /** Instruments a track can switch to without losing its notes: drum kits with the same rows, or any melodic instrument. */
 export const swapsFor = (instrumentKey: string): CatalogItem[] => {
+  if (instrumentKey === CHOPS_KEY) return [];
   if (isDrumKit(instrumentKey)) {
     const rows = rowsOf(instrumentKey).join();
     return INSTRUMENTS.filter((i) => i.manifest.type === 'drumkit' && (i.manifest.rows as string[]).join() === rows);

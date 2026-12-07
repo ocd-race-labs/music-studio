@@ -286,7 +286,7 @@ export function switchKit(song: Song, kitKey: string, slots: KitSlot[], lang: La
   for (const slot of slots) {
     const n = (counts[slot.role] = (counts[slot.role] ?? 0) + 1);
     const name = roleName(slot.role, lang, n);
-    const match = song.tracks.find((t) => !used.has(t.id) && roleOf(t) === slot.role && !!t.instrument && isDrumKit(t.instrument.key) === isDrumKit(slot.instrument));
+    const match = song.tracks.find((t) => !used.has(t.id) && !t.sampler && roleOf(t) === slot.role && !!t.instrument && isDrumKit(t.instrument.key) === isDrumKit(slot.instrument));
     if (match) {
       used.add(match.id);
       const moved = retarget(match, slot.instrument, slot.role, isAutoName(match.name) ? name : match.name);
@@ -296,7 +296,7 @@ export function switchKit(song: Song, kitKey: string, slots: KitSlot[], lang: La
     }
   }
   for (const t of song.tracks) {
-    if (used.has(t.id) || !hasContent(t)) continue;
+    if (used.has(t.id) || (!hasContent(t) && !t.sampler?.recording_id)) continue;
     const role = roleOf(t);
     const n = (counts[role] = (counts[role] ?? 0) + 1);
     tracks.push({ ...t, role, name: isAutoName(t.name) ? roleName(role, lang, n) : t.name });

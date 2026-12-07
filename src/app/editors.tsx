@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { title as catalogTitle } from '../packs/core';
 import { chordMidi, chordSymbol, diatonicTriads, noteNameDisplay, parseSpelling, spellingPc, spellInKey, tierOf } from '../theory';
@@ -72,8 +72,9 @@ export interface GridFrame {
 
 const DRUM_H = 38;
 
-const DrumCells = memo(function DrumCells({ pattern, view, from, to, cell, lang, onToggle }: {
+const DrumCells = memo(function DrumCells({ pattern, view, from, to, cell, lang, rowTitle, onToggle }: {
   pattern: PatternContent;
+  rowTitle: (r: PatternContent['rows'][number]) => string;
   view: View;
   from: number;
   to: number;
@@ -94,7 +95,7 @@ const DrumCells = memo(function DrumCells({ pattern, view, from, to, cell, lang,
               key={`${r}-${s}`}
               type="button"
               className={`cell${hit ? ' on' : ''}${Math.floor(s / 4) % 2 === 0 ? ' beat' : ''}${s % 16 === 0 && s > 0 ? ' barline' : ''}`}
-              aria-label={t('stepN', lang, { row: catalogTitle(row.sound, lang), n: s + 1 }) + (hit ? t('stepOn', lang) : '')}
+              aria-label={t('stepN', lang, { row: rowTitle(row), n: s + 1 }) + (hit ? t('stepOn', lang) : '')}
               aria-pressed={hit}
               onClick={() => onToggle(r, s)}
             />
@@ -117,6 +118,10 @@ export function DrumGrid({ track, step, zoom, width, lang, frame, onToggle, onPr
 }) {
   const pattern = track.clips[0].content as PatternContent;
   const { view } = frame;
+  // On the sampler a row is a slice of your recording, named on its pad.
+  const slices = track.sampler?.slices;
+  const rowTitle = useCallback((row: PatternContent['rows'][number]) =>
+    (slices ? slices.find((x) => `slice.${x.id}` === row.sound.key)?.name ?? '' : catalogTitle(row.sound, lang)), [slices, lang]);
   const cell = cellWidth(zoom, view.length, width, DRUM_LABEL);
   const pitch = cell + GAP;
   const scroller = useRef<HTMLDivElement>(null);
@@ -135,11 +140,11 @@ export function DrumGrid({ track, step, zoom, width, lang, frame, onToggle, onPr
           <span className="rlabel">{t('bar', lang)}</span>
           {pattern.rows.map((row) => (
             <button key={row.sound.key} type="button" className="rowlabel" onPointerDown={() => onPreview(row.sound.key)}>
-              {catalogTitle(row.sound, lang)}
+              {rowTitle(row)}
             </button>
           ))}
         </div>
-        <DrumCells pattern={pattern} view={view} from={win.from} to={win.to} cell={cell} lang={lang} onToggle={onToggle} />
+        <DrumCells pattern={pattern} view={view} from={win.from} to={win.to} cell={cell} lang={lang} rowTitle={rowTitle} onToggle={onToggle} />
         <Playhead local={step >= view.start && step < view.start + view.length ? step - view.start : -1} offset={DRUM_LABEL} pitch={pitch} cell={cell} top={RULER_H + GAP} height={rowsH - GAP} />
       </div>
     </div>
@@ -485,7 +490,7 @@ export function Pads({ track, lang, onHit }: { track: Track; lang: Lang; onHit: 
           onPointerDown={(e) => { e.preventDefault(); onHit(i, r.sound.key); }}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onHit(i, r.sound.key); }}
         >
-          {catalogTitle(r.sound, lang)}
+          {track.sampler ? track.sampler.slices.find((x) => `slice.${x.id}` === r.sound.key)?.name ?? '' : catalogTitle(r.sound, lang)}
         </button>
       ))}
     </div>

@@ -53,7 +53,7 @@ export const PROGRESSIONS: { id: string; degrees: number[]; minor?: boolean }[] 
 
 const KIT_STYLE: Record<string, string> = { 'kit.rock': 'rock-modern', 'kit.electronic': 'el-house', 'kit.hiphop': 'hh-boombap' };
 const drumsOf = (group: string) => ENTRIES.find((e) => e.group === group && e.family === 'drums');
-const firstOf = (song: Song, kind: Clip['kind'], role?: string) => song.tracks.find((t) => t.clips[0]?.kind === kind && (!role || roleOf(t) === role));
+const firstOf = (song: Song, kind: Clip['kind'], role?: string) => song.tracks.find((t) => !t.sampler && t.clips[0]?.kind === kind && (!role || roleOf(t) === role));
 const chordsTrackOf = (song: Song) => firstOf(song, 'chords');
 const drumsTrackOf = (song: Song) => song.tracks.find((t) => t.clips[0]?.kind === 'pattern' && roleOf(t) === 'drums') ?? firstOf(song, 'pattern');
 const bassTrackOf = (song: Song) => song.tracks.find((t) => t.clips[0]?.kind === 'notes' && roleOf(t) === 'bass');
