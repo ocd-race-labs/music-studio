@@ -7,7 +7,7 @@ import * as Tone from 'tone';
 import { encodeWavStereo, soundSpan } from './wav';
 import { CHOPS_KEY, DRUM_VOICES, findByKey, findItem, FULL_KIT_VOICES, LATIN_VOICES, lowOf, ORCH_VOICES, resolveRow, rowsOf, rowVoice, STANDARD_ROWS } from '../packs/core';
 import { chordMidi, diatonicTriads } from '../theory';
-import type { AutoPoint, ChordsContent, Clip, FxChain, NotesContent, PatternContent, Song, Track } from '../domain/types';
+import type { AudioContent, AutoPoint, ChordsContent, Clip, FxChain, NotesContent, PatternContent, Song, Track } from '../domain/types';
 import { PPQ, STEP_TICKS } from '../domain/types';
 import { defaultFxParams, loopSteps } from '../domain/factory';
 import { filterCutoff, valueAt } from '../domain/automation';
@@ -190,6 +190,7 @@ export class StudioEngine {
       } catch { /* keep the existing context */ }
     }
     const resumed = Tone.start().catch(() => undefined);
+    this.loadKeyLock();
     kickWebKit();
     this.bindUnlock();
     if (!this.started) {
@@ -448,6 +449,9 @@ export class StudioEngine {
     try {
       const transport = Tone.getTransport();
       transport.bpm.value = song.tempo_bpm;
+      // A new tempo while takes play: they start again from here at the new speed.
+      if (this.lastTempo && this.lastTempo !== song.tempo_bpm && this.active.size) this.stopAudio();
+      this.lastTempo = song.tempo_bpm;
       transport.swing = song.swing;
       transport.swingSubdivision = '16n';
       this.applyMaster(song);
@@ -902,7 +906,23 @@ export class StudioEngine {
 
   /** Recordings by id, decoded once; takes play them from the song's timeline. */
   private buffers = new Map<string, AudioBuffer>();
-  private active = new Map<string, { src: AudioBufferSourceNode; gain: GainNode }>();
+  private active = new Map<string, { src: AudioBufferSourceNode; gain: GainNode; lock?: AudioNode }>();
+  /** The DJ booth's key lock (same-origin worklet): a warped take changes speed but keeps its pitch. */
+  private keyLock: 'loading' | 'ready' | 'none' | null = null;
+  private keyLockCtx: BaseAudioContext | null = null;
+  private loadKeyLock(): void {
+    const raw = Tone.getContext().rawContext as unknown as AudioContext;
+    if (this.keyLockCtx === raw && this.keyLock) return;
+    this.keyLockCtx = raw;
+    if (!raw.audioWorklet || typeof document === 'undefined') { this.keyLock = 'none'; return; }
+    this.keyLock = 'loading';
+    raw.audioWorklet.addModule(new URL('cabina/keylock.js', document.baseURI).href)
+      .then(() => { this.keyLock = 'ready'; })
+      .catch(() => { this.keyLock = 'none'; });
+  }
+  /** Whether warped takes keep their pitch here (false: they still follow the tempo, but their pitch moves with it). */
+  get keyLockReady(): boolean { return this.keyLock === 'ready'; }
+  private lastTempo = 0;
   private lastAudioStep = -1;
   /** When the first step of the last play sounded (audio-clock seconds): lines a recording up with the song. */
   firstStepTime: number | null = null;
@@ -927,7 +947,7 @@ export class StudioEngine {
   }
 
   private stopAudio(): void {
-    for (const { src, gain } of this.active.values()) { try { src.stop(); } catch { /* not started */ } gain.disconnect(); }
+    for (const { src, gain, lock } of this.active.values()) { try { src.stop(); } catch { /* not started */ } gain.disconnect(); lock?.disconnect(); }
     this.active.clear();
   }
 
@@ -937,21 +957,35 @@ export class StudioEngine {
       const buf = this.buffers.get(c.recording_id);
       const a = c.start_tick, b = a + c.length_ticks;
       if (!buf || stepStart + STEP_TICKS <= a || stepStart >= b) continue;
-      const content = c.content as { offset_ms: number; gain: number };
-      const into = stepStart > a ? this.secondsFor(stepStart - a, song) : 0;
+      const content = c.content as AudioContent;
+      // A warped take is counted in beats at its own tempo; it plays faster or slower to follow the song.
+      const w = content.warp?.bpm;
+      const rate = w ? song.tempo_bpm / w : 1;
+      const own = (ticks: number) => (w ? (ticks / PPQ) * (60 / w) : this.secondsFor(ticks, song));
+      const into = stepStart > a ? own(stepStart - a) : 0;
       const at = stepStart < a ? time + this.secondsFor(a - stepStart, song) : time;
       const off = content.offset_ms / 1000 + into;
       if (off >= buf.duration) continue;
       const raw = Tone.getContext().rawContext as unknown as AudioContext;
       const src = raw.createBufferSource();
       src.buffer = buf;
+      src.playbackRate.value = rate;
       const gain = raw.createGain();
       gain.gain.value = content.gain ?? 1;
-      src.connect(gain);
+      let lock: AudioNode | undefined;
+      if (Math.abs(rate - 1) > 0.002 && this.keyLock === 'ready') {
+        try {
+          const n = new AudioWorkletNode(raw, 'keylock', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { p: 1 / rate } });
+          n.port.postMessage(1 / rate);
+          lock = n;
+        } catch { lock = undefined; }
+      }
+      if (lock) { src.connect(lock); lock.connect(gain); } else src.connect(gain);
       Tone.connect(gain, ch.voice.output);
-      src.start(at, off, Math.max(0.01, this.secondsFor(b - Math.max(a, stepStart), song)));
-      this.active.set(c.id, { src, gain });
-      src.onended = () => { if (this.active.get(c.id)?.src === src) { this.active.delete(c.id); gain.disconnect(); } };
+      // The length is in the recording's own time (Web Audio counts it before the speed change).
+      src.start(at, off, Math.max(0.01, own(b - Math.max(a, stepStart))));
+      this.active.set(c.id, { src, gain, lock });
+      src.onended = () => { if (this.active.get(c.id)?.src === src) { this.active.delete(c.id); gain.disconnect(); lock?.disconnect(); } };
     }
   }
 

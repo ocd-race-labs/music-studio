@@ -12,6 +12,6 @@ class Shifter{
       w=(w+1)&M;ph+=inc;if(ph>=1)ph-=1;else if(ph<0)ph+=1}
     this.w=w;this.ph=ph}
 }
-class KL extends AudioWorkletProcessor{constructor(){super();this.s=new Shifter(sampleRate);this.port.onmessage=e=>{this.s.p=e.data}}
+class KL extends AudioWorkletProcessor{constructor(o){super();this.s=new Shifter(sampleRate);if(o&&o.processorOptions&&o.processorOptions.p)this.s.p=o.processorOptions.p;this.port.onmessage=e=>{this.s.p=e.data}}
   process(i,o){const a=i[0],b=o[0];if(!b||!b.length)return true;if(!a||!a.length){b.forEach(c=>c.fill(0));return true}this.s.process(a[0],a[1]||a[0],b[0],b[1],b[0].length);return true}}
 registerProcessor('keylock',KL);

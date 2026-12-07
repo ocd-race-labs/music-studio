@@ -35,11 +35,12 @@ import AudioTakes from './AudioTakes';
 import type { VoiceRec } from './AudioTakes';
 import * as AU from '../domain/audio';
 import * as SM from '../domain/sampler';
+import { detectTempo } from '../domain/tempo';
 import SamplerPanel from './SamplerPanel';
 import type { SampleRec } from './SamplerPanel';
 import { startRecording } from '../engine/recorder';
 import type { ActiveRecording } from '../engine/recorder';
-import type { Recording, Slice } from '../domain/types';
+import type { AudioContent, Clip, Recording, Slice } from '../domain/types';
 import SongsRoom, { soundName } from './SongsRoom';
 import { OutMeter, Reconnect, Transport } from './Transport';
 import { t, tn } from './i18n';
@@ -339,7 +340,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
   }, [audioKey, store]);
   const [voiceRec, setVoiceRec] = useState<VoiceRec>(null);
   const voiceRef = useRef<{ mic: ActiveRecording | null; trackId: string; fromStep: number; tRec: number; cancelled: boolean; timers: number[] } | null>(null);
-  const saveTake = async (trackId: string, blob: Blob, durationMs: number, sampleRate: number, source: Recording['source'], startTick: number, offsetMs: number) => {
+  const saveTake = async (trackId: string, blob: Blob, durationMs: number, sampleRate: number, source: Recording['source'], startTick: number, offsetMs: number, warpBpm: number | null = null) => {
     if (!song) return;
     const r: Recording = {
       id: crypto.randomUUID(), profile_id: profile.id, song_id: song.id, storage_path: `takes/${trackId}/${Date.now()}`,
@@ -349,7 +350,31 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
     await store.saveRecording(r, blob);
     await engine.addRecording(r.id, blob);
     setRecordings((list) => [r, ...list]);
-    apply((x) => AU.addTake(x, trackId, r.id, durationMs, startTick, offsetMs, by));
+    apply((x) => AU.addTake(x, trackId, r.id, durationMs, startTick, offsetMs, by, warpBpm));
+  };
+  /** Warp: a take follows the song's tempo, from the tempo it was played at. */
+  const takeLength = (c: Clip): number => {
+    const cont = c.content as AudioContent;
+    const fromBuffer = c.recording_id ? Math.round((engine.recordingBuffer(c.recording_id)?.duration ?? 0) * 1000) : 0;
+    return cont.dur_ms ?? (fromBuffer || (recordings.find((r) => r.id === c.recording_id)?.duration_ms ?? 0));
+  };
+  const warpTake = (trackId: string, c: Clip, bpm: number | null) => {
+    const ms = takeLength(c);
+    if (!ms) return;
+    apply((x) => AU.setWarp(x, trackId, c.id, bpm, ms, by), `warp:${c.id}`);
+  };
+  const detectWarp = (trackId: string, c: Clip) => {
+    const buf = c.recording_id ? engine.recordingBuffer(c.recording_id) : undefined;
+    const found = buf ? detectTempo(buf.getChannelData(0), buf.sampleRate) : null;
+    if (!found) {
+      // No steady beat (a voice, a pad): it follows from the song's tempo now; the number can be changed.
+      const bpm = (c.content as AudioContent).warp?.bpm ?? songRef.current?.tempo_bpm ?? 90;
+      warpTake(trackId, c, bpm);
+      showToast(t('warpNone', lang, { bpm }));
+      return;
+    }
+    warpTake(trackId, c, found.bpm);
+    showToast(t('warpFound', lang, { bpm: found.bpm }));
   };
   const audioTrackFor = (): string | null => {
     const cur = songRef.current;
@@ -378,7 +403,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       const latencyMs = ((raw.outputLatency ?? 0) + (raw.baseLatency ?? 0)) * 1000;
       const offsetMs = (played - v.tRec) * 1000 + latencyMs;
       if (take.durationMs <= offsetMs + 200) { setVoiceRec(null); showToast(t('recTooShort', lang)); return; }
-      await saveTake(v.trackId, take.wav, take.durationMs, take.sampleRate, 'mic', v.fromStep * STEP_TICKS, offsetMs);
+      await saveTake(v.trackId, take.wav, take.durationMs, take.sampleRate, 'mic', v.fromStep * STEP_TICKS, offsetMs, songRef.current?.tempo_bpm ?? null);
       showToast(take.peak < 0.02 ? t('recQuiet', lang) : t('recSaved', lang));
     } catch { showToast(t('recFailed', lang)); }
     setVoiceRec(null);
@@ -432,8 +457,10 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       const tmp = crypto.randomUUID();
       if (!(await engine.addRecording(tmp, f))) { showToast(t('recFailed', lang)); return; }
       const buf = engine.recordingBuffer(tmp)!;
-      await saveTake(trackId, f, Math.round(buf.duration * 1000), buf.sampleRate, 'import', Math.min(cursorBar, bars - 1) * BAR_TICKS, 0);
-      showToast(t('recImported', lang));
+      // A steady beat: the take follows the song's tempo, its first beat on the bar.
+      const found = detectTempo(buf.getChannelData(0), buf.sampleRate);
+      await saveTake(trackId, f, Math.round(buf.duration * 1000), buf.sampleRate, 'import', Math.min(cursorBar, bars - 1) * BAR_TICKS, found?.firstBeatMs ?? 0, found?.bpm ?? null);
+      showToast(found ? t('recImportedWarp', lang, { bpm: found.bpm }) : t('recImported', lang));
     } catch { showToast(t('recFailed', lang)); }
   };
   /* ---------- the sampler: one of your recordings, cut into slices that play as pads and grid rows */
@@ -1124,6 +1151,8 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
               onNudge={(c, ms) => apply((x) => AU.nudgeTake(x, track.id, c.id, ms, by), `nudge:${c.id}`)}
               onGain={(c, g) => apply((x) => AU.setTakeGain(x, track.id, c.id, g, by), `tgain:${c.id}`)}
               onRemove={(c) => apply((x) => AU.removeTake(x, track.id, c.id, by))}
+              keyLock={engine.keyLockReady}
+              onWarp={(c, bpm) => warpTake(track.id, c, bpm)} onDetect={(c) => detectWarp(track.id, c)}
               onPutBack={(r) => apply((x) => AU.addTake(x, track.id, r.id, r.duration_ms, Math.min(cursorBar, bars - 1) * BAR_TICKS, 0, by))} />
           )}
           {SM.isSampler(track) && track.sampler && (

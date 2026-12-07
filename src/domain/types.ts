@@ -95,6 +95,10 @@ export interface ChordsContent {
 export interface AudioContent {
   offset_ms: number;
   gain: number;
+  /** How long the recording is, in ms (to re-count the clip when warp changes). */
+  dur_ms?: number;
+  /** Warp: the tempo the take was played at; it then follows the song's tempo, keeping its pitch. */
+  warp?: { bpm: number };
 }
 
 export type ClipKind = 'notes' | 'pattern' | 'chords' | 'audio';

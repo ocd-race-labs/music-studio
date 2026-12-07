@@ -1316,6 +1316,8 @@ a.btn { text-decoration: none; color: var(--ink); }
 .pat-chip.on button { color: #15171C; }
 .pat-chip button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .pat-chip .pat-x { padding: 0 10px 0 4px; font-size: 12px; }
+.warp-bpm { width: 88px; min-height: 32px; }
+.take-warp { flex-wrap: wrap; }
 .smp { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); margin-bottom: 8px; }
 .smp-top { gap: 10px; align-items: baseline; }
 .smp-load, .smp-chop, .smp-edit { gap: 6px; align-items: center; }

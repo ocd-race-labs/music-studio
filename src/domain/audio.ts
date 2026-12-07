@@ -3,7 +3,7 @@
 // takes out the count-in and the device's delay. A new take over the same bars replaces the old one on the timeline;
 // the recording stays in the store and can be put back.
 
-import type { Clip, Song, Track } from './types';
+import type { AudioContent, Clip, Song, Track } from './types';
 import { BAR_TICKS, PPQ } from './types';
 import { newId, now, songLength } from './factory';
 import { MAX_BARS, setSongBars } from './arrange';
@@ -31,15 +31,15 @@ export const takes = (t: Track | undefined): Clip[] => (t?.clips ?? []).filter((
  * Put a recording on an audio track at `startTick`. Takes it overlaps are taken off the timeline (their recordings
  * stay in the store). `offsetMs` is where in the recording the song's start falls.
  */
-export function addTake(song: Song, trackId: string, recordingId: string, durationMs: number, startTick: number, offsetMs: number, by: string | null): Song {
+export function addTake(song: Song, trackId: string, recordingId: string, durationMs: number, startTick: number, offsetMs: number, by: string | null, warpBpm: number | null = null): Song {
   const t = song.tracks.find((x) => x.id === trackId);
   if (!t || t.kind !== 'audio') return song;
-  const len = Math.max(1, msToTicks(Math.max(0, durationMs - offsetMs), song.tempo_bpm));
+  const len = Math.max(1, msToTicks(Math.max(0, durationMs - offsetMs), warpBpm ?? song.tempo_bpm));
   const at = now();
   const n = (t.clips.length ? Math.max(...t.clips.map((c) => Number(/\d+$/.exec(c.name ?? '')?.[0] ?? 0))) : 0) + 1;
   const clip: Clip = {
     id: newId(), name: `${n}`, kind: 'audio', start_tick: Math.max(0, startTick), length_ticks: len, loop: false,
-    content: { offset_ms: Math.max(0, Math.round(offsetMs)), gain: 1 }, content_schema_version: 1,
+    content: { offset_ms: Math.max(0, Math.round(offsetMs)), gain: 1, dur_ms: Math.round(durationMs), ...(warpBpm ? { warp: { bpm: warpBpm } } : {}) }, content_schema_version: 1,
     recording_id: recordingId, idea_id: null, origin: 'person', created_at: at, updated_at: at,
   };
   const a = clip.start_tick, b = a + len;
@@ -74,3 +74,32 @@ export function nudgeTake(song: Song, trackId: string, clipId: string, deltaMs: 
     return { ...c, content: { ...cont, offset_ms: Math.max(0, Math.round(cont.offset_ms + deltaMs)) } };
   }) })) }, by);
 }
+
+/** Warp limits: from half to double the take's own tempo, so the sound stays natural. */
+export const WARP_MIN = 40;
+export const WARP_MAX = 300;
+
+/**
+ * Warp a take: with a BPM (the tempo it was played at), it follows the song's tempo, its length counted in beats;
+ * the engine stretches it and keeps its pitch. With null it plays at its own speed again.
+ */
+export function setWarp(song: Song, trackId: string, clipId: string, bpm: number | null, durationMs: number, by: string | null): Song {
+  const t = song.tracks.find((x) => x.id === trackId);
+  const c = t?.clips.find((x) => x.id === clipId);
+  if (!t || !c || c.kind !== 'audio') return song;
+  const cont = c.content as AudioContent;
+  const b = bpm === null ? null : Math.min(WARP_MAX, Math.max(WARP_MIN, Math.round(bpm * 100) / 100));
+  const len = Math.max(1, msToTicks(Math.max(0, durationMs - cont.offset_ms), b ?? song.tempo_bpm));
+  const { warp: _old, ...rest } = cont;
+  const content: AudioContent = { ...rest, dur_ms: Math.round(durationMs), ...(b ? { warp: { bpm: b } } : {}) };
+  const end = c.start_tick + len;
+  if (end > songLength(song)) song = setSongBars(song, Math.min(MAX_BARS, Math.ceil(end / BAR_TICKS)), by);
+  const at = now();
+  return done(song, { tracks: song.tracks.map((x) => (x.id !== trackId ? x : { ...x, updated_at: at, clips: x.clips.map((k) => (k.id === clipId ? { ...k, content, length_ticks: len, updated_at: at } : k)) })) }, by);
+}
+
+/** How fast a warped take plays against its own speed (1 = as recorded). */
+export const warpRate = (song: Song, c: Clip): number => {
+  const w = (c.content as AudioContent).warp?.bpm;
+  return w ? song.tempo_bpm / w : 1;
+};

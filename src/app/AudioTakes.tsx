@@ -3,7 +3,7 @@
 // keep their recording and can be put back.
 
 import { useEffect, useRef } from 'react';
-import type { Clip, Lang, Recording, Song, Track } from '../domain/types';
+import type { AudioContent, Clip, Lang, Recording, Song, Track } from '../domain/types';
 import { BAR_TICKS } from '../domain/types';
 import { takes } from '../domain/audio';
 import { t } from './i18n';
@@ -38,7 +38,7 @@ function Wave({ buffer, offsetMs, color }: { buffer: AudioBuffer | undefined; of
   return <canvas ref={ref} className="take-wave" aria-hidden="true" />;
 }
 
-export default function AudioTakes({ song, track, lang, rec, cursorBar, old, bufferFor, onRecord, onStop, onImport, onMove, onNudge, onGain, onRemove, onPutBack }: {
+export default function AudioTakes({ song, track, lang, rec, cursorBar, old, bufferFor, keyLock, onRecord, onStop, onImport, onMove, onNudge, onGain, onRemove, onPutBack, onWarp, onDetect }: {
   song: Song;
   track: Track;
   lang: Lang;
@@ -55,6 +55,10 @@ export default function AudioTakes({ song, track, lang, rec, cursorBar, old, buf
   onGain: (clip: Clip, gain: number) => void;
   onRemove: (clip: Clip) => void;
   onPutBack: (r: Recording) => void;
+  /** Whether warped takes keep their pitch on this device. */
+  keyLock: boolean;
+  onWarp: (clip: Clip, bpm: number | null) => void;
+  onDetect: (clip: Clip) => void;
 }) {
   const list = takes(track);
   const secs = (c: Clip) => (c.length_ticks / 960) * (60 / song.tempo_bpm);
@@ -75,7 +79,8 @@ export default function AudioTakes({ song, track, lang, rec, cursorBar, old, buf
       <p className="small muted" style={{ margin: 0 }}>{t('recHint', lang)}</p>
       {list.length === 0 && !rec && <p className="takes-empty">{t('takesNone', lang)}</p>}
       {list.map((c) => {
-        const cont = c.content as { offset_ms: number; gain: number };
+        const cont = c.content as AudioContent;
+        const warp = cont.warp?.bpm;
         const bar = Math.round(c.start_tick / BAR_TICKS);
         return (
           <div key={c.id} className="take">
@@ -99,6 +104,25 @@ export default function AudioTakes({ song, track, lang, rec, cursorBar, old, buf
               <label className="small row" style={{ gap: 6 }}>{t('takeGain', lang)}
                 <input type="range" min={0} max={2} step={0.05} value={cont.gain} onChange={(e) => onGain(c, Number(e.target.value))} aria-label={t('takeGain', lang)} />
               </label>
+            </div>
+            <div className="take-tools take-warp">
+              <button type="button" className="btn small-btn" aria-pressed={!!warp} onClick={() => (warp ? onWarp(c, null) : onDetect(c))} title={t('warpHint', lang)}>
+                <Icon name="metronome" size={16} /> {t('warpFollow', lang)}
+              </button>
+              {warp ? (
+                <>
+                  <label className="small row" style={{ gap: 6 }}>{t('warpPlayedAt', lang)}
+                    <input className="field mono warp-bpm" type="number" min={40} max={300} step={0.01} defaultValue={warp} key={warp}
+                      onBlur={(e) => { const v = Number(e.target.value); if (v && v !== warp) onWarp(c, v); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} aria-label={t('warpPlayedAt', lang)} />
+                    BPM
+                  </label>
+                  <button type="button" className="btn small-btn" onClick={() => onWarp(c, warp / 2)} aria-label={t('warpHalf', lang)}>½</button>
+                  <button type="button" className="btn small-btn" onClick={() => onWarp(c, warp * 2)} aria-label={t('warpDouble', lang)}>×2</button>
+                  <button type="button" className="btn small-btn ghost" onClick={() => onDetect(c)}>{t('warpDetect', lang)}</button>
+                  <span className="small muted">{Math.abs(song.tempo_bpm / warp - 1) < 0.002 ? t('warpSame', lang) : t('warpRate', lang, { pct: Math.round((song.tempo_bpm / warp) * 100) })}{!keyLock && Math.abs(song.tempo_bpm / warp - 1) >= 0.002 ? ` · ${t('warpNoLock', lang)}` : ''}</span>
+                </>
+              ) : <span className="small muted">{t('warpOff', lang)}</span>}
             </div>
           </div>
         );
