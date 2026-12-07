@@ -18,7 +18,7 @@ export function soundName(instrument: Track['instrument'], sound: Track['sound']
   return entryOf(instrument.key)?.title[lang] ?? catalogTitle(instrument, lang);
 }
 
-export default function SongsRoom({ song, songs, versions, lang, onOpen, onRoom, onNew, onBeat, onWords, onImport, onExport, onSaveVersion, onRestore, wavBusy, onWav, onCabina }: {
+export default function SongsRoom({ song, songs, versions, lang, onOpen, onRoom, onNew, onBeat, onWords, onImport, onExport, onSaveVersion, onRestore, wavBusy, onWav, onCabina, onStems, onMidi }: {
   song: Song;
   songs: Song[];
   versions: SongVersion[];
@@ -35,6 +35,8 @@ export default function SongsRoom({ song, songs, versions, lang, onOpen, onRoom,
   /** Recording the WAV: how far (0 to 1); null when idle. */
   wavBusy: number | null;
   onWav: () => void;
+  onStems: () => void;
+  onMidi: () => void;
   onCabina: () => void;
 }) {
   const naming = namingFor(lang);
@@ -108,6 +110,10 @@ export default function SongsRoom({ song, songs, versions, lang, onOpen, onRoom,
             <button type="button" className="btn small-btn" onClick={onWav} disabled={wavBusy !== null}><Icon name="download" size={16} /> {t('exportWav', lang)}</button>
             <button type="button" className="btn small-btn primary" onClick={onCabina} disabled={wavBusy !== null}><Icon name="disc" size={16} /> {t('sendCabina', lang)}</button>
             <a className="btn small-btn ghost" href="cabina/">{t('openCabina', lang)} <Icon name="arrow" size={14} /></a>
+          </div>
+          <div className="row wrap" style={{ gap: 8 }}>
+            <button type="button" className="btn small-btn" onClick={onStems} disabled={wavBusy !== null} title={t('stemsHint', lang)}><Icon name="download" size={16} /> {t('exportStems', lang)}</button>
+            <button type="button" className="btn small-btn" onClick={onMidi} title={t('midiExportHint', lang)}><Icon name="download" size={16} /> {t('exportMidi', lang)}</button>
           </div>
           <p className="small muted" style={{ margin: 0 }} aria-live="polite">{wavBusy !== null ? t('wavRecording', lang, { n: Math.round(wavBusy * 100) }) : t('audioOutHint', lang)}</p>
         </div>

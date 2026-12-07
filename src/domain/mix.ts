@@ -3,8 +3,8 @@
 // nothing in the sound, so songs made before the desk sound as they did; only the final ceiling is now exact, which
 // takes back the half dB the old limiter added on its own.
 
-import type { ChannelStrip, ConsoleModel, MixSettings, Song, Track } from './types';
-import { now } from './factory';
+import type { MixGroup, ChannelStrip, ConsoleModel, MixSettings, Song, Track } from './types';
+import { newId, now } from './factory';
 
 export const STRIP_FLAT: ChannelStrip = {
   trim_db: 0, hpf_hz: 0,
@@ -199,3 +199,46 @@ export const echoSeconds = (time: MixSettings['echo_time'], bpm: number): number
   return time === '1/8' ? beat / 2 : time === '3/8' ? beat * 1.5 : time === '1/2' ? beat * 2 : beat;
 };
 export const ROOM_SECONDS: Record<MixSettings['room_kind'], number> = { room: 0.9, plate: 1.8, hall: 3.2 };
+
+/* ---------------------------------------------------------------- groups and sidechain */
+
+export const groupsOf = (song: Song): MixGroup[] => song.mix?.groups ?? [];
+export const groupOf = (song: Song, t: Track): MixGroup | undefined => (t.group ? groupsOf(song).find((g) => g.id === t.group) : undefined);
+
+/** What the channel fader really does: the track's level times its group's; a muted group silences its tracks. */
+export function effectiveLevel(song: Song, t: Track): { gain: number; muted: boolean } {
+  const g = groupOf(song, t);
+  return { gain: t.gain * (g ? g.gain : 1), muted: t.muted || !!g?.muted };
+}
+
+const GROUP_COLORS = ['#94A3B8', '#F59E0B', '#22C55E', '#E879F9', '#60A5FA', '#F87171'];
+
+/** A new group holding these tracks (taken out of any other group). */
+export function addGroup(song: Song, name: string, trackIds: string[], by: string | null): { song: Song; groupId: string } {
+  const groups = groupsOf(song);
+  const g: MixGroup = { id: newId(), name, color: GROUP_COLORS[groups.length % GROUP_COLORS.length], gain: 1, muted: false, folded: false };
+  const ids = new Set(trackIds);
+  const next = touch({ ...song, mix: { ...mixOf(song), groups: [...groups, g] }, tracks: song.tracks.map((t) => (ids.has(t.id) ? { ...t, group: g.id, updated_at: now() } : t)) }, by);
+  return { song: next, groupId: g.id };
+}
+
+export const setGroup = (song: Song, groupId: string, patch: Partial<Omit<MixGroup, 'id'>>, by: string | null): Song =>
+  touch({ ...song, mix: { ...mixOf(song), groups: groupsOf(song).map((g) => (g.id === groupId ? { ...g, ...patch, name: (patch.name ?? g.name).slice(0, 24) || g.name } : g)) } }, by);
+
+/** Put a track in a group, or take it out (null). */
+export const setTrackGroup = (song: Song, trackId: string, groupId: string | null, by: string | null): Song =>
+  touch({ ...song, tracks: song.tracks.map((t) => (t.id === trackId ? { ...t, group: groupId && groupsOf(song).some((g) => g.id === groupId) ? groupId : null, updated_at: now() } : t)) }, by);
+
+/** Remove a group; its tracks stay, outside any group, at their own levels. */
+export function removeGroup(song: Song, groupId: string, by: string | null): Song {
+  const mix = mixOf(song);
+  return touch({ ...song, mix: { ...mix, groups: groupsOf(song).filter((g) => g.id !== groupId) }, tracks: song.tracks.map((t) => (t.group === groupId ? { ...t, group: null, updated_at: now() } : t)) }, by);
+}
+
+/** The sidechain source of a track, if it still exists and is another track. */
+export function duckSource(song: Song, t: Track): { from: Track; amount: number } | null {
+  const s = stripOf(t);
+  if (!s.duck_from || !s.duck) return null;
+  const from = song.tracks.find((x) => x.id === s.duck_from && x.id !== t.id);
+  return from ? { from, amount: Math.min(1, Math.max(0, s.duck)) } : null;
+}

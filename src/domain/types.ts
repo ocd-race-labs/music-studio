@@ -190,7 +190,13 @@ export interface ChannelStrip {
   /** Post-fader sends to the shared returns, 0 to 1. */
   send_room: number;
   send_echo: number;
+  /** Sidechain: the track this one ducks under (a kick pumping the bass), and how deep, 0 to 1. */
+  duck_from?: string | null;
+  duck?: number;
 }
+
+/** A group of tracks on the desk: one fader and one mute for all of them, folded away when wanted. */
+export interface MixGroup { id: string; name: string; color: string; gain: number; muted: boolean; folded: boolean }
 
 /** The desk of a song: its character, the shared room and echo, and the master bus. */
 export interface MixSettings {
@@ -208,6 +214,8 @@ export interface MixSettings {
   echo_time: '1/8' | '1/4' | '3/8' | '1/2';
   echo_feedback: number;
   echo_level: number;
+  /** Groups of tracks (Drums, Voices); each track says which it is in. */
+  groups?: MixGroup[];
   schema_version: 1;
 }
 
@@ -243,6 +251,8 @@ export interface Track {
   automation?: TrackAutomation;
   /** The sampler: one of your recordings cut into slices, each a pad and a row of the beat grid. Only on sampler tracks. */
   sampler?: TrackSampler;
+  /** The desk group this track is in (MixSettings.groups). */
+  group?: string | null;
   created_at: string;
   updated_at: string;
 }

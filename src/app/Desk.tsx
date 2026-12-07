@@ -4,8 +4,8 @@
 
 import { useEffect, useRef } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
-import type { ChannelStrip, ConsoleModel, Lang, MixSettings, Song, Track } from '../domain/types';
-import { CONSOLES, consoleOf, GLUES, mixOf, snapFreq, snapGain, STRIP_FLAT, stripOf } from '../domain/mix';
+import type { ChannelStrip, ConsoleModel, Lang, MixGroup, MixSettings, Song, Track } from '../domain/types';
+import { CONSOLES, consoleOf, GLUES, groupsOf, mixOf, snapFreq, snapGain, STRIP_FLAT, stripOf } from '../domain/mix';
 import type { Band, ConsoleSpec } from '../domain/mix';
 import { engine } from '../engine/engine';
 import { t } from './i18n';
@@ -31,7 +31,7 @@ function FreqKnob({ c, band, value, label, lang, onChange }: { c: ConsoleSpec; b
   return <Knob value={value} min={spec.min} max={spec.max} def={snapFreq(spec, (STRIP_FLAT as unknown as Record<string, number>)[`${band}_hz`])} log steps={spec.steps} label={label} display={fmtHz(value)} onChange={(hz) => onChange(snapFreq(spec, hz))} />;
 }
 
-export default function Desk({ song, tracks, extra, selected, lang, view, showConsole, onSelect, onStrip, onGain, onPan, onMute, onSolo, onMix, onConsole, onView }: {
+export default function Desk({ song, tracks, extra, selected, lang, view, showConsole, onSelect, onStrip, onGain, onPan, onMute, onSolo, onMix, onConsole, onView, onGroup, onUngroup }: {
   song: Song;
   /** The tracks shown (unused ones may be tucked away). */
   tracks?: Track[];
@@ -51,6 +51,8 @@ export default function Desk({ song, tracks, extra, selected, lang, view, showCo
   onMix: (patch: Partial<MixSettings>) => void;
   onConsole: (model: ConsoleModel) => void;
   onView: (v: DeskView) => void;
+  onGroup?: (groupId: string, patch: Partial<Omit<MixGroup, 'id'>>) => void;
+  onUngroup?: (groupId: string) => void;
 }) {
   const mix = mixOf(song);
   const c = consoleOf(mix.console);
@@ -81,8 +83,11 @@ export default function Desk({ song, tracks, extra, selected, lang, view, showCo
     return () => cancelAnimationFrame(id);
   }, []);
 
+  const groups = groupsOf(song);
+  const groupOfTrack = (tr: Track) => (tr.group ? groups.find((g) => g.id === tr.group) : undefined);
   const strip = (tr: Track) => {
     const s = stripOf(tr);
+    const g = groupOfTrack(tr);
     const set = (patch: Partial<ChannelStrip>) => onStrip(tr.id, patch);
     const gain = (band: Band, label: string) => {
       if (c.bands[band].hidden) return null;
@@ -90,7 +95,7 @@ export default function Desk({ song, tracks, extra, selected, lang, view, showCo
       return <Knob size={KS} value={s[key]} min={-c.gain.max} max={c.gain.max} def={0} steps={c.gain.steps} label={label} display={fmtDb(s[key])} onChange={(v) => set({ [key]: snapGain(c, v) } as Partial<ChannelStrip>)} />;
     };
     return (
-      <div key={tr.id} className={`dstrip${tr.id === selected ? ' on' : ''}`} style={{ ['--trk' as string]: tr.color }}>
+      <div key={tr.id} className={`dstrip${tr.id === selected ? ' on' : ''}${g ? ' grouped' : ''}`} style={{ ['--trk' as string]: tr.color, ['--grp' as string]: g?.color ?? 'transparent' }}>
         <button type="button" className="dstrip-name" onClick={() => onSelect(tr.id)} aria-current={tr.id === selected}>
           <TrackBadge track={tr} size="sm" />
           <strong className="ellipsis">{tr.name}</strong>
@@ -144,6 +149,38 @@ export default function Desk({ song, tracks, extra, selected, lang, view, showCo
       </div>
     );
   };
+  const groupStrip = (g: MixGroup) => {
+    const members = song.tracks.filter((x) => x.group === g.id);
+    return (
+      <div key={g.id} className="dstrip group" style={{ ['--grp' as string]: g.color }}>
+        <span className="dstrip-name">
+          <input className="field grp-name" value={g.name} maxLength={24} aria-label={t('grpName', lang)} onChange={(e) => onGroup?.(g.id, { name: e.target.value })} />
+          <span className="small muted">{t('grpTracks', lang, { n: members.length })}</span>
+        </span>
+        <div className="dstrip-sec grp-tools">
+          <button type="button" className="btn small-btn ghost" aria-pressed={g.folded} onClick={() => onGroup?.(g.id, { folded: !g.folded })}>{t(g.folded ? 'grpUnfold' : 'grpFold', lang)}</button>
+          <button type="button" className="btn small-btn ghost" onClick={() => onUngroup?.(g.id)}>{t('grpRemove', lang)}</button>
+        </div>
+        <div className="strip-fader">
+          <input className="fader" type="range" min={FADER_MIN_DB} max={FADER_MAX_DB} step={0.5} value={dbOfGain(g.gain)}
+            aria-label={`${t('volume', lang)} ${g.name}`} onChange={(e) => onGroup?.(g.id, { gain: gainOfDb(Number(e.target.value)) })} onDoubleClick={() => onGroup?.(g.id, { gain: 1 })} />
+        </div>
+        <div className="dstrip-foot">
+          <span className="mono small">{dbLabel(g.gain)}</span>
+          <button type="button" className="mini" aria-pressed={g.muted} onClick={() => onGroup?.(g.id, { muted: !g.muted })} aria-label={t('muteTrack', lang, { name: g.name })}>M</button>
+        </div>
+      </div>
+    );
+  };
+  // Each group's strip stands before its first track; a folded group hides its tracks.
+  const lane: ReactNode[] = [];
+  const emitted = new Set<string>();
+  for (const tr of tracks ?? song.tracks) {
+    const g = groupOfTrack(tr);
+    if (g && !emitted.has(g.id)) { emitted.add(g.id); lane.push(groupStrip(g)); }
+    if (!g?.folded) lane.push(strip(tr));
+  }
+  groups.filter((g) => !emitted.has(g.id)).forEach((g) => lane.push(groupStrip(g)));
 
   return (
     <section className={`desk v-${view}`} aria-label={t('console', lang)}>
@@ -164,7 +201,7 @@ export default function Desk({ song, tracks, extra, selected, lang, view, showCo
         {extra}
       </div>
       <div className="desk-row">
-        <div className="desk-strips">{(tracks ?? song.tracks).map(strip)}</div>
+        <div className="desk-strips">{lane}</div>
         <div className="dstrip master">
           <span className="dstrip-name"><strong>{t('masterOut', lang)}</strong><span className="small muted">{t('deskMasterHint', lang)}</span></span>
           {view === 'full' ? (<>
@@ -229,12 +266,14 @@ const fOf = (x: number) => 20 * Math.pow(1000, Math.max(0, Math.min(1, x / W)));
 const yOf = (db: number) => H / 2 - (db / DB) * (H / 2 - 6);
 const dbOfY = (y: number) => -((y - H / 2) / (H / 2 - 6)) * DB;
 
-export function ChannelInspector({ song, track, lang, onStrip, onReset }: {
+export function ChannelInspector({ song, track, lang, onStrip, onReset, onTrackGroup }: {
   song: Song;
   track: Track;
   lang: Lang;
   onStrip: (patch: Partial<ChannelStrip>) => void;
   onReset: () => void;
+  /** Put the track in a group ('new' makes one), or take it out (null). */
+  onTrackGroup?: (groupId: string | 'new' | null) => void;
 }) {
   const c = consoleOf(mixOf(song).console);
   const s = stripOf(track);
@@ -295,6 +334,24 @@ export function ChannelInspector({ song, track, lang, onStrip, onReset }: {
         <Knob value={s.send_room} min={0} max={1} def={0} label={t('deskRoom', lang)} display={fmtPct(s.send_room)} onChange={(v) => onStrip({ send_room: v })} />
         <Knob value={s.send_echo} min={0} max={1} def={0} label={t('deskEcho', lang)} display={fmtPct(s.send_echo)} onChange={(v) => onStrip({ send_echo: v })} />
       </div>
+      <div className="insp-row insp-route">
+        {onTrackGroup && (
+          <label className="insp-pick"><span className="lbl">{t('grpGroup', lang)}</span>
+            <select className="field small-field" value={track.group ?? ''} onChange={(e) => onTrackGroup(e.target.value === 'new' ? 'new' : e.target.value || null)}>
+              <option value="">{t('grpNone', lang)}</option>
+              {groupsOf(song).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              <option value="new">{t('grpNew', lang)}</option>
+            </select>
+          </label>
+        )}
+        <label className="insp-pick" title={t('duckHint', lang)}><span className="lbl">{t('duckFrom', lang)}</span>
+          <select className="field small-field" value={s.duck_from ?? ''} onChange={(e) => onStrip({ duck_from: e.target.value || null, duck: e.target.value ? (s.duck || 0.5) : 0 })}>
+            <option value="">{t('duckNone', lang)}</option>
+            {song.tracks.filter((x) => x.id !== track.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </label>
+        {s.duck_from && <Knob value={s.duck ?? 0.5} min={0} max={1} def={0.5} label={t('duckDepth', lang)} display={fmtPct(s.duck ?? 0.5)} onChange={(v) => onStrip({ duck: v })} />}
+      </div>
       <dl className="insp-help small">
         <dt>{t('deskTrim', lang)}</dt><dd>{t('helpTrim', lang)}</dd>
         <dt>{t('deskHpf', lang)}</dt><dd>{t('helpHpf', lang)}</dd>
@@ -302,6 +359,7 @@ export function ChannelInspector({ song, track, lang, onStrip, onReset }: {
         <dt>{t('deskEq', lang)}</dt><dd>{t('helpEq', lang)}</dd>
         <dt>{t('deskDrive', lang)}</dt><dd>{t('helpDrive', lang)}</dd>
         <dt>{t('deskSends', lang)}</dt><dd>{t('helpSends', lang)}</dd>
+        <dt>{t('duckFrom', lang)}</dt><dd>{t('duckHint', lang)}</dd>
       </dl>
     </section>
   );

@@ -1316,6 +1316,15 @@ a.btn { text-decoration: none; color: var(--ink); }
 .pat-chip.on button { color: #15171C; }
 .pat-chip button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 10px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .pat-chip .pat-x { padding: 0 10px 0 4px; font-size: 12px; }
+.dstrip.grouped { box-shadow: inset 0 3px 0 var(--grp); }
+.dstrip.group { background: color-mix(in srgb, var(--grp) 12%, var(--panel)); box-shadow: inset 0 3px 0 var(--grp); }
+.grp-name { width: 100%; min-height: 32px; font-weight: 700; }
+.grp-tools { flex-direction: column; align-items: stretch; gap: 4px; }
+.insp-route { flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.insp-pick { display: flex; flex-direction: column; gap: 4px; min-width: 140px; flex: 1 1 140px; }
+.tp-midi { gap: 6px; }
+.midi-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); display: inline-block; }
+.midi-dot.on { background: #22C55E; }
 .warp-bpm { width: 88px; min-height: 32px; }
 .take-warp { flex-wrap: wrap; }
 .smp { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); margin-bottom: 8px; }

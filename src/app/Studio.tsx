@@ -36,6 +36,8 @@ import type { VoiceRec } from './AudioTakes';
 import * as AU from '../domain/audio';
 import * as SM from '../domain/sampler';
 import { detectTempo } from '../domain/tempo';
+import { gmDrum, songToMidi } from '../domain/midifile';
+import { safeName, zipStore } from '../domain/zip';
 import SamplerPanel from './SamplerPanel';
 import type { SampleRec } from './SamplerPanel';
 import { startRecording } from '../engine/recorder';
@@ -587,6 +589,34 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
     downloadBlob(`${slug(song.title)}.wav`, r.wav);
     showToast(t('wavDone', lang, { s: Math.round(r.seconds) }));
   };
+  /** Stems: one WAV per track plus the room and echo returns, all lined up, in one ZIP. */
+  const exportStems = async () => {
+    if (!song) return;
+    setPlaying(false);
+    setWavBusy(0);
+    const names: Record<string, string> = { __room: t('stemRoom', lang), __echo: t('stemEcho', lang) };
+    song.tracks.forEach((tr, i) => { names[tr.id] = `${String(i + 1).padStart(2, '0')} ${tr.name}`; });
+    names.__room = `${String(song.tracks.length + 1).padStart(2, '0')} ${names.__room}`;
+    names.__echo = `${String(song.tracks.length + 2).padStart(2, '0')} ${names.__echo}`;
+    const stems = await engine.renderStems(names, (f) => setWavBusy(f)).catch(() => null);
+    setWavBusy(null);
+    if (!stems) { showToast(t('wavFailed', lang)); return; }
+    const used = new Set<string>();
+    const zip = zipStore(stems.map((x) => {
+      let n = `${safeName(x.name)}.wav`;
+      for (let k = 2; used.has(n); k++) n = `${safeName(x.name)} ${k}.wav`;
+      used.add(n);
+      return { name: n, data: x.wav };
+    }));
+    downloadBlob(`${slug(song.title)}-stems.zip`, new Blob([zip], { type: 'application/zip' }));
+    showToast(t('stemsDone', lang, { n: stems.length, bpm: song.tempo_bpm }));
+  };
+  /** The notes as a MIDI file, to open in another studio. */
+  const exportMidi = () => {
+    if (!song) return;
+    downloadBlob(`${slug(song.title)}.mid`, new Blob([songToMidi(song)], { type: 'audio/midi' }));
+    showToast(t('midiExported', lang));
+  };
   const sendSongToCabina = async () => {
     const r = await renderSong();
     if (!r || !song) return;
@@ -691,6 +721,50 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
     setAudioReady(true);
     if (rec && engine.playing && stepRef.current >= 0) apply((x) => C.addNote(x, track.id, midi, stepRef.current, noteLen, by));
   };
+
+  /* ---------- MIDI in (Chrome on the laptop): a keyboard or e-drums play the selected track, and record like the pads */
+  const midiSupported = typeof navigator !== 'undefined' && 'requestMIDIAccess' in navigator;
+  const [midiOn, setMidiOn] = useState(false);
+  const [midiName, setMidiName] = useState<string | null>(null);
+  const midiHits = useRef<(note: number, vel: number) => void>(() => {});
+  useEffect(() => { midiHits.current = (note: number) => {
+    if (!track) return;
+    const clip = track.clips[0];
+    if (clip?.kind === 'pattern') {
+      const rows = (clip.content as PatternContent).rows;
+      if (!rows.length) return;
+      let i = rows.findIndex((r, k) => gmDrum(r.sound.key, k) === note);
+      if (i < 0) i = (((note - 36) % rows.length) + rows.length) % rows.length;
+      padHit(i, rows[i].sound.key);
+    } else if (track.kind !== 'audio') keyPlay(note);
+  }; });
+  useEffect(() => {
+    if (!midiOn || !midiSupported) return;
+    let access: MIDIAccess | null = null;
+    let gone = false;
+    const onMsg = (e: MIDIMessageEvent) => {
+      const d = e.data;
+      if (!d || d.length < 3) return;
+      if ((d[0] & 0xf0) === 0x90 && d[2] > 0) midiHits.current(d[1], d[2] / 127);
+    };
+    const bind = () => {
+      if (!access) return;
+      const names: string[] = [];
+      access.inputs.forEach((inp) => { inp.onmidimessage = onMsg; names.push(inp.name ?? 'MIDI'); });
+      setMidiName(names.length ? names.join(', ') : null);
+    };
+    navigator.requestMIDIAccess().then((a) => {
+      if (gone) return;
+      access = a;
+      bind();
+      a.onstatechange = bind;
+    }).catch(() => { setMidiOn(false); showToast(t('midiBlocked', lang)); });
+    return () => {
+      gone = true;
+      if (access) { access.inputs.forEach((inp) => { inp.onmidimessage = null; }); access.onstatechange = null; }
+      setMidiName(null);
+    };
+  }, [midiOn, midiSupported]);
 
   /* ---------- songs */
   const refreshSongs = async () => setSongList(await store.listSongs(profile.id));
@@ -949,6 +1023,12 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       loop={loop} onLoop={pickLoop} metronome={metro} onMetronome={pickMetro}
       onPlay={togglePlay} onTempo={(bpm) => apply((x) => C.setTempo(x, bpm, by))} onBars={inIdea ? undefined : (n) => apply((x) => A.setSongBars(x, n, by))}>
       {extra}
+      {room === 'musician' && !inIdea && midiSupported && (
+        <button type="button" className="btn small-btn ghost tp-midi" aria-pressed={midiOn} onClick={() => setMidiOn((v) => !v)}
+          title={midiOn ? (midiName ? t('midiOn', lang, { name: midiName }) : t('midiWaiting', lang)) : t('midiOff', lang)}>
+          MIDI{midiOn && <span className={`midi-dot${midiName ? ' on' : ''}`} aria-hidden="true" />}
+        </button>
+      )}
       <button type="button" className="btn icon side-toggle" aria-pressed={sideOpen} onClick={() => setSideOpen((o) => !o)}
         aria-label={t(room === 'producer' ? 'sideChannel' : 'sideKey', lang)} title={t(room === 'producer' ? 'sideChannel' : 'sideKey', lang)}>
         <Icon name="panel" />
@@ -979,7 +1059,9 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       onSolo={(id) => apply((x) => C.toggleSolo(x, id, by))}
       onMix={(patch) => apply((x) => MX.setMix(x, patch, by), `mix:${Object.keys(patch).join()}`)}
       onConsole={(model) => apply((x) => MX.setConsole(x, model, by))}
-      onView={setDeskView} />
+      onView={setDeskView}
+      onGroup={(gid, patch) => apply((x) => MX.setGroup(x, gid, patch, by), `group:${gid}:${Object.keys(patch).join()}`)}
+      onUngroup={(gid) => apply((x) => MX.removeGroup(x, gid, by))} />
   );
   const aloneBtn = (
     <button type="button" className="btn alone" aria-pressed={alone} onClick={() => setAlone((a) => !a)}
@@ -1238,7 +1320,10 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
       {room === 'producer' && (
         <ChannelInspector song={song} track={track} lang={lang}
           onStrip={(patch) => apply((x) => MX.setStrip(x, track.id, patch, by), `strip:${track.id}:${Object.keys(patch).join()}`)}
-          onReset={() => apply((x) => MX.resetStrip(x, track.id, by))} />
+          onReset={() => apply((x) => MX.resetStrip(x, track.id, by))}
+          onTrackGroup={(g) => apply((x) => (g === 'new'
+            ? MX.addGroup(x, t('grpDefault', lang, { n: MX.groupsOf(x).length + 1 }), [track.id], by).song
+            : MX.setTrackGroup(x, track.id, g, by)))} />
       )}
       {room === 'producer' ? (
         <MixerPanel song={song} track={track} lang={lang}
@@ -1340,7 +1425,7 @@ export default function Studio({ store, profile, room, onRoom, lang, onLang, mod
         <div className="body room-songs">
           <SongsRoom song={song} songs={songList} versions={versions} lang={lang}
             onOpen={(s) => { if (s.id !== song.id) switchTo(s); }} onRoom={onRoom} onNew={createSong} onBeat={() => setModal('beat')} onWords={() => setModal('words')}
-            onImport={importSong} onExport={exportSong} onSaveVersion={saveVersion} wavBusy={wavBusy} onWav={exportWav} onCabina={sendSongToCabina}
+            onImport={importSong} onExport={exportSong} onSaveVersion={saveVersion} wavBusy={wavBusy} onWav={exportWav} onCabina={sendSongToCabina} onStems={() => void exportStems()} onMidi={exportMidi}
             onRestore={(v) => { apply(() => ({ ...C.foldVersions(normalizeSong(v.snapshot), profile.id).song, updated_at: new Date().toISOString() })); showToast(t('versionRestored', lang, { n: v.version_no })); }}
             />
         </div>

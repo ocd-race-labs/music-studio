@@ -25,7 +25,7 @@ import { SAMPLED_KITS, SAMPLERS } from '../packs/collection';
 import type { ChainSpec, Groove, Phrase } from '../packs/collection';
 import { createPedal } from './pedals';
 import type { Pedal } from './pedals';
-import { compSettings, consoleOf, driveCurve, echoSeconds, glueSettings, mixOf, qFor, ROOM_SECONDS, stripOf } from '../domain/mix';
+import { compSettings, consoleOf, driveCurve, duckSource, echoSeconds, effectiveLevel, glueSettings, mixOf, qFor, ROOM_SECONDS, stripOf } from '../domain/mix';
 
 /** The desk channel after a track's sound: gain, low cut, compressor, EQ, warmth, and the sends. */
 interface StripNodes {
@@ -95,7 +95,11 @@ interface TrackChannel {
   auto: AutoNodes;
 }
 
-interface AutoNodes { filter: Tone.Filter; gain: Tone.Gain; pan: Tone.Panner; sig: string }
+interface AutoNodes {
+  filter: Tone.Filter; gain: Tone.Gain; pan: Tone.Panner; sig: string;
+  /** Sidechain: this level dips when the source track plays (1 − depth × its level). Rebuilt when it changes. */
+  duck: Tone.Gain; duckSig: string; duckNodes: Tone.ToneAudioNode[]; duckSrc: Tone.ToneAudioNode | null;
+}
 const OPEN_HZ = 20000;
 
 type AudioSessionNav = Navigator & { audioSession?: { type: string } };
@@ -484,6 +488,50 @@ export class StudioEngine {
         this.channels.delete(id);
       }
     }
+    // Sidechains last: every source channel exists by now.
+    for (const t of song.tracks) {
+      const ch = this.channels.get(t.id);
+      if (ch) { try { this.applyDuck(ch, t, song); } catch (e) { this.problem(t.name, e); } }
+    }
+  }
+
+  private unduck(ch: TrackChannel): void {
+    const a = ch.auto;
+    if (a.duckSrc && a.duckNodes[0]) { try { a.duckSrc.disconnect(a.duckNodes[0]); } catch { /* gone */ } }
+    a.duckNodes.forEach((n) => n.dispose());
+    a.duckNodes = [];
+    a.duckSrc = null;
+  }
+
+  /** Sidechain: the source's level (post fader) pushes this track's level down, like a kick pumping the bass. */
+  private applyDuck(ch: TrackChannel, t: Track, song: Song): void {
+    const d = duckSource(song, t);
+    const src = d ? this.channels.get(d.from.id) : undefined;
+    const sig = d && src ? `${d.from.id}:${d.amount.toFixed(3)}` : '';
+    const a = ch.auto;
+    if (a.duckSig === sig) return;
+    a.duckSig = sig;
+    this.unduck(ch);
+    // A signal connected to a level takes it over, so the old node is replaced rather than reset.
+    const fresh = new Tone.Gain(1);
+    a.pan.disconnect(a.duck);
+    a.duck.disconnect();
+    a.duck.dispose();
+    a.duck = fresh;
+    a.pan.connect(fresh);
+    fresh.connect(ch.channel);
+    if (!d || !src) return;
+    // The source's level, scaled so a normal mix level counts as full, shaped into 1 − depth × level (0 to 1).
+    const depth = Math.min(0.95, d.amount * 0.95);
+    const follow = new Tone.Follower(0.04);
+    const boost = new Tone.Multiply(6);
+    const shape = new Tone.WaveShaper((x) => 1 - depth * Math.min(1, Math.max(0, x)), 1024);
+    src.channel.connect(follow);
+    follow.chain(boost, shape);
+    fresh.gain.value = 0;
+    shape.connect(fresh.gain);
+    a.duckNodes = [follow, boost, shape];
+    a.duckSrc = src.channel;
   }
 
   /** The song's desk: glue, master tone, ceiling and the shared room and echo. */
@@ -552,8 +600,9 @@ export class StudioEngine {
     const auto: AutoNodes = {
       filter: new Tone.Filter({ type: 'lowpass', frequency: OPEN_HZ, rolloff: -12, Q: 0.7 }),
       gain: new Tone.Gain(1), pan: new Tone.Panner(0), sig: '',
+      duck: new Tone.Gain(1), duckSig: '', duckNodes: [], duckSrc: null,
     };
-    strip.shaper.chain(auto.filter, auto.gain, auto.pan, channel);
+    strip.shaper.chain(auto.filter, auto.gain, auto.pan, auto.duck, channel);
     channel.connect(this.bus!);
     channel.connect(meter);
     channel.connect(strip.room);
@@ -605,10 +654,12 @@ export class StudioEngine {
   }
 
   private applyMix(ch: TrackChannel, t: Track): void {
-    ch.channel.volume.rampTo(gainToDb(t.gain), 0.05);
+    // A group's fader and mute act on each of its tracks.
+    const lv = this.song ? effectiveLevel(this.song, t) : { gain: t.gain, muted: t.muted };
+    ch.channel.volume.rampTo(gainToDb(lv.gain), 0.05);
     ch.channel.pan.rampTo(t.pan, 0.05);
     const focus = this.focusId !== null && this.song?.tracks.some((x) => x.id === this.focusId) ? this.focusId : null;
-    ch.channel.mute = focus ? t.id !== focus : t.muted;
+    ch.channel.mute = focus ? t.id !== focus : lv.muted;
     ch.channel.solo = focus ? false : t.solo;
     if (ch.chainSig !== chainSig(t)) this.buildChain(ch, t);
     const autoSig = JSON.stringify(t.automation ?? {});
@@ -670,7 +721,8 @@ export class StudioEngine {
       ch.channel.dispose();
       ch.meter.dispose();
       const a = ch.auto;
-      [a.filter, a.gain, a.pan].forEach((n) => n.dispose());
+      this.unduck(ch);
+      [a.filter, a.gain, a.pan, a.duck].forEach((n) => n.dispose());
     }, FADE_MS * 3);
   }
 
@@ -854,6 +906,99 @@ export class StudioEngine {
     if (span.to <= span.from) return null;
     onProgress?.(1);
     return { wav: encodeWavStereo(l.subarray(span.from, span.to), r.subarray(span.from, span.to), raw.sampleRate), seconds: (span.to - span.from) / raw.sampleRate };
+  }
+
+  /**
+   * Stems: one WAV per track (after its own channel and fader, before the master), plus the room and echo returns,
+   * all from one real-time pass, all starting at the same instant so they line up in any studio. Silent stems are
+   * left out. Kept as 16-bit as they arrive, to spare memory.
+   */
+  async renderStems(names: Record<string, string>, onProgress?: (f: number) => void): Promise<{ name: string; wav: Uint8Array<ArrayBuffer> }[] | null> {
+    if (!this.song || this.exporting) return null;
+    const ok = await this.start();
+    if (!ok || !this.song || !this.roomOut || !this.echoOut) return null;
+    this.stop();
+    this.exporting = true;
+    const raw = Tone.getContext().rawContext as unknown as AudioContext;
+    const taps: { name: string; node: Tone.ToneAudioNode; sp: ScriptProcessorNode; parts: Int16Array[]; first: number; last: number }[] = [];
+    const sink = raw.createGain();
+    sink.gain.value = 0;
+    sink.connect(raw.destination);
+    let frames = 0;
+    let capture = true;
+    const add = (name: string, node: Tone.ToneAudioNode) => {
+      const sp = raw.createScriptProcessor(4096, 2, 2);
+      const tap = { name, node, sp, parts: [] as Int16Array[], first: -1, last: -1 };
+      let at = 0;
+      sp.onaudioprocess = (e) => {
+        if (!capture) return;
+        const ib = e.inputBuffer;
+        const l = ib.getChannelData(0);
+        const r = ib.numberOfChannels > 1 ? ib.getChannelData(1) : l;
+        const pcm = new Int16Array(l.length * 2);
+        for (let i = 0; i < l.length; i++) {
+          const a = Math.max(-1, Math.min(1, l[i])), b = Math.max(-1, Math.min(1, r[i]));
+          pcm[i * 2] = a < 0 ? a * 0x8000 : a * 0x7fff;
+          pcm[i * 2 + 1] = b < 0 ? b * 0x8000 : b * 0x7fff;
+          if (Math.abs(a) > 1e-4 || Math.abs(b) > 1e-4) { if (tap.first < 0) tap.first = at + i; tap.last = at + i; }
+        }
+        at += l.length;
+        if (tap === taps[0]) frames = at;
+        tap.parts.push(pcm);
+      };
+      Tone.connect(node, sp);
+      sp.connect(sink);
+      taps.push(tap);
+    };
+    for (const t of this.song.tracks) { const ch = this.channels.get(t.id); if (ch) add(names[t.id] ?? t.name, ch.channel); }
+    add(names.__room ?? 'Room', this.roomOut);
+    add(names.__echo ?? 'Echo', this.echoOut);
+    const metronome = this.metronome;
+    this.metronome = false;
+    let timer: number | undefined;
+    try {
+      const { start, end } = this.bounds(this.song);
+      const seconds = (end - start) * (60 / this.song.tempo_bpm / 4);
+      const ended = new Promise<void>((res) => { const off = this.onEnded(() => { off(); res(); }); });
+      const t0 = performance.now();
+      timer = window.setInterval(() => onProgress?.(Math.min(0.99, (performance.now() - t0) / 1000 / (seconds + 2.2))), 250);
+      await this.play(start, { once: true });
+      await ended;
+      await new Promise((r) => setTimeout(r, 2200));
+    } finally {
+      capture = false;
+      window.clearInterval(timer);
+      this.metronome = metronome;
+      for (const tp of taps) { try { tp.node.disconnect(tp.sp); } catch { /* gone */ } tp.sp.disconnect(); }
+      sink.disconnect();
+      this.exporting = false;
+    }
+    const live = taps.filter((tp) => tp.first >= 0);
+    if (!live.length) return null;
+    // Every stem from the same first sound to the same last one, so they line up.
+    const from = Math.min(...live.map((tp) => tp.first));
+    const to = Math.min(frames, Math.max(...live.map((tp) => tp.last)) + Math.round(raw.sampleRate * 0.05));
+    const out = live.map((tp) => {
+      const n = Math.max(0, to - from);
+      const bytes = new Uint8Array(44 + n * 4);
+      const v = new DataView(bytes.buffer);
+      const w = (o: number, s: string) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+      v.setUint16(22, 2, true); v.setUint32(24, raw.sampleRate, true); v.setUint32(28, raw.sampleRate * 4, true); v.setUint16(32, 4, true);
+      v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 4, true);
+      const dst = new Int16Array(bytes.buffer, 44, n * 2);
+      let pos = 0, o = 0;
+      for (const part of tp.parts) {
+        const frs = part.length / 2;
+        const a = Math.max(from, pos), b = Math.min(to, pos + frs);
+        if (b > a) { dst.set(part.subarray((a - pos) * 2, (b - pos) * 2), o); o += (b - a) * 2; }
+        pos += frs;
+      }
+      tp.parts = [];
+      return { name: tp.name, wav: bytes };
+    });
+    onProgress?.(1);
+    return out;
   }
 
   /**

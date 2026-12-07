@@ -244,6 +244,7 @@ create table studio.tracks (
   patterns            jsonb         not null default '[]', -- named patterns of this track (Beat A): [{id, name, bars, content, created_at}], content from tick 0
   automation          jsonb,                       -- drawn changes along the song: {volume|filter|room|echo|pan: [{tick, v}]}; null = nothing moves
   sampler             jsonb,                       -- sampler tracks only: {recording_id, duration_ms, slices: [{id, name, start_ms, end_ms, gain}]}; each slice is a grid row 'slice.<id>'
+  group_id            text,                        -- desk group (app field: group), an id from songs.mix.groups; null = no group
   origin              text          not null default 'person',
   created_by          uuid          references studio.profiles (id) on delete set null,
   updated_by          uuid          references studio.profiles (id) on delete set null,
