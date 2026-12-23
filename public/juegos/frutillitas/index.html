@@ -54,7 +54,7 @@ main{max-width:560px;margin:0 auto;padding:8px 10px;display:grid;gap:10px}
 svg.lines{position:absolute;inset:6px;pointer-events:none;overflow:visible}
 .lnum{position:absolute;top:6px;bottom:6px;width:18px;display:grid;font-size:10px;font-weight:800}
 .lnum.l{left:-14px}.lnum.r{right:-14px}
-.lnum i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#555;color:#fff;font-style:normal;align-self:center}
+.lnum i{display:grid;place-items:center;width:16px;height:16px;font-size:9px;border-radius:50%;background:#555;color:#fff;font-style:normal;align-self:center}
 .lnum i.on{background:#ffcf3f;color:#2a1d00}
 /* displays */
 .leds{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
@@ -114,7 +114,7 @@ svg.lines{position:absolute;inset:6px;pointer-events:none;overflow:visible}
   <button class="gear" aria-label="Tu perfil" onclick="Perfil.open()">⚙</button>
 </header>
 <main>
-  <div class="tabs" id="tabs"><button data-m="clasica">Clásica<small>3 rodillos · 5 líneas</small></button><button data-m="gran">Gran Frutilla<small>5 rodillos · giros gratis</small></button></div>
+  <div class="tabs" id="tabs"><button data-m="clasica">Clásica<small>3 rodillos · hasta 9 líneas</small></button><button data-m="gran">Gran Frutilla<small>5 rodillos · hasta 20 líneas</small></button></div>
   <div class="cab" id="cab">
     <div class="marq"><div class="bulbs"></div><h1 id="title">FRUTI<span>LLITAS</span></h1></div>
     <div class="wnd"><div class="reels" id="reels"></div><svg class="lines" id="lines"></svg><div class="lnum l" id="ll"></div><div class="lnum r" id="lr"></div></div>
@@ -140,7 +140,8 @@ let toastT;
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2200); }
 const fmt = Casino.fmt;
 const BETS = [1, 2, 5, 10, 25, 50, 100];
-const S = Object.assign({ m: "clasica", lines: 5, bet: 1, snd: true, grids: {} }, load("frutillitas") || {});
+const S = Object.assign({ m: "clasica", ln: { clasica: 5, gran: 10 }, bet: 1, snd: true, grids: {} }, load("frutillitas") || {});
+if (!S.ln) S.ln = { clasica: S.lines || 5, gran: 10 };
 const save = () => store("frutillitas", S);
 let busy = false, auto = 0, freeLeft = 0, freeTotal = 0, freeWon = 0, lastWin = 0;
 
@@ -182,19 +183,18 @@ function buildReels() {
   R.innerHTML = g.map((col, r) => `<div class="reel" data-r="${r}"><div class="strip">${col.map((s) => `<div class="cell ${m.wild === s ? "wild" : ""}">${symHTML(s)}</div>`).join("")}</div></div>`).join("");
   $("#lines").innerHTML = "";
   $("#title").innerHTML = S.m === "gran" ? "GRAN <span>FRUTILLA</span>" : "FRUTI<span>LLITAS</span>";
-  const nl = m.reels === 3 ? 5 : 10;
+  const nl = m.lines.length;
   const lnums = (side) => m.lines.slice(0, nl).map((ln, i) => ({ i, row: ln[side === "l" ? 0 : ln.length - 1] }));
-  for (const side of ["l", "r"]) $("#l" + side).innerHTML = [0, 1, 2].map((row) => `<div style="display:flex;flex-direction:column;justify-content:center;gap:1px">${lnums(side).filter((x) => x.row === row).slice(0, 3).map((x) => `<i class="${m.reels === 5 || x.i < S.lines ? "on" : ""}">${x.i + 1}</i>`).join("")}</div>`).join("");
+  for (const side of ["l", "r"]) $("#l" + side).innerHTML = [0, 1, 2].map((row) => `<div style="display:flex;flex-direction:column;justify-content:center;gap:1px">${lnums(side).filter((x) => x.row === row).map((x) => `<i class="${x.i < nLines() ? "on" : ""}">${x.i + 1}</i>`).join("")}</div>`).join("");
   $("#tabs").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.m === S.m));
-  $("#st-lines").style.display = m.reels === 3 ? "" : "none";
   $("#ll").style.display = $("#lr").style.display = m.reels === 3 ? "" : "none";
   paint();
 }
-const nLines = () => (M().reels === 3 ? S.lines : M().lines.length);
+const nLines = () => Math.max(1, Math.min(M().lines.length, S.ln[S.m] || M().lines.length));
 const cost = () => S.bet * nLines();
 function paint() {
   $("#cr").textContent = fmt(Casino.get());
-  $("#bt").textContent = fmt(cost()); $("#v-lines").textContent = S.lines; $("#v-bet").textContent = S.bet;
+  $("#bt").textContent = fmt(cost()); $("#v-lines").textContent = nLines() + " de " + M().lines.length; $("#v-bet").textContent = S.bet;
   $("#wn").textContent = fmt(lastWin); $("#wl").classList.toggle("w", lastWin > 0);
   $("#fs").innerHTML = freeLeft ? `<div class="fsb">⭐ Giros gratis: ${freeTotal - freeLeft + 1} de ${freeTotal} · premios ×2 · llevas ${fmt(freeWon)}</div>` : "";
   $("#auto").textContent = auto ? "Parar " + auto : "Auto";
@@ -207,9 +207,11 @@ function drawLines(wins) {
   const svg = $("#lines"), cs = cellSize(), gap = 4, m = M();
   const x = (r) => r * (cs + gap) + cs / 2 + ($("#reels").clientWidth - (m.reels * cs + (m.reels - 1) * gap)) / 2, y = (row) => row * cs + cs / 2;
   const COL = ["#ffcf3f", "#4fc3f7", "#8bff9e", "#ff8fa8", "#ce93d8", "#ffab91", "#80cbc4", "#fff59d", "#90caf9", "#f48fb1"];
-  svg.innerHTML = wins.map((w) => { const ln = m.lines[w.line]; return `<polyline points="${ln.map((row, r) => `${x(r)},${y(row)}`).join(" ")}" fill="none" stroke="${COL[w.line]}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".9" style="filter:drop-shadow(0 0 4px ${COL[w.line]})"/>`; }).join("");
+  svg.innerHTML = wins.map((w) => { const ln = m.lines[w.line]; return `<polyline points="${ln.map((row, r) => `${x(r)},${y(row)}`).join(" ")}" fill="none" stroke="${COL[w.line % COL.length]}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".9" style="filter:drop-shadow(0 0 4px ${COL[w.line % COL.length]})"/>`; }).join("");
 }
 
+let activeT;
+function showActive() { drawLines(M().lines.slice(0, nLines()).map((_, i) => ({ line: i }))); clearTimeout(activeT); activeT = setTimeout(() => { if (!busy) $("#lines").innerHTML = ""; }, 1300); }
 /* ---------- a spin ---------- */
 function doSpin() {
   if (busy) return;
@@ -225,7 +227,7 @@ function doSpin() {
   busy = true; lastWin = 0; paint();
   document.querySelectorAll(".cell.hit").forEach((c) => c.classList.remove("hit"));
   $("#lines").innerHTML = ""; $("#cab").classList.remove("win", "win-big");
-  const res = spin(S.m, S.bet, S.lines, Math.random, free);
+  const res = spin(S.m, S.bet, nLines(), Math.random, free);
   const m = M(), cs = cellSize(), old = gridNow();
   let stopped = 0;
   [...document.querySelectorAll(".reel")].forEach((reel, r) => {
@@ -309,7 +311,7 @@ function payTable() {
     body = `<p>3, 4 o 5 iguales en una línea, desde el rodillo de la izquierda. La 🍓 es comodín: reemplaza cualquier fruta. Valores con ${b} por línea.</p><table class="pt">
       <tr><th></th><th>×3</th><th>×4</th><th>×5</th></tr>
       ${Object.entries(m.pays).map(([s, v]) => `<tr><td>${sv(s)}</td>${v.map((x) => `<td>${fmt(x * b)}</td>`).join("")}</tr>`).join("")}
-      <tr><td>⭐</td>${[3, 4, 5].map((k) => `<td>${fmt(m.stars[k][0] * b * 10)}<br><small style="color:#d3264d">${m.stars[k][1]} giros</small></td>`).join("")}</tr></table>
+      <tr><td>⭐</td>${[3, 4, 5].map((k) => `<td>${fmt(m.stars[k][0] * b * nLines())}<br><small style="color:#d3264d">${m.stars[k][1]} giros</small></td>`).join("")}</tr></table>
       <p style="margin-top:10px">⭐ Las estrellas pagan en cualquier lugar y dan giros gratis, donde todo paga el doble.</p>`;
   }
   const sh = document.createElement("div"); sh.className = "sheet";
@@ -324,7 +326,7 @@ $("#auto").onclick = () => { if (auto) { auto = 0; paint(); return; } auto = 10;
 $("#tbl").onclick = payTable;
 $("#snd").onclick = () => { S.snd = !S.snd; save(); paint(); };
 $("#tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => { if (busy || freeLeft) return toast("Espera que termine el giro"); S.m = b.dataset.m; auto = 0; lastWin = 0; save(); buildReels(); }));
-$("#st-lines").querySelectorAll("button").forEach((b) => (b.onclick = () => { if (busy || freeLeft) return; S.lines = Math.max(1, Math.min(5, S.lines + +b.dataset.d)); save(); buildReels(); }));
+$("#st-lines").querySelectorAll("button").forEach((b) => (b.onclick = () => { if (busy || freeLeft) return; S.ln[S.m] = Math.max(1, Math.min(M().lines.length, nLines() + +b.dataset.d)); save(); buildReels(); showActive(); }));
 $("#st-bet").querySelectorAll("button").forEach((b) => (b.onclick = () => { if (busy || freeLeft) return; const i = Math.max(0, Math.min(BETS.length - 1, BETS.indexOf(S.bet) + +b.dataset.d)); S.bet = BETS[i]; save(); paint(); }));
 // the lever: pull it down (or just tap it) to spin
 (() => {
