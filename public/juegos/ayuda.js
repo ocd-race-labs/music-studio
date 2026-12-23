@@ -86,6 +86,32 @@
         [cards("8♠", "8♥", "8♦"), "Trío · Doble par · Par · Carta alta"],
         [chip("🪙 1.000"), "Todos parten con 1.000 fichas; ciegas 10 y 20. Gana quien se queda con todas."]] },
     ] },
+    ruleta: { name: "Ruleta", pages: [
+      { t: "Cómo apostar", rows: [
+        [big("🪙"), "Elige el valor de la ficha abajo (1, 5, 25, 100 o 500) y toca el paño. Cada toque pone una ficha más."],
+        [big("17"), "En el centro de un número: pleno, paga 35 a 1."],
+        [big("│"), "En la línea entre dos números: caballo, paga 17 a 1. En la esquina de cuatro: cuadro, paga 8 a 1."],
+        [big("⟵"), "En el borde izquierdo de una fila: calle de 3, paga 11 a 1. En el borde, entre dos filas: línea de 6, paga 5 a 1."],
+        [big("🔴"), "Rojo, negro, par, impar, 1-18 y 19-36 pagan 1 a 1. Docenas y columnas pagan 2 a 1."]] },
+      { t: "El giro", rows: [
+        [big("🎡"), "Toca Girar. La bola cae en un número del 0 al 36; las apuestas que lo cubren cobran y las demás se pierden."],
+        [big("0"), "Si sale el 0 (verde), solo gana quien apostó al 0: por eso, a la larga, la banca gana un poco."],
+        [chip("Repetir"), "Vuelve a poner tus apuestas de la ronda anterior. ×2 las dobla. ↶ quita la última ficha."]] },
+      { t: "Solo o en mesa", rows: [
+        [big("🎰"), "Solo: juegas contra la banca con tus fichas del casino, las mismas de Frutillitas. Si te quedas sin fichas, hay una recarga gratis al día."],
+        [big("👥"), "En mesa: hasta 8 personas, cada una en su teléfono, con 1.000 fichas de la mesa. Cada uno apuesta y toca Listo; quien creó la mesa gira, o gira solo cuando todos están listos."],
+        [big("🚫"), "Las fichas son de juego: nunca dinero real."]] }] },
+    frutillitas: { name: "Frutillitas", pages: [
+      { t: "La máquina", rows: [
+        [big("🎰"), "Toca Girar, o tira la palanca. Cada giro cuesta tus líneas por la apuesta por línea."],
+        [big("🍒"), "Clásica: 3 rodillos y hasta 5 líneas. Paga con 3 iguales en una línea; las cerezas pagan desde el primer rodillo."],
+        [big("🍓"), "Gran Frutilla: 5 rodillos y 10 líneas. Paga con 3, 4 o 5 iguales desde la izquierda; la frutilla es comodín."],
+        [big("⭐"), "3 o más estrellas en cualquier parte pagan y dan 8, 12 o 20 giros gratis, donde todo paga el doble."]] },
+      { t: "Las fichas", rows: [
+        [big("🪙"), "Usas las fichas del casino, las mismas de la Ruleta. Parten en 1.000."],
+        [big("🎁"), "Si te quedas sin fichas, hay una recarga gratis de 1.000 una vez al día."],
+        [big("📉"), "Como en un casino de verdad, la máquina devuelve cerca de 95 de cada 100 fichas apostadas: a la larga gana la casa."],
+        [chip("Auto"), "Hace 10 giros seguidos; tócalo otra vez para parar. Premios muestra la tabla de pagos."]] }] },
     blackjack: { name: "Blackjack", pages: [
       { t: "Llegar a 21", rows: [
         [chip("🪙 5 · 10 · 25 · 50"), "Arma tu apuesta con las fichas y aprieta «Apostar»."],

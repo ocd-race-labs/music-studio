@@ -121,6 +121,9 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
 .a-bus{background:#3f6b35;display:grid;place-items:center}
 .a-han{background:#4a3a6b;display:grid;place-items:center}
 .a-gogo{background:#2e3b4e;display:grid;place-items:center}
+.a-rul{background:#17603f;display:grid;place-items:center}
+.a-fru{background:linear-gradient(160deg,#e03a5e,#6b0d27);display:grid;place-items:center}
+.slotm{display:flex;gap:3px;background:#2b0715;padding:5px;border-radius:9px;box-shadow:inset 0 0 0 2px #ffcf3f}.slotm i{font-style:normal;font-size:24px;background:#fffdf8;border-radius:5px;width:32px;height:40px;display:grid;place-items:center}
 .a-gx{background:#05060a url(galaxia/portada.jpg?v=1) center 45%/cover}
 .a-nc{background:radial-gradient(90% 70% at 50% 100%,#2b3a66,#070a12);font-size:44px}
 .a-ajz{background:repeating-conic-gradient(#ecd9b9 0 25%,#ae7c50 0 50%) 0 0/28px 28px;font-size:48px;color:#24272d;text-shadow:0 2px 0 #fff,0 4px 8px rgba(0,0,0,.3)}
@@ -145,6 +148,7 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
     <button class="cb" data-c="naipe-ingles"><i style="background:#1f6b45">🃏</i><b>Naipe inglés</b><span>6 juegos</span></button>
     <button class="cb" data-c="naipe-espanol"><i style="background:#b5862a">🗡️</i><b>Naipe español</b><span>2 juegos</span></button>
     <button class="cb" data-c="bingo" data-go="t-bingo"><i style="background:#d9363e" class="ib"><u>7</u><u>37</u></i><b>Bingo y Lotería</b><span>1 juego</span></button>
+    <button class="cb" data-c="casino"><i style="background:#7a1d3f">🎰</i><b>Casino</b><span>4 juegos</span></button>
     <button class="cb" data-c="damas-ajedrez"><i style="background:#7a4f27">♞</i><b>Damas y Ajedrez</b><span>3 juegos</span></button>
     <button class="cb" data-c="tableros"><i style="background:#2c5d8f">🎲</i><b>Tableros</b><span>3 juegos</span></button>
     <button class="cb" data-c="fichas"><i style="background:#24272d">🀄</i><b>Fichas</b><span>5 juegos</span></button>
@@ -175,6 +179,15 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
   <h2 class="sec">Bingo y Lotería</h2>
   <div class="grid">
     <a class="tile" id="t-bingo" href="../bingo/"><span class="go">Jugar</span><div class="art a-bingo"><div class="ball"><i>37</i></div></div><b>Bingo y Lotería</b><span>Lotería o americano · para todos</span></a>
+  </div>
+  </section>
+  <section class="cat" data-c="casino" hidden>
+  <h2 class="sec">Casino</h2>
+  <div class="grid">
+    <a class="tile" href="ruleta/"><span class="go">Jugar</span><div class="art a-rul"><svg viewBox="-36 -36 72 72" width="80" height="80"><circle r="35" fill="#5a3a20"/><path d="M-2.5,-29.9A30 30 0 0 1 2.5,-29.9L1.6,-18.9A19 19 0 0 0 -1.6,-18.9z" fill="#1f8a4c"/><path d="M2.5,-29.9A30 30 0 0 1 7.6,-29.0L4.8,-18.4A19 19 0 0 0 1.6,-18.9z" fill="#c62828"/><path d="M7.6,-29.0A30 30 0 0 1 12.4,-27.3L7.8,-17.3A19 19 0 0 0 4.8,-18.4z" fill="#1d1f23"/><path d="M12.4,-27.3A30 30 0 0 1 16.8,-24.9L10.6,-15.7A19 19 0 0 0 7.8,-17.3z" fill="#c62828"/><path d="M16.8,-24.9A30 30 0 0 1 20.8,-21.7L13.1,-13.7A19 19 0 0 0 10.6,-15.7z" fill="#1d1f23"/><path d="M20.8,-21.7A30 30 0 0 1 24.1,-17.8L15.3,-11.3A19 19 0 0 0 13.1,-13.7z" fill="#c62828"/><path d="M24.1,-17.8A30 30 0 0 1 26.8,-13.5L17.0,-8.6A19 19 0 0 0 15.3,-11.3z" fill="#1d1f23"/><path d="M26.8,-13.5A30 30 0 0 1 28.7,-8.8L18.2,-5.6A19 19 0 0 0 17.0,-8.6z" fill="#c62828"/><path d="M28.7,-8.8A30 30 0 0 1 29.8,-3.8L18.8,-2.4A19 19 0 0 0 18.2,-5.6z" fill="#1d1f23"/><path d="M29.8,-3.8A30 30 0 0 1 30.0,1.3L19.0,0.8A19 19 0 0 0 18.8,-2.4z" fill="#c62828"/><path d="M30.0,1.3A30 30 0 0 1 29.3,6.3L18.6,4.0A19 19 0 0 0 19.0,0.8z" fill="#1d1f23"/><path d="M29.3,6.3A30 30 0 0 1 27.8,11.2L17.6,7.1A19 19 0 0 0 18.6,4.0z" fill="#c62828"/><path d="M27.8,11.2A30 30 0 0 1 25.5,15.7L16.2,10.0A19 19 0 0 0 17.6,7.1z" fill="#1d1f23"/><path d="M25.5,15.7A30 30 0 0 1 22.5,19.8L14.3,12.6A19 19 0 0 0 16.2,10.0z" fill="#c62828"/><path d="M22.5,19.8A30 30 0 0 1 18.8,23.3L11.9,14.8A19 19 0 0 0 14.3,12.6z" fill="#1d1f23"/><path d="M18.8,23.3A30 30 0 0 1 14.6,26.2L9.3,16.6A19 19 0 0 0 11.9,14.8z" fill="#c62828"/><path d="M14.6,26.2A30 30 0 0 1 10.0,28.3L6.3,17.9A19 19 0 0 0 9.3,16.6z" fill="#1d1f23"/><path d="M10.0,28.3A30 30 0 0 1 5.1,29.6L3.2,18.7A19 19 0 0 0 6.3,17.9z" fill="#c62828"/><path d="M5.1,29.6A30 30 0 0 1 0.0,30.0L0.0,19.0A19 19 0 0 0 3.2,18.7z" fill="#1d1f23"/><path d="M0.0,30.0A30 30 0 0 1 -5.1,29.6L-3.2,18.7A19 19 0 0 0 0.0,19.0z" fill="#c62828"/><path d="M-5.1,29.6A30 30 0 0 1 -10.0,28.3L-6.3,17.9A19 19 0 0 0 -3.2,18.7z" fill="#1d1f23"/><path d="M-10.0,28.3A30 30 0 0 1 -14.6,26.2L-9.3,16.6A19 19 0 0 0 -6.3,17.9z" fill="#c62828"/><path d="M-14.6,26.2A30 30 0 0 1 -18.8,23.3L-11.9,14.8A19 19 0 0 0 -9.3,16.6z" fill="#1d1f23"/><path d="M-18.8,23.3A30 30 0 0 1 -22.5,19.8L-14.3,12.6A19 19 0 0 0 -11.9,14.8z" fill="#c62828"/><path d="M-22.5,19.8A30 30 0 0 1 -25.5,15.7L-16.2,10.0A19 19 0 0 0 -14.3,12.6z" fill="#1d1f23"/><path d="M-25.5,15.7A30 30 0 0 1 -27.8,11.2L-17.6,7.1A19 19 0 0 0 -16.2,10.0z" fill="#c62828"/><path d="M-27.8,11.2A30 30 0 0 1 -29.3,6.3L-18.6,4.0A19 19 0 0 0 -17.6,7.1z" fill="#1d1f23"/><path d="M-29.3,6.3A30 30 0 0 1 -30.0,1.3L-19.0,0.8A19 19 0 0 0 -18.6,4.0z" fill="#c62828"/><path d="M-30.0,1.3A30 30 0 0 1 -29.8,-3.8L-18.8,-2.4A19 19 0 0 0 -19.0,0.8z" fill="#1d1f23"/><path d="M-29.8,-3.8A30 30 0 0 1 -28.7,-8.8L-18.2,-5.6A19 19 0 0 0 -18.8,-2.4z" fill="#c62828"/><path d="M-28.7,-8.8A30 30 0 0 1 -26.8,-13.5L-17.0,-8.6A19 19 0 0 0 -18.2,-5.6z" fill="#1d1f23"/><path d="M-26.8,-13.5A30 30 0 0 1 -24.1,-17.8L-15.3,-11.3A19 19 0 0 0 -17.0,-8.6z" fill="#c62828"/><path d="M-24.1,-17.8A30 30 0 0 1 -20.8,-21.7L-13.1,-13.7A19 19 0 0 0 -15.3,-11.3z" fill="#1d1f23"/><path d="M-20.8,-21.7A30 30 0 0 1 -16.8,-24.9L-10.6,-15.7A19 19 0 0 0 -13.1,-13.7z" fill="#c62828"/><path d="M-16.8,-24.9A30 30 0 0 1 -12.4,-27.3L-7.8,-17.3A19 19 0 0 0 -10.6,-15.7z" fill="#1d1f23"/><path d="M-12.4,-27.3A30 30 0 0 1 -7.6,-29.0L-4.8,-18.4A19 19 0 0 0 -7.8,-17.3z" fill="#c62828"/><path d="M-7.6,-29.0A30 30 0 0 1 -2.5,-29.9L-1.6,-18.9A19 19 0 0 0 -4.8,-18.4z" fill="#1d1f23"/><circle r="19" fill="#a87a4a"/><circle r="6" fill="#e2b96b"/><path d="M0-15V15M-15 0H15" stroke="#e2b96b" stroke-width="3" stroke-linecap="round"/><circle cx="9" cy="-24" r="3.4" fill="#fff"/></svg></div><b>Ruleta</b><span>Solo o hasta 8 en la mesa</span></a>
+    <a class="tile" href="frutillitas/"><span class="go">Jugar</span><div class="art a-fru"><div class="slotm"><i>🍓</i><i>🍓</i><i>🍓</i></div></div><b>Frutillitas</b><span>Tragamonedas · 2 máquinas</span></a>
+    <a class="tile" href="blackjack/"><span class="go">Jugar</span><div class="art a-bj"><div class="fan"><i>A<em>♣</em></i><i>K<em>♥</em></i><i>21<em>🪙</em></i></div></div><b>Blackjack</b><span>1 a 6 · contra la banca</span></a>
+    <a class="tile" href="poker/"><span class="go">Jugar</span><div class="art a-pk"><div class="fan"><i>A<em>♠</em></i><i>A<em>♥</em></i><i>K<em>♠</em></i></div></div><b>Poker</b><span>2 a 8 · Texas Hold'em</span></a>
   </div>
   </section>
   <section class="cat" data-c="damas-ajedrez" hidden>
@@ -237,7 +250,7 @@ h1{font-size:30px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(80,40,0,.3
 <script>
 // a newer menu on the server reloads this one, so a home-screen icon never stays behind
 (() => {
-  const BUILD = "1796496629";
+  const BUILD = "1798041240";
   const check = () => fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((v) => {
     v = v.trim();
     if (v && BUILD.indexOf("__") !== 0 && v !== BUILD) location.reload();
